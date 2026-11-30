@@ -1291,7 +1291,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Role Slug</th><th>Label</th><th>Bisa Approve</th><th>Bisa Edit</th><th>Tipe</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Role Slug</th><th>Label</th><th>Tipe</th><th>Aksi</th></tr></thead>
           <tbody id="roles_config_tbody"></tbody>
         </table>
       </div>
@@ -1318,11 +1318,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="form-group">
           <div class="flabel req">Label Tampilan</div>
           <input class="finput" id="rf_label" placeholder="contoh: Plant Manager">
-        </div>
-        <div class="form-group" style="display:flex;flex-direction:column;gap:.5rem;padding-top:1.4rem">
-          <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer">
-            <input type="checkbox" id="rf_can_approve" style="accent-color:var(--cyan)"> Dapat Approve BOM
-          </label>
         </div>
       </div>
     </div>
@@ -6320,8 +6315,6 @@ function renderRolesConfig() {
     return `<tr>
       <td class="mono" style="font-size:.8rem">${rc.role}</td>
       <td>${rc.label}</td>
-      <td style="text-align:center">${rc.can_approve ? '✅' : '—'}</td>
-      <td style="text-align:center">${rc.can_edit   ? '✅' : '—'}</td>
       <td>${sysBadge}</td>
       <td><div style="display:flex;gap:.3rem">${editBtn}${delBtn}</div></td>
     </tr>`;
@@ -6343,13 +6336,9 @@ function openRoleForm(editSlug) {
   slugEl.value = editSlug || '';
   slugEl.disabled = isEdit; // slug tidak bisa diubah saat edit
 
-  // Reset checkbox approve
-  document.getElementById('rf_can_approve').checked = false;
-
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
-    document.getElementById('rf_can_approve').checked = !!rc.can_approve;
   } else {
     document.getElementById('rf_label').value = '';
   }
@@ -6361,20 +6350,25 @@ function saveRoleForm() {
   const editSlug = document.getElementById('role_edit_slug').value;
   const slug    = (document.getElementById('rf_slug').value || '').trim();
   const label   = (document.getElementById('rf_label').value || '').trim();
-  const canAppr = document.getElementById('rf_can_approve').checked;
-
   if (!slug || !label) { toast('Role slug dan label wajib diisi.', 'error'); return; }
 
   const isEdit = !!editSlug;
-  const rolePayload = {label, can_approve: canAppr, can_edit: 0};
+  const rolePayload = {label, can_approve: 0, can_edit: 0};
 
   const afterSave = function() {
-    ROLES_CONFIG[slug] = {label, canApprove: canAppr, canEdit: 0, pages: []};
-    toast('Role berhasil disimpan.', 'success');
-    closeRoleForm();
-    loadAllData().then(function() {
-      renderRolesConfig();
-      updateRoleSelectOptions();
+    // Simpan akses per form setelah role tersimpan
+    apiSave(API.rolePermissions.save(permPayload), function() {
+      // Update in-memory
+      if (!FORM_PERMISSIONS[slug]) FORM_PERMISSIONS[slug] = {};
+      permPayload.forEach(function(p) { FORM_PERMISSIONS[slug][p.page] = p.access_level; });
+      ROLES_CONFIG[slug] = {label, canApprove: 0, canEdit: 0, pages: []};
+      toast('Role dan akses berhasil disimpan.', 'success');
+      closeRoleForm();
+      loadAllData().then(function() {
+        renderRolesConfig();
+        renderRolePermissions();
+        updateRoleSelectOptions();
+      });
     });
   };
 
