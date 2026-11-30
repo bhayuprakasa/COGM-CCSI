@@ -1265,6 +1265,31 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
   </div>
 
+  <!-- KONFIGURASI AKSES PER FORM PER ROLE -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">
+      <div class="card-title"><span class="card-title-icon">⚙️</span> Konfigurasi Akses Per Form</div>
+      <div style="display:flex;gap:.4rem">
+        <button class="btn btn-ghost btn-sm" onclick="resetRolePermissions()">↺ Reset Default</button>
+        <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
+        ⚙️ Atur level akses setiap role untuk masing-masing form.
+        <strong>0=Tidak Ada</strong> (menu disembunyikan),
+        <strong>1=Lihat</strong> (hanya baca),
+        <strong>2=Edit</strong> (tambah/ubah/hapus),
+        <strong>3=Approve</strong> (edit + approval BOM).
+        Konfigurasi ini meng-override pengaturan default role. Kosongkan (reset) untuk kembali ke default.
+      </div>
+      <!-- Tab pilih role -->
+      <div id="rp_tabs" style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.75rem"></div>
+      <!-- Tabel akses per form untuk role yang dipilih -->
+      <div id="rp_table_wrap"></div>
+    </div>
+  </div>
+
   <!-- USER MANAGEMENT -->
   <div class="card">
     <div class="card-head"><div class="card-title">Daftar User &amp; Role</div><button class="btn btn-primary btn-sm" onclick="openAddUserForm()">+ Tambah User</button></div>
@@ -1789,10 +1814,10 @@ window.serverLogout = async function() {
 
 // ── Load ALL data from server → fully replace in-memory DB ──
 window.loadAllData = async function() {
-  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs] = await Promise.all([
-    apiGet('/item-prices'),  // item_prices sekarang menggantikan items sebagai master data
-    apiGet('/items/fg'),     // master FG (is_fg=1) untuk dropdown item code di Master BOM
-    apiGet('/item-fg'),      // Master Item FG lengkap beserta machine lines — dibutuhkan oleh Master BOM
+  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolePerm] = await Promise.all([
+    apiGet('/item-prices'),       // item_prices sekarang menggantikan items sebagai master data
+    apiGet('/items/fg'),          // master FG (is_fg=1) untuk dropdown item code di Master BOM
+    apiGet('/item-fg'),           // Master Item FG lengkap beserta machine lines — dibutuhkan oleh Master BOM
     apiGet('/prices'),
     apiGet('/exrates'),
     apiGet('/dlfoh'),
@@ -1803,6 +1828,7 @@ window.loadAllData = async function() {
     apiGet('/bom/history'),
     apiGet('/sequences'),
     apiGet('/cogs'),
+    apiGet('/role-permissions'),  // konfigurasi akses per form per role
   ]);
 
   // Fully replace — never merge with seed/sample data
@@ -1819,6 +1845,13 @@ window.loadAllData = async function() {
   DB.bom        = bom        || [];
   DB.bomHistory = history    || [];
   DB.cogs       = cogs       || [];
+
+  // Build lookup FORM_PERMISSIONS[role][page] = access_level (1=view,2=edit,3=approve)
+  FORM_PERMISSIONS = {};
+  (rolePerm || []).forEach(function(r) {
+    if (!FORM_PERMISSIONS[r.role]) FORM_PERMISSIONS[r.role] = {};
+    FORM_PERMISSIONS[r.role][r.page] = parseInt(r.access_level, 10) || 0;
+  });
 
   // Sync sequence counters to avoid ID collisions
   if (seqs) {
@@ -1898,6 +1931,10 @@ window.API = {
     create: d      => apiPost('/users', d),
     update: (id,d) => apiPut('/users/'+id, d),
     delete: id     => apiDelete('/users/'+id),
+  },
+  rolePermissions: {
+    list: ()  => apiGet('/role-permissions'),
+    save: (permissions) => apiPost('/role-permissions', {permissions}),
   },
 };
 
@@ -2047,7 +2084,7 @@ function goPage(id){
   setText('page_time',nowStr());
   if(id==='history') renderHistory();
   if(id==='cogs') onPageCogs();
-  if(id==='roles'){ renderRoles(); renderWorkflowConfig(); }
+  if(id==='roles'){ renderRoles(); renderWorkflowConfig(); renderRolePermissions(); }
 }
 setInterval(()=>{setText('page_time',nowStr());},60000);
 
@@ -5876,6 +5913,12 @@ function showUploadResult(msg, added, updated, skipped){
 // ═══════════════════════════════════════════
 // AUTH & ROLES
 // ═══════════════════════════════════════════
+
+// Konfigurasi akses per form per role yang dimuat dari server
+// Struktur: { roleName: { pageName: accessLevel } }
+// accessLevel: 0=tidak ada, 1=lihat, 2=edit, 3=approve
+let FORM_PERMISSIONS = {};
+
 const ROLES_CONFIG = {
   admin:             {label:'Administrator',          pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'], canApprove:true,  canEdit:true},
   editor:            {label:'Editor',                 pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide'],         canApprove:false, canEdit:true},
@@ -5972,8 +6015,31 @@ function doLogout(){
 
 function getAccessiblePages(){
   if(!currentUser) return [];
-  if(currentUser.role==='custom') return currentUser.customPages||[];
-  return (ROLES_CONFIG[currentUser.role]||{pages:[]}).pages;
+  const role = currentUser.role;
+  // Jika ada konfigurasi FORM_PERMISSIONS untuk role ini, gunakan itu
+  if(FORM_PERMISSIONS[role]) {
+    return Object.keys(FORM_PERMISSIONS[role]).filter(p => FORM_PERMISSIONS[role][p] >= 1);
+  }
+  // Fallback ke ROLES_CONFIG default
+  if(role==='custom') return currentUser.customPages||[];
+  return (ROLES_CONFIG[role]||{pages:[]}).pages;
+}
+
+// Kembalikan access level (0-3) untuk role+page saat ini
+// Digunakan untuk cek edit/approve per halaman
+function getPageAccessLevel(page){
+  if(!currentUser) return 0;
+  const role = currentUser.role;
+  if(FORM_PERMISSIONS[role] && FORM_PERMISSIONS[role][page] !== undefined)
+    return FORM_PERMISSIONS[role][page];
+  // Fallback ke ROLES_CONFIG
+  const rc = ROLES_CONFIG[role];
+  if(!rc) return 2; // unknown role: default edit
+  const inPages = (rc.pages||[]).includes(page);
+  if(!inPages) return 0;
+  if(rc.canApprove) return 3;
+  if(rc.canEdit)    return 2;
+  return 1;
 }
 
 function canEdit(){
@@ -5983,7 +6049,20 @@ function canEdit(){
   if(!rc) return true; // unknown role: allow by default
   return rc.canEdit===true;
 }
+
+// Cek apakah user bisa edit pada halaman tertentu (mempertimbangkan FORM_PERMISSIONS)
+function canEditPage(page){
+  if(!currentUser) return false;
+  return getPageAccessLevel(page) >= 2;
+}
+
 function canApprove(){ return currentUser && (ROLES_CONFIG[currentUser.role]||{}).canApprove===true; }
+
+// Cek apakah user bisa approve pada halaman tertentu (mempertimbangkan FORM_PERMISSIONS)
+function canApprovePage(page){
+  if(!currentUser) return false;
+  return getPageAccessLevel(page) >= 3;
+}
 
 function applyRoleNav(){
   const pages = getAccessiblePages();
@@ -6089,11 +6168,198 @@ function renderRoles(){try{
       <td><span class="badge ${u.role==='admin'?'badge-cyan':u.role==='approver'?'badge-amber':u.role==='editor'?'badge-green':'badge-violet'}">${rc.label||'Custom'}</span></td>
       <td style="max-width:200px">${pages.map(p=>'<span class="badge badge-violet" style="margin:1px;font-size:.55rem">'+( pageLabels[p]||p)+'</span>').join('')}</td>
       <td><div style="display:flex;gap:.3rem">
+        <button class="btn btn-ghost btn-xs" onclick="openAddUserForm('${u.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}')">🗑</button>
       </div></td>
     </tr>`;
   }).join('');
 }catch(e){console.warn("renderRoles:",e);}}
+
+// ─── ROLE PERMISSIONS (Akses Per Form) ───
+
+// Semua role yang bisa dikonfigurasi (admin selalu penuh, tidak perlu dikonfigurasi)
+const RP_ROLES = [
+  {value:'editor',           label:'Editor'},
+  {value:'finance_director', label:'Finance Director'},
+  {value:'sales_director',   label:'Sales & Mktg Director'},
+  {value:'vp_director',      label:'VP Director'},
+  {value:'approver',         label:'Approver'},
+  {value:'viewer',           label:'Viewer'},
+];
+
+// Semua form + label tampilan
+const RP_PAGES = [
+  {value:'price',     label:'Item Price'},
+  {value:'exrate',    label:'Exchange Rate'},
+  {value:'dlfoh',     label:'DL-FOH'},
+  {value:'itemfg',    label:'Master Item FG'},
+  {value:'kapasitas', label:'Master Route'},
+  {value:'masterbom', label:'Master BOM'},
+  {value:'bom',       label:'COGS Calculated'},
+  {value:'history',   label:'COGS Approved'},
+  {value:'cogs',      label:'COGS Summary'},
+  {value:'roles',     label:'Access Role'},
+  {value:'guide',     label:'Panduan Sistem'},
+];
+
+// Label untuk tiap level akses
+const RP_LEVELS = [
+  {value:0, label:'Tidak Ada', cls:''},
+  {value:1, label:'Lihat',     cls:'badge-violet'},
+  {value:2, label:'Edit',      cls:'badge-green'},
+  {value:3, label:'Approve',   cls:'badge-amber'},
+];
+
+// Role yang sedang aktif di tab konfigurasi
+let rpActiveRole = RP_ROLES[0].value;
+
+// State sementara perubahan sebelum disimpan: { role: { page: level } }
+let rpDraft = {};
+
+// Inisialisasi draft dari FORM_PERMISSIONS yang sudah ada
+function rpInitDraft(){
+  rpDraft = {};
+  RP_ROLES.forEach(function(r){
+    rpDraft[r.value] = {};
+    RP_PAGES.forEach(function(p){
+      // Jika sudah ada di FORM_PERMISSIONS, pakai itu; jika tidak, pakai default ROLES_CONFIG
+      if(FORM_PERMISSIONS[r.value] && FORM_PERMISSIONS[r.value][p.value] !== undefined){
+        rpDraft[r.value][p.value] = FORM_PERMISSIONS[r.value][p.value];
+      } else {
+        rpDraft[r.value][p.value] = getDefaultLevel(r.value, p.value);
+      }
+    });
+  });
+}
+
+// Ambil level default dari ROLES_CONFIG (sebelum ada konfigurasi custom)
+function getDefaultLevel(role, page){
+  const rc = ROLES_CONFIG[role];
+  if(!rc) return 1;
+  if(!(rc.pages||[]).includes(page)) return 0;
+  if(rc.canApprove) return 3;
+  if(rc.canEdit)    return 2;
+  return 1;
+}
+
+// Render tab + tabel konfigurasi akses
+function renderRolePermissions(){
+  const tabsEl = document.getElementById('rp_tabs');
+  const tableWrap = document.getElementById('rp_table_wrap');
+  if(!tabsEl || !tableWrap) return;
+
+  rpInitDraft();
+
+  // Render tab role
+  tabsEl.innerHTML = RP_ROLES.map(function(r){
+    const active = r.value === rpActiveRole ? 'btn-primary' : 'btn-ghost';
+    return `<button class="btn ${active} btn-sm" style="font-size:.75rem" onclick="rpSwitchTab('${r.value}')">${r.label}</button>`;
+  }).join('');
+
+  renderRpTable();
+}
+
+// Ganti tab aktif
+function rpSwitchTab(role){
+  rpActiveRole = role;
+  const tabsEl = document.getElementById('rp_tabs');
+  if(tabsEl) tabsEl.querySelectorAll('button').forEach(function(b,i){
+    const isActive = RP_ROLES[i].value === role;
+    b.className = 'btn btn-sm ' + (isActive ? 'btn-primary' : 'btn-ghost');
+    b.style.fontSize = '.75rem';
+  });
+  renderRpTable();
+}
+
+// Render tabel form×level untuk role yang aktif
+function renderRpTable(){
+  const tableWrap = document.getElementById('rp_table_wrap');
+  if(!tableWrap) return;
+  const roleCfg = RP_ROLES.find(function(r){ return r.value === rpActiveRole; });
+  if(!roleCfg) return;
+
+  const rows = RP_PAGES.map(function(p){
+    const currentLevel = (rpDraft[rpActiveRole] && rpDraft[rpActiveRole][p.value] !== undefined)
+      ? rpDraft[rpActiveRole][p.value] : getDefaultLevel(rpActiveRole, p.value);
+    const opts = RP_LEVELS.map(function(lv){
+      const sel = lv.value === currentLevel ? 'selected' : '';
+      return `<option value="${lv.value}" ${sel}>${lv.value} — ${lv.label}</option>`;
+    }).join('');
+    const badge = RP_LEVELS.find(function(lv){ return lv.value === currentLevel; });
+    return `<tr>
+      <td style="padding:.5rem .75rem;font-size:.82rem">${p.label}</td>
+      <td style="padding:.35rem .75rem">
+        <select class="fselect" style="font-size:.78rem;padding:.25rem .5rem;min-width:140px"
+          onchange="rpSetLevel('${rpActiveRole}','${p.value}',+this.value)">
+          ${opts}
+        </select>
+      </td>
+      <td style="padding:.35rem .75rem">
+        <span class="badge ${badge ? badge.cls : ''}" style="font-size:.7rem">
+          ${badge ? badge.label : '-'}
+        </span>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tableWrap.innerHTML = `
+    <div style="font-size:.8rem;color:var(--t3);margin-bottom:.5rem">
+      Role: <strong style="color:var(--t1)">${roleCfg.label}</strong>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr>
+          <th style="min-width:160px">Form / Halaman</th>
+          <th style="min-width:160px">Level Akses</th>
+          <th>Status</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// Update draft saat dropdown berubah
+function rpSetLevel(role, page, level){
+  if(!rpDraft[role]) rpDraft[role] = {};
+  rpDraft[role][page] = level;
+  // Re-render badge badge di baris ini tanpa full re-render (performa)
+  renderRpTable();
+}
+
+// Simpan semua konfigurasi ke server
+function saveRolePermissions(){
+  const permissions = [];
+  RP_ROLES.forEach(function(r){
+    RP_PAGES.forEach(function(p){
+      const level = rpDraft[r.value] ? (rpDraft[r.value][p.value] !== undefined ? rpDraft[r.value][p.value] : getDefaultLevel(r.value, p.value)) : getDefaultLevel(r.value, p.value);
+      permissions.push({role: r.value, page: p.value, access_level: level});
+    });
+  });
+
+  apiSave(API.rolePermissions.save(permissions), function(){
+    // Update in-memory FORM_PERMISSIONS
+    RP_ROLES.forEach(function(r){
+      FORM_PERMISSIONS[r.value] = {};
+      RP_PAGES.forEach(function(p){
+        FORM_PERMISSIONS[r.value][p.value] = rpDraft[r.value][p.value] !== undefined ? rpDraft[r.value][p.value] : getDefaultLevel(r.value, p.value);
+      });
+    });
+    toast('Konfigurasi akses berhasil disimpan.','success');
+    // Refresh nav karena akses mungkin berubah
+    applyRoleNav();
+  });
+}
+
+// Reset semua ke nilai default ROLES_CONFIG (hapus konfigurasi custom)
+function resetRolePermissions(){
+  if(!confirm('Reset semua konfigurasi akses ke default? Perubahan yang belum disimpan akan hilang.')) return;
+  FORM_PERMISSIONS = {};
+  rpInitDraft();
+  // Simpan ke server dengan level default semua
+  saveRolePermissions();
+  renderRolePermissions();
+  toast('Konfigurasi akses direset ke default.','info');
+}
 
 // ─── BOM APPROVAL ───
 let approvalBomId = null;

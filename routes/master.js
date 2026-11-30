@@ -494,4 +494,38 @@ router.get('/sequences', requireAuth, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// ── ROLE PERMISSIONS ──
+// GET /role-permissions → semua baris sebagai array {role, page, access_level}
+router.get('/role-permissions', requireAuth, async (req,res) => {
+  try {
+    const rows = await query(`SELECT role, page, access_level FROM role_permissions ORDER BY role, page`);
+    res.json(rows);
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// POST /role-permissions → bulk upsert array [{role, page, access_level}]
+// Hanya admin yang boleh mengubah konfigurasi akses
+router.post('/role-permissions', requireEdit, async (req,res) => {
+  try {
+    if (req.user.role !== 'admin')
+      return res.status(403).json({error:'Hanya Administrator yang dapat mengubah konfigurasi akses.'});
+    const { permissions } = req.body;
+    if (!Array.isArray(permissions)) return res.status(400).json({error:'permissions harus array.'});
+
+    const VALID_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'];
+    for (const p of permissions) {
+      if (!p.role || !VALID_PAGES.includes(p.page)) continue; // skip baris tidak valid
+      const level = parseInt(p.access_level, 10);
+      if (isNaN(level) || level < 0 || level > 3) continue;
+      await query(
+        `INSERT INTO role_permissions (role, page, access_level)
+         VALUES (?,?,?)
+         ON DUPLICATE KEY UPDATE access_level = ?`,
+        [p.role, p.page, level, level]
+      );
+    }
+    res.json({ok:true});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
 module.exports = router;
