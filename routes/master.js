@@ -543,14 +543,16 @@ router.put('/roles-config/:role', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
-// DELETE /roles-config/:role → hapus role custom (admin only, is_system=0 saja)
+// DELETE /roles-config/:role → hapus role (admin only); role 'admin' tidak dapat dihapus
 router.delete('/roles-config/:role', requireEdit, async (req,res) => {
   try {
     if (req.user.role !== 'admin')
       return res.status(403).json({error:'Hanya Administrator yang dapat menghapus role.'});
+    // Role 'admin' tidak boleh dihapus dalam kondisi apapun
+    if (req.params.role === 'admin')
+      return res.status(400).json({error:'Role admin tidak dapat dihapus.'});
     const [rc] = await query(`SELECT is_system FROM roles_config WHERE role=?`, [req.params.role]);
     if (!rc) return res.status(404).json({error:'Role tidak ditemukan.'});
-    if (rc.is_system) return res.status(400).json({error:'Role sistem tidak dapat dihapus.'});
     // Cek apakah masih ada user dengan role ini
     const users = await query(`SELECT COUNT(*) as cnt FROM users WHERE role=?`, [req.params.role]);
     if (users[0].cnt > 0)
