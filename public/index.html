@@ -6198,6 +6198,8 @@ function onRoleChange(){
 
 function openAddUserForm(id){
   setDisp('add_user_card','');
+  // Sinkronkan opsi dropdown role dengan APPROVAL_LEVELS yang aktif
+  updateRoleSelectOptions();
   setVal('user_edit_id','');
   setVal('u_username','');
   setVal('u_nama','');
