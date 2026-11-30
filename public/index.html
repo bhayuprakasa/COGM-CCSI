@@ -6208,14 +6208,27 @@ function openAddUserForm(id){
   setDisp('custom_access_wrap','none');
   buildCustomAccessChecks([]);
   if(id){
-    const u=USERS.find(x=>x.id===id);
-    if(!u) return;
+    // Cari user dari USERS array (sudah di-load dari server via renderRoles)
+    const u=USERS.find(x=>String(x.id)===String(id));
+    if(!u){
+      // Fallback: jika tidak ditemukan di cache, tampilkan form edit kosong dengan ID
+      setText('user_form_title','Edit User');
+      setVal('user_edit_id', id);
+      toast('Data user tidak ditemukan di cache. Silakan refresh halaman.','error');
+      return;
+    }
     setText('user_form_title','Edit User');
-    (function(){const _e=ge('user_edit_id');if(_e)_e.value=id;})()
-    (function(){const _e=ge('u_username');if(_e)_e.value=u.username;})()
-    (function(){const _e=ge('u_nama');if(_e)_e.value=u.nama;})()
-    (function(){const _e=ge('u_role');if(_e)_e.value=u.role;})()
-    if(u.role==='custom'){setDisp('custom_access_wrap','');buildCustomAccessChecks(u.customPages||[]);}
+    setVal('user_edit_id', id);
+    setVal('u_username', u.username||'');
+    setVal('u_nama', u.nama||'');
+    // Jangan isi password (biarkan kosong saat edit — kosong = tidak ganti password)
+    setVal('u_pass', '');
+    // Set role dropdown; updateRoleSelectOptions harus sudah dipanggil sebelumnya
+    const roleEl = ge('u_role');
+    if(roleEl) roleEl.value = u.role||'viewer';
+    // Handle custom role
+    const customPages = u.custom_pages ? (typeof u.custom_pages==='string' ? JSON.parse(u.custom_pages) : u.custom_pages) : (u.customPages||[]);
+    if(u.role==='custom'){setDisp('custom_access_wrap','');buildCustomAccessChecks(customPages);}
   } else {
     setText('user_form_title','Tambah User');
   }
@@ -6240,9 +6253,25 @@ function saveUser(){
   const pass = document.getElementById('u_pass').value;
   const role = document.getElementById('u_role').value;
   if(!username||!nama){toast('Username dan Nama wajib diisi.','error');return;}
+  if(!editId && !pass){toast('Password wajib diisi untuk user baru.','error');return;}
   const customPages = role==='custom'? ALL_PAGES.filter(p=>document.getElementById('chk_'+p)?.checked) : [];
+
+  // Mode server: simpan via API, lalu reload daftar user
+  if(typeof apiPost !== 'undefined'){
+    const payload = {username, nama, role, custom_pages: customPages};
+    if(pass) payload.password = pass;
+    const apiCall = editId ? API.users.update(editId, payload) : API.users.create(payload);
+    apiSave(apiCall, function(){
+      toast(editId?'User diupdate.':'User ditambahkan.','success');
+      closeAddUserForm();
+      renderRoles(); // renderRoles reload USERS dari server otomatis
+    });
+    return;
+  }
+
+  // Fallback offline: update array lokal
   if(editId){
-    const u=USERS.find(x=>x.id===editId);
+    const u=USERS.find(x=>String(x.id)===String(editId));
     if(u){ u.username=username;u.nama=nama;u.role=role;u.customPages=customPages;if(pass) u.password=pass; }
     toast('User diupdate.','success');
   } else {
@@ -6256,27 +6285,56 @@ function saveUser(){
 function deleteUser(id){
   if(currentUser&&currentUser.id===id){toast('Tidak bisa hapus user yang sedang login.','error');return;}
   if(!confirm('Hapus user ini?')) return;
+
+  // Mode server: hapus via API
+  if(typeof apiDelete !== 'undefined'){
+    apiSave(API.users.delete(id), function(){
+      toast('User dihapus.','success');
+      renderRoles(); // reload dari server
+    });
+    return;
+  }
+
+  // Fallback offline
   USERS=USERS.filter(u=>u.id!==id); renderRoles();
 }
 
-function renderRoles(){try{
+function _doRenderUsers(){
+  // Render tabel user dari USERS array (sudah di-sync dari server jika online)
   const tbody = document.getElementById('roles_tbody');
   if(!tbody) return;
   const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles'};
   tbody.innerHTML = USERS.map(u=>{
     const rc = ROLES_CONFIG[u.role]||{label:'Custom',pages:[]};
-    const pages = u.role==='custom'?u.customPages:rc.pages;
+    // custom_pages bisa string JSON (dari server) atau array (lokal)
+    const customPages = u.custom_pages ? (typeof u.custom_pages==='string'?JSON.parse(u.custom_pages):u.custom_pages) : (u.customPages||[]);
+    const pages = u.role==='custom'? customPages : rc.pages;
     return `<tr>
       <td class="mono">${u.username}</td>
       <td>${u.nama}</td>
-      <td><span class="badge ${u.role==='admin'?'badge-cyan':u.role==='approver'?'badge-amber':u.role==='editor'?'badge-green':'badge-violet'}">${rc.label||'Custom'}</span></td>
-      <td style="max-width:200px">${pages.map(p=>'<span class="badge badge-violet" style="margin:1px;font-size:.55rem">'+( pageLabels[p]||p)+'</span>').join('')}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-cyan':u.role==='approver'?'badge-amber':u.role==='editor'?'badge-green':'badge-violet'}">${rc.label||u.role||'Custom'}</span></td>
+      <td style="max-width:200px">${pages.map(p=>'<span class="badge badge-violet" style="margin:1px;font-size:.55rem">'+(pageLabels[p]||p)+'</span>').join('')}</td>
       <td><div style="display:flex;gap:.3rem">
         <button class="btn btn-ghost btn-xs" onclick="openAddUserForm('${u.id}')">✏️</button>
         <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}')">🗑</button>
       </div></td>
     </tr>`;
   }).join('');
+}
+
+function renderRoles(){try{
+  // Mode server: load daftar user dari API, update USERS, lalu render
+  if(typeof apiGet !== 'undefined'){
+    apiGet('/users').then(function(data){
+      USERS = data || [];   // sync USERS array dengan data server
+      _doRenderUsers();
+    }).catch(function(e){
+      console.warn('renderRoles: gagal load users dari server:', e);
+      _doRenderUsers(); // fallback tampilkan data lokal
+    });
+  } else {
+    _doRenderUsers();
+  }
 }catch(e){console.warn("renderRoles:",e);}}
 
 // ─── MANAJEMEN ROLE ───
