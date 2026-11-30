@@ -6191,6 +6191,21 @@ function applyRoleNav(){
     }
   });
 
+  // Sembunyikan nav-section header jika semua nav-item di bawahnya tidak tampil
+  document.querySelectorAll('.nav-section').forEach(section=>{
+    let sibling = section.nextElementSibling;
+    let hasVisible = false;
+    // Iterasi semua sibling hingga nav-section berikutnya
+    while(sibling && !sibling.classList.contains('nav-section')){
+      if(sibling.classList.contains('nav-item') && sibling.style.display !== 'none'){
+        hasVisible = true;
+        break;
+      }
+      sibling = sibling.nextElementSibling;
+    }
+    section.style.display = hasVisible ? '' : 'none';
+  });
+
   // Sembunyikan tombol "+ Tambah" dan "Edit Grid" berdasarkan permission halaman
   // Tombol dengan data-page + data-action="add" → hanya tampil jika canEditPage
   document.querySelectorAll('[data-action="add"][data-page]').forEach(btn=>{
