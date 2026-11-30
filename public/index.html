@@ -1232,7 +1232,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_history">
         <input type="checkbox" class="sa-cb" id="sa_cb_history" onchange="toggleSelectAll('history',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_history">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',null)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',deleteSelectedHistory)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
@@ -6851,7 +6851,7 @@ function viewBomDetail(id, src){try{
         <td class="mono" style="text-align:right">${fmt_num(dl.index||0,3)}</td>
         <td class="mono" style="text-align:right">${fmt_num(dl.setup||0,3)}</td>
         <td class="mono" style="text-align:right">${fmt_num(dl.factor||1,3)}</td>
-        <td class="mono" style="text-align:right">${fmt_num(effHour,3)}</td>
+        <td class="mono" style="text-align:right">${fmt_num(dl.total_hour||0,3)}</td>
         <td class="mono" style="text-align:right;color:var(--amber)">${Number((dl.total_cost||0).toFixed(0)).toLocaleString('id-ID')}</td>
       </tr>`;
     }).join('');
@@ -7393,6 +7393,12 @@ function deleteSelectedBom(sel){
   _bulkDeleteAPI(draftIds, API.bom.delete.bind(API.bom),
     function(){ DB.bom=DB.bom.filter(x=>!draftIds.includes(x.id)); renderBom(); updateCounts(); toast(draftIds.length+' BOM dihapus.','info'); },
     function(){ loadAllData().then(function(){ renderBom(); updateCounts(); }); });
+}
+function deleteSelectedHistory(sel){
+  // Hapus BOM dari history (approved/rejected/cancelled) — hanya admin yang diizinkan backend
+  _bulkDeleteAPI([...sel], API.bom.delete.bind(API.bom),
+    function(){ DB.bomHistory=(DB.bomHistory||[]).filter(x=>!sel.has(x.id)); renderHistory(); updateCounts(); toast(sel.size+' BOM history dihapus.','info'); },
+    function(){ loadAllData().then(function(){ renderHistory(); updateCounts(); }); });
 }
 // Hapus item price yang dipilih; sel berisi item_code (primary key item price)
 function deleteSelectedItemPriceRows(sel){

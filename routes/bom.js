@@ -418,9 +418,10 @@ router.delete('/bom/:id', requireEdit, async (req,res) => {
   try {
     const [b] = await query(`SELECT status FROM bom WHERE id=?`,[req.params.id]);
     if(!b) return res.status(404).json({error:'BOM tidak ditemukan.'});
-    if(b.status!=='draft') return res.status(400).json({error:'Hanya BOM Draft yang dapat dihapus.'});
+    // Admin boleh hapus semua status; non-admin hanya draft
+    if(b.status!=='draft' && req.user.role!=='admin')
+      return res.status(400).json({error:'Hanya BOM Draft yang dapat dihapus.'});
     await deleteBomGroups(req.params.id);
-    // Hapus routing snapshot dan rate snapshots
     await query(`DELETE FROM bom_routing WHERE bom_id = ?`, [req.params.id]);
     await query(`DELETE FROM bom_rate_snapshots WHERE bom_id = ?`, [req.params.id]);
     await query(`DELETE FROM bom WHERE id=?`,[req.params.id]);
