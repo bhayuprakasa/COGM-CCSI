@@ -364,6 +364,8 @@ async function initSchema() {
       { table:'masterbom_lines', col:'scrap_fix',         def:'DECIMAL(15,4) DEFAULT 0' },
       // Keterangan/deskripsi tambahan untuk item price
       { table:'item_prices',     col:'keterangan',        def:"TEXT DEFAULT ''" },
+      // Soft-delete untuk roles_config — row tetap ada agar INSERT IGNORE di seed tidak re-insert
+      { table:'roles_config',    col:'deleted',           def:'TINYINT(1) DEFAULT 0' },
     ];
 
     // ── Drop tabel yang sudah tidak terpakai ──
@@ -407,8 +409,8 @@ async function initSchema() {
     const [existing] = await conn.execute(
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = ?
-         AND TABLE_NAME IN ('masterbom_lines','bom_lines','bom','items','item_prices','masterbom','dlfoh','kapasitas')
-         AND COLUMN_NAME IN ('modified_by','modified_dt','usd_rate_snapshot','is_fg','loose_tube_qty','fiber_qty','fiber_per_tube_qty','total_fiber_qty','item_name','uom','product_code','item_code','machine_line','usd_rate','no_spec','scrap_fix','master_route_id','setup_proses','setup','rate_process','rate_setup','keterangan')`,
+         AND TABLE_NAME IN ('masterbom_lines','bom_lines','bom','items','item_prices','masterbom','dlfoh','kapasitas','roles_config')
+         AND COLUMN_NAME IN ('modified_by','modified_dt','usd_rate_snapshot','is_fg','loose_tube_qty','fiber_qty','fiber_per_tube_qty','total_fiber_qty','item_name','uom','product_code','item_code','machine_line','usd_rate','no_spec','scrap_fix','master_route_id','setup_proses','setup','rate_process','rate_setup','keterangan','deleted')`,
       [cfg.database]
     );
     const existSet = new Set(existing.map(r => `${r.TABLE_NAME.toLowerCase()}.${r.COLUMN_NAME.toLowerCase()}`));
