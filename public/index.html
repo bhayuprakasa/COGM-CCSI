@@ -261,6 +261,14 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 /* Header grup expand/collapse pada tabel access role */
 .rp-group-header td{background:var(--s3)!important;border-top:1px solid var(--b2);}
 .rp-group-header:hover td{background:var(--s4)!important;}
+/* Tombol collapse/expand card */
+.card-collapse-btn{background:none;border:none;cursor:pointer;color:var(--t3);font-size:.75rem;padding:.15rem .3rem;border-radius:var(--r);transition:color .15s,background .15s;line-height:1;margin-right:.1rem;}
+.card-collapse-btn:hover{color:var(--t1);background:var(--s4);}
+/* Body card yang di-collapse */
+.card-body-collapsed{display:none!important;}
+/* Card-head bisa diklik (area judul) untuk toggle */
+.card-head-clickable{cursor:pointer;}
+.card-head-clickable:hover .card-title{color:var(--t1);}
 /* GRID EDIT — inline editing langsung di baris tabel */
 .ge-input{
   background:var(--s3);border:1px solid var(--b2);border-radius:5px;
@@ -1253,13 +1261,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <!-- WORKFLOW APPROVAL CONFIGURATION -->
   <div class="card" style="margin-bottom:1rem">
     <div class="card-head">
-      <div class="card-title"><span class="card-title-icon">🔄</span> Konfigurasi Workflow Approval BOM</div>
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_workflow')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_workflow" tabindex="-1">▼</button>
+        <span class="card-title-icon">🔄</span> Konfigurasi Workflow Approval BOM
+      </div>
       <div style="display:flex;gap:.4rem">
         <button class="btn btn-ghost btn-sm" onclick="resetWorkflow()">↺ Reset Default</button>
         <button class="btn btn-primary btn-sm" onclick="saveWorkflow()">💾 Simpan Workflow</button>
       </div>
     </div>
-    <div class="card-body">
+    <div class="card-body" id="card_body_workflow">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
         ⚙️ Konfigurasi level approval yang harus dilalui setiap BOM sebelum Approved. Maksimal 5 level. Drag &amp; drop untuk mengubah urutan.
       </div>
@@ -1329,13 +1340,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <!-- KONFIGURASI AKSES PER FORM PER ROLE -->
   <div class="card" style="margin-bottom:1rem">
     <div class="card-head">
-      <div class="card-title"><span class="card-title-icon">⚙️</span> Konfigurasi Akses Per Form</div>
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_access')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_access" tabindex="-1">▼</button>
+        <span class="card-title-icon">⚙️</span> Konfigurasi Akses Per Form
+      </div>
       <div style="display:flex;gap:.4rem">
         <button class="btn btn-ghost btn-sm" onclick="resetRolePermissions()">↺ Reset Default</button>
         <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
       </div>
     </div>
-    <div class="card-body">
+    <div class="card-body" id="card_body_access">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
         ⚙️ Atur level akses setiap role untuk masing-masing form.
         <strong>0=Tidak Ada</strong> (menu disembunyikan),
@@ -1353,8 +1367,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 
   <!-- USER MANAGEMENT -->
   <div class="card">
-    <div class="card-head"><div class="card-title">Daftar User &amp; Role</div><button class="btn btn-primary btn-sm" onclick="openAddUserForm()">+ Tambah User</button></div>
-    <div class="card-body" id="roles_body">
+    <div class="card-head">
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_users')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_users" tabindex="-1">▼</button>
+        Daftar User &amp; Role
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openAddUserForm()">+ Tambah User</button>
+    </div>
+    <div class="card-body" id="card_body_users">
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Akses Form</th><th>Aksi</th></tr></thead>
@@ -6538,6 +6558,18 @@ function rpSwitchTab(role){
     b.style.fontSize = '.75rem';
   });
   renderRpTable();
+}
+
+// Toggle collapse/expand card berdasarkan id card-body
+// iconId: id elemen tombol ikon ▼/▶ (opsional, dideteksi otomatis jika null)
+function toggleCard(bodyId){
+  const body = document.getElementById(bodyId);
+  if(!body) return;
+  const collapsed = body.classList.toggle('card-body-collapsed');
+  // Cari ikon toggle: gunakan konvensi id toggle_icon_<suffix>
+  const suffix = bodyId.replace('card_body_', '');
+  const icon = document.getElementById('toggle_icon_' + suffix);
+  if(icon) icon.textContent = collapsed ? '▶' : '▼';
 }
 
 // Toggle collapse/expand suatu group header
