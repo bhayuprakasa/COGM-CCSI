@@ -1282,12 +1282,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <!-- MANAJEMEN ROLE CUSTOM -->
   <div class="card" style="margin-bottom:1rem">
     <div class="card-head">
-      <div class="card-title"><span class="card-title-icon">🏷️</span> Manajemen Role</div>
+      <!-- Toggle collapse sama seperti card lain -->
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_roles_config')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_roles_config" tabindex="-1">▼</button>
+        <span class="card-title-icon">🏷️</span> Manajemen Role
+      </div>
       <button class="btn btn-primary btn-sm" onclick="openRoleForm()">+ Tambah Role</button>
     </div>
-    <div class="card-body">
+    <div class="card-body" id="card_body_roles_config">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
-        🏷️ Kelola role pengguna. Role sistem tidak dapat dihapus.
+        🏷️ Kelola role pengguna. Role sistem tidak dapat dihapus. Role custom dapat dihapus selama tidak digunakan oleh user.
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -6429,9 +6433,12 @@ function renderRolesConfig() {
       ? '<span class="badge badge-violet" style="font-size:.65rem">Sistem</span>'
       : '<span class="badge badge-green"  style="font-size:.65rem">Custom</span>';
     const editBtn = isAdmin ? '' :
-      `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')">✏️</button>`;
-    const delBtn = rc.is_system ? '' :
-      `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')">🗑</button>`;
+      `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')" title="Edit role">✏️</button>`;
+    // Role sistem: tombol hapus disabled dengan tooltip penjelasan
+    // Role custom: tombol hapus aktif (merah)
+    const delBtn = rc.is_system
+      ? `<button class="btn btn-ghost btn-xs" disabled title="Role sistem tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
+      : `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')" title="Hapus role ini">🗑 Hapus</button>`;
     return `<tr>
       <td class="mono" style="font-size:.8rem">${rc.role}</td>
       <td>${rc.label}</td>
