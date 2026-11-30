@@ -1325,6 +1325,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title" id="role_form_title">Tambah Role Baru</div>
       <div style="display:flex;gap:.4rem">
+        <!-- Tombol hapus hanya tampil saat mode edit role custom (is_system=0) -->
+        <button class="btn btn-danger btn-sm" id="role_form_del_btn" style="display:none" onclick="deleteRoleFromForm()">🗑 Hapus Role</button>
         <button class="btn btn-secondary btn-sm" onclick="closeRoleForm()">Batal</button>
         <button class="btn btn-primary btn-sm" onclick="saveRoleForm()">Simpan Role</button>
       </div>
@@ -6457,8 +6459,14 @@ function openRoleForm(editSlug) {
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
+    // Tampilkan tombol hapus hanya untuk role custom (is_system=0)
+    const delBtn = document.getElementById('role_form_del_btn');
+    if (delBtn) delBtn.style.display = rc.is_system ? 'none' : '';
   } else {
     document.getElementById('rf_label').value = '';
+    // Sembunyikan tombol hapus saat mode tambah
+    const delBtn = document.getElementById('role_form_del_btn');
+    if (delBtn) delBtn.style.display = 'none';
   }
 
 }
@@ -6517,6 +6525,14 @@ function saveRoleForm() {
 function closeRoleForm() {
   const card = document.getElementById('role_form_card');
   if (card) card.style.display = 'none';
+}
+
+// Hapus role dari dalam form edit — memanggil deleteRoleConfig lalu tutup form
+function deleteRoleFromForm() {
+  const slug = document.getElementById('role_edit_slug').value;
+  if (!slug) return;
+  closeRoleForm();
+  deleteRoleConfig(slug);
 }
 
 // Hapus role custom
