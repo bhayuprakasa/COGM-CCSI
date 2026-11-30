@@ -1321,9 +1321,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
         <div class="form-group" style="display:flex;flex-direction:column;gap:.5rem;padding-top:1.4rem">
           <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer">
-            <input type="checkbox" id="rf_can_edit" style="accent-color:var(--cyan)"> Dapat Edit Data
-          </label>
-          <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer">
             <input type="checkbox" id="rf_can_approve" style="accent-color:var(--cyan)"> Dapat Approve BOM
           </label>
         </div>
@@ -6382,14 +6379,12 @@ function openRoleForm(editSlug) {
   slugEl.value = editSlug || '';
   slugEl.disabled = isEdit; // slug tidak bisa diubah saat edit
 
-  // Selalu reset checkbox dulu sebelum set nilai (cegah state bocor dari sesi edit sebelumnya)
-  document.getElementById('rf_can_edit').checked = false;
+  // Reset checkbox approve
   document.getElementById('rf_can_approve').checked = false;
 
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
-    document.getElementById('rf_can_edit').checked = !!rc.can_edit;
     document.getElementById('rf_can_approve').checked = !!rc.can_approve;
   } else {
     document.getElementById('rf_label').value = '';
@@ -6427,7 +6422,6 @@ function saveRoleForm() {
   const editSlug = document.getElementById('role_edit_slug').value;
   const slug    = (document.getElementById('rf_slug').value || '').trim();
   const label   = (document.getElementById('rf_label').value || '').trim();
-  const canEdit = document.getElementById('rf_can_edit').checked;
   const canAppr = document.getElementById('rf_can_approve').checked;
 
   if (!slug || !label) { toast('Role slug dan label wajib diisi.', 'error'); return; }
@@ -6439,7 +6433,7 @@ function saveRoleForm() {
   });
 
   const isEdit = !!editSlug;
-  const rolePayload = {label, can_approve: canAppr, can_edit: canEdit};
+  const rolePayload = {label, can_approve: canAppr, can_edit: 0};
 
   const afterSave = function() {
     // Simpan akses per form setelah role tersimpan
@@ -6447,7 +6441,7 @@ function saveRoleForm() {
       // Update in-memory
       if (!FORM_PERMISSIONS[slug]) FORM_PERMISSIONS[slug] = {};
       permPayload.forEach(function(p) { FORM_PERMISSIONS[slug][p.page] = p.access_level; });
-      ROLES_CONFIG[slug] = {label, canApprove: canAppr, canEdit: canEdit, pages: []};
+      ROLES_CONFIG[slug] = {label, canApprove: canAppr, canEdit: 0, pages: []};
       toast('Role dan akses berhasil disimpan.', 'success');
       closeRoleForm();
       loadAllData().then(function() {
