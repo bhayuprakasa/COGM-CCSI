@@ -6434,10 +6434,9 @@ function renderRolesConfig() {
       : '<span class="badge badge-green"  style="font-size:.65rem">Custom</span>';
     const editBtn = isAdmin ? '' :
       `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')" title="Edit role">✏️</button>`;
-    // Role sistem: tombol hapus disabled dengan tooltip penjelasan
-    // Role custom: tombol hapus aktif (merah)
-    const delBtn = rc.is_system
-      ? `<button class="btn btn-ghost btn-xs" disabled title="Role sistem tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
+    // Hanya role admin yang tidak dapat dihapus; semua role lain (sistem maupun custom) bisa dihapus
+    const delBtn = isAdmin
+      ? `<button class="btn btn-ghost btn-xs" disabled title="Role admin tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
       : `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')" title="Hapus role ini">🗑 Hapus</button>`;
     return `<tr>
       <td class="mono" style="font-size:.8rem">${rc.role}</td>
