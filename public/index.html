@@ -2022,10 +2022,9 @@ window.API = {
     update: (id,d) => apiPut('/users/'+id, d),
     delete: id     => apiDelete('/users/'+id),
   },
-  // Manajemen akses per menu per role
+  // Simpan bulk permissions per role [{role, page, access_level}]
   rolePermissions: {
-    list: ()         => apiGet('/role-permissions'),
-    save: (perms)    => apiPost('/role-permissions', {permissions: perms}),
+    save: data => apiPost('/role-permissions', {permissions: data}),
   },
 };
 
@@ -6473,16 +6472,23 @@ function saveRoleForm() {
 
   const isEdit = !!editSlug;
   const rolePayload = {label, can_approve: 0, can_edit: 0};
+  // Belum ada UI permission di form ini, kirim array kosong
+  const permPayload = [];
 
   const afterSave = function() {
-    // Update in-memory — akses per menu diatur terpisah via tabel Manajemen Akses per Menu
-    ROLES_CONFIG[slug] = {label, canApprove: 0, canEdit: 0, pages: []};
-    toast('Role berhasil disimpan. Atur akses menu di bawah.', 'success');
-    closeRoleForm();
-    loadAllData().then(function() {
-      renderRolesConfig();
-      renderRolePermissions();
-      updateRoleSelectOptions();
+    // Simpan akses per role setelah role tersimpan (permPayload kosong jika belum ada UI)
+    apiSave(API.rolePermissions.save(permPayload), function() {
+      // Update in-memory
+      if (!FORM_PERMISSIONS[slug]) FORM_PERMISSIONS[slug] = {};
+      permPayload.forEach(function(p) { FORM_PERMISSIONS[slug][p.page] = p.access_level; });
+      ROLES_CONFIG[slug] = {label, canApprove: 0, canEdit: 0, pages: []};
+      toast('Role dan akses berhasil disimpan.', 'success');
+      closeRoleForm();
+      loadAllData().then(function() {
+        renderRolesConfig();
+        renderRolePermissions();
+        updateRoleSelectOptions();
+      });
     });
   };
 
