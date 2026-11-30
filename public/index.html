@@ -518,7 +518,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openItemPriceForm()">+ Tambah Item Price</button>
+      <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
     </div>
   </div>
 
@@ -633,7 +633,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_exrate" onclick="geToggleAll('exrate')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_exrate" onclick="geSaveAll('exrate')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openExrateForm()">+ Tambah Currency</button>
+      <button class="btn btn-primary" data-page="exrate" data-action="add" onclick="openExrateForm()">+ Tambah Currency</button>
     </div>
   </div>
 
@@ -698,7 +698,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" onclick="openUploadModal('dlfoh')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_dlfoh" onclick="geToggleAll('dlfoh')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_dlfoh" onclick="geSaveAll('dlfoh')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openDlfohForm()">+ Tambah Category</button>
+      <button class="btn btn-primary" data-page="dlfoh" data-action="add" onclick="openDlfohForm()">+ Tambah Category</button>
     </div>
   </div>
 
@@ -794,7 +794,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_itemfg" onclick="geToggleAll('itemfg')" title="Edit item code langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemfg" onclick="geSaveAll('itemfg')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openItemFgForm()">+ Tambah Item FG</button>
+      <button class="btn btn-primary" data-page="itemfg" data-action="add" onclick="openItemFgForm()">+ Tambah Item FG</button>
     </div>
   </div>
 
@@ -902,7 +902,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" onclick="openUploadModal('kap')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_kap" onclick="geToggleAll('kap')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_kap" onclick="geSaveAll('kap')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openKapForm()">+ Tambah Master Route</button>
+      <button class="btn btn-primary" data-page="kapasitas" data-action="add" onclick="openKapForm()">+ Tambah Master Route</button>
     </div>
   </div>
 
@@ -999,7 +999,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" onclick="openUploadModal('masterbom')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openMBomForm()">+ Tambah Master BOM</button>
+      <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()">+ Tambah Master BOM</button>
     </div>
   </div>
 
@@ -1109,7 +1109,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_bom" onclick="geToggleAll('bom')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_bom" onclick="geSaveAll('bom')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-primary" onclick="openBomForm()">+ Buat BOM Baru</button>
+      <button class="btn btn-primary" data-page="bom" data-action="add" onclick="openBomForm()">+ Buat BOM Baru</button>
     </div>
   </div>
 
@@ -1648,7 +1648,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-primary" onclick="openCogsForm()">+ Buat COGS Summary</button>
+      <button class="btn btn-primary" data-page="cogs" data-action="add" onclick="openCogsForm()">+ Buat COGS Summary</button>
     </div>
   </div>
 
@@ -2403,6 +2403,7 @@ function renderItems(){} // stub agar tidak error jika dipanggil dari tempat lai
 // ═══════════════════════════════════════════
 let priceLines=[]; // legacy — item prices now in DB_itemPrices
 function openPriceForm(id){try{
+  if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   priceLines=[];
   setDisp('price_form_card','');
   setVal('price_edit_id','');
@@ -2566,6 +2567,7 @@ function renderPrices(){try{
 // ═══════════════════════════════════════════
 let exrateLines=[];
 function openExrateForm(id){try{
+  if(!canEditPage('exrate')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   exrateLines=[];
   // Show form, hide list (same pattern as Item Price)
   setDisp('exrate_form_card','');
@@ -2684,6 +2686,7 @@ function renderExrates(){try{
 // DL-FOH
 // ═══════════════════════════════════════════
 function openDlfohForm(id){try{
+  if(!canEditPage('dlfoh')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   // Show form, hide list (same pattern as Item Price)
   setDisp('dlfoh_form_card','');
   setDisp('dlfoh_list_card','none');
@@ -2850,6 +2853,7 @@ function getKapLines(){
 }
 
 function openKapForm(id){try{
+  if(!canEditPage('kapasitas')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   setDisp('kap_form_card','');
   setDisp('kap_list_card','none');
   setVal('kap_edit_id','');
@@ -3047,6 +3051,7 @@ function getIfgLines(){
 
 // Buka form tambah/edit
 function openItemFgForm(id){
+  if(!canEditPage('itemfg')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   document.getElementById('ifg_form_card').style.display = '';
   document.getElementById('ifg_list_card').style.display  = 'none';
   document.getElementById('ifg_edit_id').value   = '';
@@ -3305,6 +3310,7 @@ function renderBomRouting() {
 }
 
 function openBomForm(id){try{
+  if(!canEditPage('bom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   bomGroups=[];
   bomRouting=[];
   setDisp('bom_form_section','');
@@ -4340,6 +4346,7 @@ function renderBom(){try{
 // MASTER MESIN
 // ═══════════════════════════════════════════
 function openMesinForm(id){try{
+  if(!canEditPage('dlfoh')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   // Show form, hide list (same pattern as Item Price)
   setDisp('mesin_form_card','');
   setDisp('mesin_list_card','none');
@@ -4698,6 +4705,7 @@ let mbomGroups=[];
 let mbomSeq=0;
 
 function openMBomForm(id){try{
+  if(!canEditPage('masterbom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   mbomGroups=[];
   setVal('mbom_edit_id','');
   ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
@@ -6072,6 +6080,7 @@ function doLogin(){
         try{renderMBom();}catch(e){}
         try{renderBom();}catch(e){}
         updateCounts();
+        applyRoleNav(); // refresh setelah FORM_PERMISSIONS dan ROLES_CONFIG dari server dimuat
         goPage('price');  // halaman default setelah login — Master Item sudah dihapus
         toast('Login berhasil. Data dimuat dari MySQL.','success');
       }).catch(function(e){
@@ -6147,8 +6156,8 @@ function getPageAccessLevel(page){
 function canEdit(){
   if(!currentUser) return false;
   const rc=ROLES_CONFIG[currentUser.role];
-  // admin and editor can always edit; approver roles and viewer cannot
-  if(!rc) return true; // unknown role: allow by default
+  // Role tidak dikenal → deny by default (safe fallback)
+  if(!rc) return false;
   return rc.canEdit===true;
 }
 
@@ -6168,6 +6177,7 @@ function canDeletePage(page){
 
 function applyRoleNav(){
   const pages = getAccessiblePages();
+  // Sembunyikan nav item yang tidak boleh diakses
   document.querySelectorAll('.nav-item').forEach(el=>{
     const onclick = el.getAttribute('onclick')||'';
     const m = onclick.match(/goPage\('(\w+)'\)/);
@@ -6176,9 +6186,35 @@ function applyRoleNav(){
       el.style.display = pages.includes(page) ? '' : 'none';
     }
   });
-  // Hide edit controls if viewer
-  document.querySelectorAll('.btn-primary,.btn-amber,.btn-danger,.btn-ghost').forEach(b=>{
-    // Allow navigation buttons to stay visible
+
+  // Sembunyikan tombol "+ Tambah" dan "Edit Grid" berdasarkan permission halaman
+  // Tombol dengan data-page + data-action="add" → hanya tampil jika canEditPage
+  document.querySelectorAll('[data-action="add"][data-page]').forEach(btn=>{
+    const page = btn.getAttribute('data-page');
+    btn.style.display = canEditPage(page) ? '' : 'none';
+  });
+
+  // Sembunyikan tombol "Edit Grid" (ge_toggle_*) jika user tidak bisa edit halaman tersebut
+  // Mapping id prefix → page name
+  const GE_PAGE_MAP = {
+    'ge_toggle_itemprice': 'price',
+    'ge_saveall_itemprice': 'price',
+    'ge_toggle_exrate': 'exrate',
+    'ge_saveall_exrate': 'exrate',
+    'ge_toggle_dlfoh': 'dlfoh',
+    'ge_saveall_dlfoh': 'dlfoh',
+    'ge_toggle_kap': 'kapasitas',
+    'ge_saveall_kap': 'kapasitas',
+    'ge_toggle_itemfg': 'itemfg',
+    'ge_saveall_itemfg': 'itemfg',
+    'ge_toggle_mbom': 'masterbom',
+    'ge_saveall_mbom': 'masterbom',
+    'ge_toggle_bom': 'bom',
+    'ge_saveall_bom': 'bom',
+  };
+  Object.entries(GE_PAGE_MAP).forEach(([id, page])=>{
+    const el = document.getElementById(id);
+    if(el) el.style.display = canEditPage(page) ? '' : 'none';
   });
 }
 
@@ -7901,6 +7937,7 @@ function calcCogsRow(r){
 
 // ── Open / Close form ──
 function openCogsForm(docId){
+  if(!canEditPage('cogs')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   cogsRows=[]; cogsEditId=docId||null; cogsRowSeq=0;
   setDisp('cogs_form_card','');
   setDisp('cogs_list_card','none');
@@ -8373,6 +8410,7 @@ function onKapItemCodeInput(val){
 }
 
 function openItemPriceForm(itemCode){
+  if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   setDisp('item_price_form_card','');
   setDisp('item_price_list_card','none');
   setVal('ip_edit_code','');
@@ -8799,6 +8837,10 @@ function geRender(page){
 
 // Toggle mode Edit Grid semua baris — dipanggil dari tombol toolbar
 function geToggleAll(page){
+  // Mapping id GE ke nama page untuk permission check
+  var GE_PAGE_PERM={'itemprice':'price','exrate':'exrate','dlfoh':'dlfoh','kap':'kapasitas','itemfg':'itemfg','mbom':'masterbom','bom':'bom','mesin':'dlfoh'};
+  var permPage = GE_PAGE_PERM[page] || page;
+  if(!canEditPage(permPage)){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   var btn=document.getElementById('ge_toggle_'+page);
   var sab=document.getElementById('ge_saveall_'+page); // tombol Simpan Semua
   if(GE[page]==='__all__'){

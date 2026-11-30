@@ -108,11 +108,19 @@ function requireAuth(req, res, next) {
 }
 
 function requireEdit(req, res, next) {
-  requireAuth(req, res, () => {
-    if (!['admin', 'editor'].includes(req.user.role)) {
-      return res.status(403).json({ error: 'Akses ditolak. Hanya admin/editor.' });
+  requireAuth(req, res, async () => {
+    const role = req.user.role;
+    // Role sistem yang selalu bisa edit
+    if (['admin', 'editor'].includes(role)) return next();
+    // Custom role: cek kolom can_edit di roles_config
+    try {
+      const { query } = require('./database');
+      const rows = await query(`SELECT can_edit FROM roles_config WHERE role=? AND deleted=0`, [role]);
+      if (rows.length && rows[0].can_edit) return next();
+    } catch(e) {
+      console.error('requireEdit DB check error:', e.message);
     }
-    next();
+    return res.status(403).json({ error: 'Akses ditolak. Role tidak memiliki izin edit.' });
   });
 }
 
