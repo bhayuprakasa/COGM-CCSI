@@ -302,6 +302,15 @@ async function initSchema() {
         sort_order INT DEFAULT 0,
         FOREIGN KEY (cogs_id) REFERENCES cogs_summary(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+      // Hak akses per role per form — level 0=none,1=view,2=edit,3=approve
+      `CREATE TABLE IF NOT EXISTS role_permissions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        role VARCHAR(100) NOT NULL,
+        page VARCHAR(100) NOT NULL,
+        access_level TINYINT DEFAULT 1,
+        UNIQUE KEY uk_role_page (role, page)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
     ];
 
     for (const sql of tables) {
