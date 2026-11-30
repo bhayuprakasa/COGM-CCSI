@@ -515,7 +515,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
@@ -695,7 +695,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" onclick="openUploadModal('dlfoh')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" data-page="dlfoh" data-action="add" onclick="openUploadModal('dlfoh')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_dlfoh" onclick="geToggleAll('dlfoh')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_dlfoh" onclick="geSaveAll('dlfoh')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="dlfoh" data-action="add" onclick="openDlfohForm()">+ Tambah Category</button>
@@ -899,7 +899,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" onclick="openUploadModal('kap')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" data-page="kapasitas" data-action="add" onclick="openUploadModal('kap')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_kap" onclick="geToggleAll('kap')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_kap" onclick="geSaveAll('kap')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="kapasitas" data-action="add" onclick="openKapForm()">+ Tambah Master Route</button>
@@ -996,7 +996,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" onclick="openUploadModal('masterbom')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('masterbom')">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()">+ Tambah Master BOM</button>
@@ -5531,6 +5531,10 @@ const UPLOAD_CONFIG={
 };
 
 function openUploadModal(type){try{
+  // Mapping upload type → page name untuk permission check
+  const UPLOAD_PAGE_MAP={itemprice:'price',dlfoh:'dlfoh',kap:'kapasitas',masterbom:'masterbom'};
+  const permPage=UPLOAD_PAGE_MAP[type]||type;
+  if(!canEditPage(permPage)){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   uploadType=type;
   uploadParsedData=[];
   const cfg=UPLOAD_CONFIG[type];
@@ -6215,6 +6219,38 @@ function applyRoleNav(){
   Object.entries(GE_PAGE_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
     if(el) el.style.display = canEditPage(page) ? '' : 'none';
+  });
+
+  // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canDeletePage
+  const SA_DEL_MAP = {
+    'sa_del_itemprice': 'price',
+    'sa_del_exrate':    'exrate',
+    'sa_del_dlfoh':     'dlfoh',
+    'sa_del_itemfg':    'itemfg',
+    'sa_del_kap':       'kapasitas',
+    'sa_del_masterbom': 'masterbom',
+    'sa_del_bom':       'bom',
+    'sa_del_history':   'bom',
+  };
+  Object.entries(SA_DEL_MAP).forEach(([id, page])=>{
+    const el = document.getElementById(id);
+    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
+  });
+
+  // Sembunyikan checkbox select-all (sa_cb_*) jika tidak bisa hapus
+  const SA_CB_MAP = {
+    'sa_cb_itemprice': 'price',
+    'sa_cb_exrate':    'exrate',
+    'sa_cb_dlfoh':     'dlfoh',
+    'sa_cb_itemfg':    'itemfg',
+    'sa_cb_kap':       'kapasitas',
+    'sa_cb_masterbom': 'masterbom',
+    'sa_cb_bom':       'bom',
+    'sa_cb_history':   'bom',
+  };
+  Object.entries(SA_CB_MAP).forEach(([id, page])=>{
+    const el = document.getElementById(id);
+    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
   });
 }
 
