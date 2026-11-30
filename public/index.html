@@ -1320,7 +1320,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <!-- Akses per form inline -->
       <div class="sec-head" style="margin-bottom:.5rem">Akses Per Form untuk Role Ini</div>
       <div style="font-size:.75rem;color:var(--t3);margin-bottom:.6rem">
-        Atur akses setiap form. <b>0=Tidak Ada</b> (menu hidden), <b>1=Lihat</b>, <b>2=Edit</b>, <b>3=Approve</b>.
+        Atur akses setiap form. <b>0=Tidak Ada</b> (menu hidden), <b>1=Lihat</b>, <b>2=Edit</b>, <b>3=Hapus</b>.
       </div>
       <div id="rf_access_grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4rem"></div>
     </div>
@@ -1339,9 +1339,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
         ⚙️ Atur level akses setiap role untuk masing-masing form.
         <strong>0=Tidak Ada</strong> (menu disembunyikan),
-        <strong>1=Lihat</strong> (hanya baca),
-        <strong>2=Edit</strong> (tambah/ubah/hapus),
-        <strong>3=Approve</strong> (edit + approval BOM).
+        <strong>1=Lihat</strong> (hanya baca, tombol view saja),
+        <strong>2=Edit</strong> (tambah/ubah data),
+        <strong>3=Hapus</strong> (edit + tombol hapus muncul).
         Konfigurasi ini meng-override pengaturan default role. Kosongkan (reset) untuk kembali ke default.
       </div>
       <!-- Tab pilih role -->
@@ -2539,7 +2539,7 @@ function renderPrices(){try{
     ${col('price','id')?`<td><span class="run-num">${p.id}</span></td>`:''}
     ${col('price','created')?`<td class="muted mono" style="font-size:.72rem">${p.created_dt||p.created||'—'}</td>`:''}
     ${col('price','lines')?`<td><span class="badge badge-amber">${p.lines.length} lines</span></td>`:''}
-    ${col('price','action')?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewPriceDetail('${p.id}')">👁</button><button class="btn btn-amber btn-xs" onclick="openPriceForm('${p.id}')">✏</button><button class="btn btn-danger btn-xs" onclick="deletePrice('${p.id}')">🗑</button></div></td>`:''}
+    ${col('price','action')?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewPriceDetail('${p.id}')">👁</button>${canEditPage('price')?`<button class="btn btn-amber btn-xs" onclick="openPriceForm('${p.id}')">✏</button>`:''}${canDeletePage('price')?`<button class="btn btn-danger btn-xs" onclick="deletePrice('${p.id}')">🗑</button>`:''}</div></td>`:''}
   </tr>`).join('');
 }catch(e){console.warn("renderPrices:",e);}}
 
@@ -2658,7 +2658,7 @@ function renderExrates(){try{
     ${col('exrate','cid')?`<td><span class="badge badge-green">${e.currency_id}</span></td>`:''}
     ${col('exrate','rate')?(_ge?`<td style="white-space:nowrap"><input class="ge-input" type="number" id="ge_er_rate_${e.id}" value="${_lr}" step="0.01" style="width:110px;display:inline-block"> <input class="ge-input" type="date" id="ge_er_date_${e.id}" value="${_erToday}" style="width:130px;display:inline-block"></td>`:`<td class="mono">${_lr}</td>`):''}
     ${col('exrate','updated')?`<td class="muted mono" style="font-size:.72rem">${e.updated_dt||e.updated||'—'}</td>`:''}
-    ${col('exrate','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveExrate('${e.id}')">💾 Simpan</button>${GE.exrate!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('exrate')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewExrateDetail('${e.id}')">👁</button><button class="btn btn-amber btn-xs" onclick="openExrateForm('${e.id}')">✏</button><button class="btn btn-danger btn-xs" onclick="deleteExrate('${e.id}')">🗑</button></div></td>`):''}
+    ${col('exrate','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveExrate('${e.id}')">💾 Simpan</button>${GE.exrate!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('exrate')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewExrateDetail('${e.id}')">👁</button>${canEditPage('exrate')?`<button class="btn btn-amber btn-xs" onclick="openExrateForm('${e.id}')">✏</button>`:''}${canDeletePage('exrate')?`<button class="btn btn-danger btn-xs" onclick="deleteExrate('${e.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`}).join('');
 }catch(e){console.warn("renderExrates:",e);}}
 
@@ -2760,9 +2760,9 @@ function renderDlfoh(){try{
         <button class="btn btn-primary btn-xs" onclick="geSaveDlfoh('${d.id}')">💾 Simpan</button>
         ${GE.dlfoh!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('dlfoh')">✕ Batal</button>`:''}
       </div></td>`:`<td><div style="display:flex;gap:.3rem">
-        <button class="btn btn-amber btn-xs" onclick="openDlfohForm('${d.id}')">✏</button>
+        ${canEditPage('dlfoh')?`<button class="btn btn-amber btn-xs" onclick="openDlfohForm('${d.id}')">✏</button>`:''}
         <button class="btn btn-ghost btn-xs" onclick="showHistory('dlfoh','${d.id}')">📜</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteDlfoh('${d.id}')">🗑</button>
+        ${canDeletePage('dlfoh')?`<button class="btn btn-danger btn-xs" onclick="deleteDlfoh('${d.id}')">🗑</button>`:''}
       </div></td>`}
     </tr>
   `}).join('');
@@ -2955,7 +2955,7 @@ function renderKap(){try{
     ${col('kap','ftube')?`<td style="text-align:right;font-family:var(--fm)">${k.fiber||0}</td>`:''}
     ${col('kap','tfiber')?`<td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${(parseInt(k.tube)||0)*(parseInt(k.fiber)||0)}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
-    ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button><button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button><button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button></div></td>`):''}
+    ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`;}).join('');
 }catch(e){console.warn("renderKap:",e);}}
 
@@ -3151,8 +3151,8 @@ function renderItemFg(){
     const actCell = _ge
       ? `<button class="btn btn-primary btn-xs" onclick="geSaveItemFgGE('${r.id}')">💾 Simpan</button>`
         + (GE.itemfg!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('itemfg')">✕ Batal</button>`:'')
-      : `<button class="btn btn-amber btn-xs" onclick="openItemFgForm('${r.id}')">✏</button>`
-        + `<button class="btn btn-danger btn-xs" onclick="deleteItemFg('${r.id}')">🗑</button>`;
+      : (canEditPage('itemfg')?`<button class="btn btn-amber btn-xs" onclick="openItemFgForm('${r.id}')">✏</button>`:'')
+        + (canDeletePage('itemfg')?`<button class="btn btn-danger btn-xs" onclick="deleteItemFg('${r.id}')">🗑</button>`:'');
     return `<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('itemfg',r.id)?'checked':''} onchange="toggleRowSelect('itemfg','${r.id}',this.checked)"></td>
       <td>${codeCell}</td>
@@ -4310,7 +4310,7 @@ function renderBom(){try{
         ${approveLevel?`<button class="btn btn-primary btn-xs" onclick="openApprovalModal('${b.id}')">✅ Approve</button>`:''}
         ${approveLevel?`<button class="btn btn-danger btn-xs" onclick="openRejectModal('${b.id}')" title="Reject BOM ini">❌ Reject</button>`:''}
         ${canCancel?`<button class="btn btn-ghost btn-xs" onclick="cancelBom('${b.id}')" style="color:var(--amber);border-color:var(--amber)" title="Kembalikan ke Draft">↩ Cancel</button>`:''}
-        ${canEdit()&&canEditBomStatus(status)?`<button class="btn btn-danger btn-xs" onclick="deleteBom('${b.id}')">🗑</button>`:''}
+        ${canEdit()&&canEditBomStatus(status)&&canDeletePage('bom')?`<button class="btn btn-danger btn-xs" onclick="deleteBom('${b.id}')">🗑</button>`:''}
       </div></td>`):''}
     </tr>`;
   }).join('');
@@ -4402,7 +4402,7 @@ function renderMesin(){try{
     ${col('mesin','mline')?(_ge?`<td><select class="ge-select" id="ge_m_line_${m.id}" style="width:130px">${_mlOpts.map(o=>`<option value="${o}" ${m.machine_line===o?'selected':''}>${o}</option>`).join('')}</select></td>`:`<td>${mlBadge(m.machine_line)}</td>`):''}
     ${col('mesin','created')?`<td class="muted mono" style="font-size:.72rem">${m.created_dt||m.created||'—'}</td>`:''}
     ${col('mesin','updated')?`<td class="muted mono" style="font-size:.72rem">${m.modified_dt||m.updated||'—'}</td>`:''}
-    ${col('mesin','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveMesin('${m.id}')">💾 Simpan</button>${GE.mesin!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('mesin')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-amber btn-xs" onclick="openMesinForm('${m.id}')">✏</button><button class="btn btn-ghost btn-xs" onclick="showHistory('mesin','${m.id}')">📜 Riwayat</button><button class="btn btn-danger btn-xs" onclick="deleteMesin('${m.id}')">🗑</button></div></td>`):''}
+    ${col('mesin','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveMesin('${m.id}')">💾 Simpan</button>${GE.mesin!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('mesin')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem">${canEditPage('dlfoh')?`<button class="btn btn-amber btn-xs" onclick="openMesinForm('${m.id}')">✏</button>`:''}<button class="btn btn-ghost btn-xs" onclick="showHistory('mesin','${m.id}')">📜 Riwayat</button>${canDeletePage('dlfoh')?`<button class="btn btn-danger btn-xs" onclick="deleteMesin('${m.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`}).join('');
 }catch(e){console.warn("renderMesin:",e);}}
 
@@ -5230,8 +5230,8 @@ function renderMBom(){try{
            +'</div></td>'
            :'<td><div style="display:flex;gap:.3rem;flex-wrap:wrap">'
            +'<button class="btn btn-ghost btn-xs" onclick="viewMBomDetail(\''+b.id+'\')">&#128065; Detail</button>'
-           +'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')">&#9999;</button>'
-           +'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')">&#128465;</button>'
+           +(canEditPage('masterbom')?'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')">&#9999;</button>':'')
+           +(canDeletePage('masterbom')?'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')">&#128465;</button>':'')
            +'</div></td>')
       +'</tr>';
   }).join('');
@@ -6120,7 +6120,8 @@ function getPageAccessLevel(page){
   if(!rc) return 2; // unknown role: default edit
   const inPages = (rc.pages||[]).includes(page);
   if(!inPages) return 0;
-  if(rc.canApprove) return 3;
+  // Level 3=hapus hanya jika role bisa edit DAN approve (admin)
+  if(rc.canApprove && rc.canEdit) return 3;
   if(rc.canEdit)    return 2;
   return 1;
 }
@@ -6141,8 +6142,8 @@ function canEditPage(page){
 
 function canApprove(){ return currentUser && (ROLES_CONFIG[currentUser.role]||{}).canApprove===true; }
 
-// Cek apakah user bisa approve pada halaman tertentu (mempertimbangkan FORM_PERMISSIONS)
-function canApprovePage(page){
+// Cek apakah user bisa hapus pada halaman tertentu (level 3)
+function canDeletePage(page){
   if(!currentUser) return false;
   return getPageAccessLevel(page) >= 3;
 }
@@ -6455,12 +6456,12 @@ const RP_PAGES = [
   {value:'guide',     label:'Panduan Sistem',    group:'Sistem'},
 ];
 
-// Label untuk tiap level akses
+// Label untuk tiap level akses: 0=tidak ada, 1=view only, 2=edit, 3=hapus (edit+delete)
 const RP_LEVELS = [
   {value:0, label:'Tidak Ada', cls:''},
   {value:1, label:'Lihat',     cls:'badge-violet'},
   {value:2, label:'Edit',      cls:'badge-green'},
-  {value:3, label:'Approve',   cls:'badge-amber'},
+  {value:3, label:'Hapus',     cls:'badge-red'},
 ];
 
 // Role yang sedang aktif di tab konfigurasi
@@ -6495,8 +6496,10 @@ function getDefaultLevel(role, page){
   // Jika role memiliki pages list (role sistem), gunakan itu
   if ((rc.pages||[]).length > 0) {
     if(!(rc.pages).includes(page)) return 0;
-    if(rc.canApprove) return 3;
+    // Level 3=hapus hanya untuk role yang bisa edit DAN approve (admin)
+    if(rc.canApprove && rc.canEdit) return 3;
     if(rc.canEdit)    return 2;
+    // Role approve-only (director) → lihat saja
     return 1;
   }
   // Role custom tanpa pages default → 0 (admin set manual)
@@ -8787,8 +8790,8 @@ function renderItemPrices(){
           : '<button class="btn btn-primary btn-xs" onclick="geSaveItemPriceGE(\''+p.item_code+'\')">💾 Simpan</button>'
             +(GE.itemprice!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'itemprice\')">✕ Batal</button>':''))
         : '<button class="btn btn-ghost btn-xs" onclick="viewItemPriceHistory(\''+p.item_code+'\')" title="History Harga">📜 Log</button>'
-          +'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" title="Update harga, currency, hedging, landed">✏ Update</button>'
-          +'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')">🗑</button>')
+          +(canEditPage('price')?'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" title="Update harga, currency, hedging, landed">✏ Update</button>':'')
+          +(canDeletePage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')">🗑</button>':''))
       +'</div></td>'
       +'</tr>';
 
