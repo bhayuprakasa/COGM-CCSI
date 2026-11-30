@@ -6324,6 +6324,10 @@ function openRoleForm(editSlug) {
   slugEl.value = editSlug || '';
   slugEl.disabled = isEdit; // slug tidak bisa diubah saat edit
 
+  // Selalu reset checkbox dulu sebelum set nilai (cegah state bocor dari sesi edit sebelumnya)
+  document.getElementById('rf_can_edit').checked = false;
+  document.getElementById('rf_can_approve').checked = false;
+
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
@@ -6331,8 +6335,6 @@ function openRoleForm(editSlug) {
     document.getElementById('rf_can_approve').checked = !!rc.can_approve;
   } else {
     document.getElementById('rf_label').value = '';
-    document.getElementById('rf_can_edit').checked = false;
-    document.getElementById('rf_can_approve').checked = false;
   }
 
   buildRfAccessGrid(editSlug);
