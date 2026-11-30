@@ -17,12 +17,25 @@ const API_BASE = window.location.origin + '/api';
 function getToken() { return localStorage.getItem('cogs_token') || ''; }
 
 // ── HTTP helpers ──
+
+// Safely parse response — returns null if server returned non-JSON (e.g., HTML error page)
+async function safeJson(r) {
+  const ct = r.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    // Server returned HTML or unexpected format — read as text for debugging
+    const text = await r.text();
+    console.error('Non-JSON response from server (status', r.status + '):', text.slice(0, 200));
+    return null;
+  }
+  return r.json();
+}
+
 async function apiGet(path) {
   const r = await fetch(API_BASE + path, {
     headers: { 'x-token': getToken() }, cache: 'no-cache'
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'API error ' + r.status);
+  const data = await safeJson(r);
+  if (!r.ok) throw new Error((data && data.error) || 'API error ' + r.status);
   return data;
 }
 
@@ -32,8 +45,8 @@ async function apiPost(path, body) {
     headers: { 'Content-Type': 'application/json', 'x-token': getToken() },
     body: JSON.stringify(body)
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'API error ' + r.status);
+  const data = await safeJson(r);
+  if (!r.ok) throw new Error((data && data.error) || 'API error ' + r.status);
   return data;
 }
 
@@ -43,8 +56,8 @@ async function apiPut(path, body) {
     headers: { 'Content-Type': 'application/json', 'x-token': getToken() },
     body: JSON.stringify(body)
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'API error ' + r.status);
+  const data = await safeJson(r);
+  if (!r.ok) throw new Error((data && data.error) || 'API error ' + r.status);
   return data;
 }
 
@@ -53,8 +66,8 @@ async function apiDelete(path) {
     method: 'DELETE',
     headers: { 'x-token': getToken() }
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'API error ' + r.status);
+  const data = await safeJson(r);
+  if (!r.ok) throw new Error((data && data.error) || 'API error ' + r.status);
   return data;
 }
 

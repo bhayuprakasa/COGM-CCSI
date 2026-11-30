@@ -38,6 +38,18 @@ app.use('/api', require('./routes/master'));
 app.use('/api', require('./routes/bom'));
 app.use('/api', require('./routes/item_prices'));
 
+// ── API 404 fallback — pastikan semua /api/* yang tidak match return JSON, bukan HTML ──
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint tidak ditemukan: ' + req.method + ' ' + req.path });
+});
+
+// ── API error handler — tangkap runtime error di route dan return JSON ──
+// eslint-disable-next-line no-unused-vars
+app.use('/api', (err, req, res, _next) => {
+  console.error('API Error:', err);
+  res.status(500).json({ error: err.message || 'Internal server error' });
+});
+
 // ── Static frontend ──
 const PUBLIC = path.join(__dirname, 'public');
 // index.html selalu fresh — jangan cache di browser supaya fix langsung berlaku
