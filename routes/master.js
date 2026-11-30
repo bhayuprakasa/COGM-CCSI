@@ -494,6 +494,73 @@ router.get('/sequences', requireAuth, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// ── ROLES CONFIG ──
+// GET /roles-config → semua role (sistem + custom)
+router.get('/roles-config', requireAuth, async (req,res) => {
+  try {
+    const rows = await query(`SELECT role, label, can_approve, can_edit, is_system FROM roles_config ORDER BY is_system DESC, role`);
+    res.json(rows);
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// POST /roles-config → buat role baru (admin only)
+router.post('/roles-config', requireEdit, async (req,res) => {
+  try {
+    if (req.user.role !== 'admin')
+      return res.status(403).json({error:'Hanya Administrator yang dapat menambah role.'});
+    const { role, label, can_approve, can_edit } = req.body;
+    if (!role || !label)
+      return res.status(400).json({error:'Role slug dan label wajib diisi.'});
+    // Validasi slug: hanya huruf kecil, angka, underscore
+    if (!/^[a-z0-9_]{2,50}$/.test(role))
+      return res.status(400).json({error:'Role slug hanya boleh huruf kecil, angka, underscore (2-50 karakter).'});
+    // Cek duplikat
+    const existing = await query(`SELECT role FROM roles_config WHERE role=?`, [role]);
+    if (existing.length) return res.status(409).json({error:`Role "${role}" sudah ada.`});
+
+    await query(
+      `INSERT INTO roles_config (role, label, can_approve, can_edit, is_system, created_dt) VALUES (?,?,?,?,0,?)`,
+      [role, label.trim(), can_approve?1:0, can_edit?1:0, now()]
+    );
+    res.json({ok:true, role, label});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// PUT /roles-config/:role → update label/flags (admin only, boleh untuk semua role kecuali 'admin')
+router.put('/roles-config/:role', requireEdit, async (req,res) => {
+  try {
+    if (req.user.role !== 'admin')
+      return res.status(403).json({error:'Hanya Administrator yang dapat mengubah role.'});
+    const { label, can_approve, can_edit } = req.body;
+    if (!label) return res.status(400).json({error:'Label wajib diisi.'});
+    // Role 'admin' labelnya tidak boleh diubah
+    if (req.params.role === 'admin')
+      return res.status(400).json({error:'Role Administrator tidak dapat diubah.'});
+    const r = await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=? WHERE role=?`,
+      [label.trim(), can_approve?1:0, can_edit?1:0, req.params.role]);
+    if (r.affectedRows === 0) return res.status(404).json({error:'Role tidak ditemukan.'});
+    res.json({ok:true});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// DELETE /roles-config/:role → hapus role custom (admin only, is_system=0 saja)
+router.delete('/roles-config/:role', requireEdit, async (req,res) => {
+  try {
+    if (req.user.role !== 'admin')
+      return res.status(403).json({error:'Hanya Administrator yang dapat menghapus role.'});
+    const [rc] = await query(`SELECT is_system FROM roles_config WHERE role=?`, [req.params.role]);
+    if (!rc) return res.status(404).json({error:'Role tidak ditemukan.'});
+    if (rc.is_system) return res.status(400).json({error:'Role sistem tidak dapat dihapus.'});
+    // Cek apakah masih ada user dengan role ini
+    const users = await query(`SELECT COUNT(*) as cnt FROM users WHERE role=?`, [req.params.role]);
+    if (users[0].cnt > 0)
+      return res.status(400).json({error:`Tidak dapat menghapus role yang masih digunakan oleh ${users[0].cnt} user.`});
+    await query(`DELETE FROM roles_config WHERE role=?`, [req.params.role]);
+    await query(`DELETE FROM role_permissions WHERE role=?`, [req.params.role]);
+    res.json({ok:true});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
 // ── ROLE PERMISSIONS ──
 // GET /role-permissions → semua baris sebagai array {role, page, access_level}
 router.get('/role-permissions', requireAuth, async (req,res) => {
@@ -513,8 +580,12 @@ router.post('/role-permissions', requireEdit, async (req,res) => {
     if (!Array.isArray(permissions)) return res.status(400).json({error:'permissions harus array.'});
 
     const VALID_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'];
+    // Ambil semua role valid dari DB (sistem + custom)
+    const dbRoles = await query(`SELECT role FROM roles_config`);
+    const VALID_ROLES = new Set(dbRoles.map(r => r.role));
     for (const p of permissions) {
-      if (!p.role || !VALID_PAGES.includes(p.page)) continue; // skip baris tidak valid
+      if (!p.role || !VALID_ROLES.has(p.role)) continue; // skip role tidak dikenal
+      if (!VALID_PAGES.includes(p.page)) continue; // skip halaman tidak valid
       const level = parseInt(p.access_level, 10);
       if (isNaN(level) || level < 0 || level > 3) continue;
       await query(

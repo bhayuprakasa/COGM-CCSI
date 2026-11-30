@@ -311,6 +311,17 @@ async function initSchema() {
         access_level TINYINT DEFAULT 1,
         UNIQUE KEY uk_role_page (role, page)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+      // Konfigurasi role yang bisa dibuat/dihapus oleh admin
+      // is_system=1 berarti role bawaan (tidak bisa dihapus)
+      `CREATE TABLE IF NOT EXISTS roles_config (
+        role VARCHAR(100) PRIMARY KEY,
+        label VARCHAR(100) NOT NULL,
+        can_approve TINYINT(1) DEFAULT 0,
+        can_edit TINYINT(1) DEFAULT 0,
+        is_system TINYINT(1) DEFAULT 0,
+        created_dt VARCHAR(50)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
     ];
 
     for (const sql of tables) {
@@ -459,6 +470,25 @@ async function initSchema() {
         console.log(`   + Added index ${table}.${index}`);
       }
     }
+
+    // ── Seed roles_config dengan role bawaan sistem ──
+    const systemRoles = [
+      ['admin',            'Administrator',          0, 1, 1],
+      ['editor',           'Editor',                 0, 1, 1],
+      ['finance_director', 'Finance Director',       1, 0, 1],
+      ['sales_director',   'Sales & Mktg Director',  1, 0, 1],
+      ['vp_director',      'VP Director',            1, 0, 1],
+      ['approver',         'Approver (Legacy)',       1, 0, 1],
+      ['viewer',           'Viewer',                 0, 0, 1],
+    ];
+    for (const [role, label, can_approve, can_edit, is_system] of systemRoles) {
+      await conn.execute(
+        `INSERT IGNORE INTO roles_config (role, label, can_approve, can_edit, is_system, created_dt)
+         VALUES (?,?,?,?,?,?)`,
+        [role, label, can_approve, can_edit, is_system, new Date().toLocaleString('id-ID',{hour12:false})]
+      );
+    }
+    console.log('   ✅ Roles config seeded');
 
     // ── Seed sequences ──
     for (const name of ['item','price','kap','masterbom','bom','cogs']) {
