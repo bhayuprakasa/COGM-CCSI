@@ -1313,7 +1313,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
     <div class="card-body" id="card_body_role_perms">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
-        🔐 Atur akses tiap role ke masing-masing menu. Level: <strong>0=Tidak Akses</strong>, <strong>1=Lihat</strong>, <strong>2=Edit</strong>, <strong>3=Approve+Edit</strong>. Role Admin selalu memiliki akses penuh.
+        🔐 Atur akses tiap role ke masing-masing menu. Level: <strong>0=Tidak Akses</strong>, <strong>1=Lihat</strong>, <strong>2=Edit</strong>, <strong>3=Delete</strong>. Role Admin selalu memiliki akses penuh.
       </div>
       <div class="tbl-wrap">
         <table class="tbl" id="role_perm_table">
@@ -6380,7 +6380,7 @@ function renderRolePermissions() {
       // Dropdown 0-3; role sistem: semua opsi; role custom: semua opsi
       const opts = [0,1,2,3].map(function(lv) {
         return '<option value="' + lv + '"' + (curLevel === lv ? ' selected' : '') + '>'
-          + (lv === 0 ? '0 — Tidak Akses' : lv === 1 ? '1 — Lihat' : lv === 2 ? '2 — Edit' : '3 — Approve')
+          + (lv === 0 ? '0 — Tidak Akses' : lv === 1 ? '1 — Lihat' : lv === 2 ? '2 — Edit' : '3 — Delete')
           + '</option>';
       }).join('');
       return '<td style="text-align:center">'
