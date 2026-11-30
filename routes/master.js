@@ -498,7 +498,7 @@ router.get('/sequences', requireAuth, async (req,res) => {
 // GET /roles-config → semua role (sistem + custom)
 router.get('/roles-config', requireAuth, async (req,res) => {
   try {
-    const rows = await query(`SELECT role, label, can_approve, can_edit, is_system FROM roles_config ORDER BY is_system DESC, role`);
+    const rows = await query(`SELECT role, label, can_approve, can_edit, is_system FROM roles_config WHERE deleted=0 ORDER BY is_system DESC, role`);
     res.json(rows);
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -515,7 +515,13 @@ router.post('/roles-config', requireEdit, async (req,res) => {
     if (!/^[a-z0-9_]{2,50}$/.test(role))
       return res.status(400).json({error:'Role slug hanya boleh huruf kecil, angka, underscore (2-50 karakter).'});
     // Cek duplikat
-    const existing = await query(`SELECT role FROM roles_config WHERE role=?`, [role]);
+    const existing = await query(`SELECT role, deleted FROM roles_config WHERE role=?`, [role]);
+    // Jika role pernah dihapus (soft-deleted), restore dengan reaktivasi
+    if (existing.length && existing[0].deleted) {
+      await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=?, deleted=0 WHERE role=?`,
+        [label.trim(), can_approve?1:0, can_edit?1:0, role]);
+      return res.json({ok:true, role, label, restored:true});
+    }
     if (existing.length) return res.status(409).json({error:`Role "${role}" sudah ada.`});
 
     await query(
@@ -536,7 +542,7 @@ router.put('/roles-config/:role', requireEdit, async (req,res) => {
     // Role 'admin' labelnya tidak boleh diubah
     if (req.params.role === 'admin')
       return res.status(400).json({error:'Role Administrator tidak dapat diubah.'});
-    const r = await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=? WHERE role=?`,
+    const r = await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=? WHERE role=? AND deleted=0`,
       [label.trim(), can_approve?1:0, can_edit?1:0, req.params.role]);
     if (r.affectedRows === 0) return res.status(404).json({error:'Role tidak ditemukan.'});
     res.json({ok:true});
@@ -551,13 +557,14 @@ router.delete('/roles-config/:role', requireEdit, async (req,res) => {
     // Role 'admin' tidak boleh dihapus dalam kondisi apapun
     if (req.params.role === 'admin')
       return res.status(400).json({error:'Role admin tidak dapat dihapus.'});
-    const [rc] = await query(`SELECT is_system FROM roles_config WHERE role=?`, [req.params.role]);
+    const [rc] = await query(`SELECT is_system FROM roles_config WHERE role=? AND deleted=0`, [req.params.role]);
     if (!rc) return res.status(404).json({error:'Role tidak ditemukan.'});
     // Cek apakah masih ada user dengan role ini
     const users = await query(`SELECT COUNT(*) as cnt FROM users WHERE role=?`, [req.params.role]);
     if (users[0].cnt > 0)
       return res.status(400).json({error:`Tidak dapat menghapus role yang masih digunakan oleh ${users[0].cnt} user.`});
-    await query(`DELETE FROM roles_config WHERE role=?`, [req.params.role]);
+    // Soft-delete: row tetap ada agar INSERT IGNORE di seed tidak re-insert saat server restart
+    await query(`UPDATE roles_config SET deleted=1 WHERE role=?`, [req.params.role]);
     await query(`DELETE FROM role_permissions WHERE role=?`, [req.params.role]);
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -583,7 +590,7 @@ router.post('/role-permissions', requireEdit, async (req,res) => {
 
     const VALID_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'];
     // Ambil semua role valid dari DB (sistem + custom)
-    const dbRoles = await query(`SELECT role FROM roles_config`);
+    const dbRoles = await query(`SELECT role FROM roles_config WHERE deleted=0`);
     const VALID_ROLES = new Set(dbRoles.map(r => r.role));
     for (const p of permissions) {
       if (!p.role || !VALID_ROLES.has(p.role)) continue; // skip role tidak dikenal
