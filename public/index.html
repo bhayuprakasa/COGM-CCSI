@@ -1265,6 +1265,64 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
   </div>
 
+  <!-- MANAJEMEN ROLE CUSTOM -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">
+      <div class="card-title"><span class="card-title-icon">🏷️</span> Manajemen Role</div>
+      <button class="btn btn-primary btn-sm" onclick="openRoleForm()">+ Tambah Role</button>
+    </div>
+    <div class="card-body">
+      <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
+        🏷️ Kelola role pengguna. Role sistem tidak dapat dihapus. Setelah membuat role baru, atur aksesnya di bagian <strong>Konfigurasi Akses Per Form</strong> di bawah.
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Role Slug</th><th>Label</th><th>Bisa Approve</th><th>Bisa Edit</th><th>Tipe</th><th>Aksi</th></tr></thead>
+          <tbody id="roles_config_tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM TAMBAH/EDIT ROLE -->
+  <div class="card" id="role_form_card" style="display:none;margin-bottom:1rem">
+    <div class="card-head">
+      <div class="card-title" id="role_form_title">Tambah Role Baru</div>
+      <div style="display:flex;gap:.4rem">
+        <button class="btn btn-secondary btn-sm" onclick="closeRoleForm()">Batal</button>
+        <button class="btn btn-primary btn-sm" onclick="saveRoleForm()">Simpan Role &amp; Akses</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <input type="hidden" id="role_edit_slug">
+      <div class="form-grid fg-3" style="margin-bottom:1rem">
+        <div class="form-group">
+          <div class="flabel req">Role Slug</div>
+          <input class="finput" id="rf_slug" placeholder="contoh: plant_manager" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
+          <div style="font-size:.7rem;color:var(--t3);margin-top:.2rem">Hanya huruf kecil, angka, underscore. Tidak bisa diubah setelah disimpan.</div>
+        </div>
+        <div class="form-group">
+          <div class="flabel req">Label Tampilan</div>
+          <input class="finput" id="rf_label" placeholder="contoh: Plant Manager">
+        </div>
+        <div class="form-group" style="display:flex;flex-direction:column;gap:.5rem;padding-top:1.4rem">
+          <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer">
+            <input type="checkbox" id="rf_can_edit" style="accent-color:var(--cyan)"> Dapat Edit Data
+          </label>
+          <label style="display:flex;align-items:center;gap:.5rem;font-size:.82rem;cursor:pointer">
+            <input type="checkbox" id="rf_can_approve" style="accent-color:var(--cyan)"> Dapat Approve BOM
+          </label>
+        </div>
+      </div>
+      <!-- Akses per form inline -->
+      <div class="sec-head" style="margin-bottom:.5rem">Akses Per Form untuk Role Ini</div>
+      <div style="font-size:.75rem;color:var(--t3);margin-bottom:.6rem">
+        Atur akses setiap form. <b>0=Tidak Ada</b> (menu hidden), <b>1=Lihat</b>, <b>2=Edit</b>, <b>3=Approve</b>.
+      </div>
+      <div id="rf_access_grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.4rem"></div>
+    </div>
+  </div>
+
   <!-- KONFIGURASI AKSES PER FORM PER ROLE -->
   <div class="card" style="margin-bottom:1rem">
     <div class="card-head">
@@ -1814,7 +1872,7 @@ window.serverLogout = async function() {
 
 // ── Load ALL data from server → fully replace in-memory DB ──
 window.loadAllData = async function() {
-  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolePerm] = await Promise.all([
+  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolePerm, rolesConfig] = await Promise.all([
     apiGet('/item-prices'),       // item_prices sekarang menggantikan items sebagai master data
     apiGet('/items/fg'),          // master FG (is_fg=1) untuk dropdown item code di Master BOM
     apiGet('/item-fg'),           // Master Item FG lengkap beserta machine lines — dibutuhkan oleh Master BOM
@@ -1829,6 +1887,7 @@ window.loadAllData = async function() {
     apiGet('/sequences'),
     apiGet('/cogs'),
     apiGet('/role-permissions'),  // konfigurasi akses per form per role
+    apiGet('/roles-config'),      // daftar role (sistem + custom)
   ]);
 
   // Fully replace — never merge with seed/sample data
@@ -1852,6 +1911,22 @@ window.loadAllData = async function() {
     if (!FORM_PERMISSIONS[r.role]) FORM_PERMISSIONS[r.role] = {};
     FORM_PERMISSIONS[r.role][r.page] = parseInt(r.access_level, 10) || 0;
   });
+
+  // Sinkronkan ROLES_CONFIG dari server — termasuk role custom yang dibuat admin
+  if (Array.isArray(rolesConfig) && rolesConfig.length) {
+    rolesConfig.forEach(function(rc) {
+      ROLES_CONFIG[rc.role] = {
+        label:      rc.label,
+        canApprove: !!rc.can_approve,
+        canEdit:    !!rc.can_edit,
+        isSystem:   !!rc.is_system,
+        pages: ROLES_CONFIG[rc.role] ? ROLES_CONFIG[rc.role].pages : [],
+      };
+    });
+    // Rebuild RP_ROLES dari server agar tab akses selalu sinkron
+    DB.rolesConfig = rolesConfig;
+    syncRpRolesFromServer(rolesConfig);
+  }
 
   // Sync sequence counters to avoid ID collisions
   if (seqs) {
@@ -1986,6 +2061,7 @@ const DB = {
   bomHistory: [],
   cogs:       [],
   itemHistory: {},
+  rolesConfig: [], // daftar role dari server (sistem + custom)
 };
 
 let itemSeq=0, priceSeq=0, kapSeq=0, bomSeq=0;
@@ -2084,7 +2160,7 @@ function goPage(id){
   setText('page_time',nowStr());
   if(id==='history') renderHistory();
   if(id==='cogs') onPageCogs();
-  if(id==='roles'){ renderRoles(); renderWorkflowConfig(); renderRolePermissions(); }
+  if(id==='roles'){ renderRoles(); renderRolesConfig(); renderWorkflowConfig(); renderRolePermissions(); }
 }
 setInterval(()=>{setText('page_time',nowStr());},60000);
 
@@ -4544,8 +4620,12 @@ function updateRoleSelectOptions(){
     {value:'custom',  label:'Custom'},
   ];
   const wfOpts=APPROVAL_LEVELS.map((lv,i)=>({value:lv.role,label:lv.label+' (Approval L'+(i+1)+')'}));
+  // Tambahkan role custom dari server yang belum ada di wfOpts/fixedOpts
+  const serverCustomOpts = (DB.rolesConfig || [])
+    .filter(function(rc) { return !rc.is_system; })
+    .map(function(rc) { return {value: rc.role, label: rc.label + ' (Custom)'}; });
   const seen=new Set();
-  const all=[...wfOpts,...fixedOpts].filter(o=>{if(seen.has(o.value))return false;seen.add(o.value);return true;});
+  const all=[...wfOpts,...fixedOpts,...serverCustomOpts].filter(o=>{if(seen.has(o.value))return false;seen.add(o.value);return true;});
   const curVal=sel.value;
   sel.innerHTML=all.map(o=>`<option value="${o.value}" ${curVal===o.value?'selected':''}>${o.label}</option>`).join('');
 }
@@ -6175,10 +6255,173 @@ function renderRoles(){try{
   }).join('');
 }catch(e){console.warn("renderRoles:",e);}}
 
+// ─── MANAJEMEN ROLE ───
+
+// Render tabel daftar role (sistem + custom)
+function renderRolesConfig() {
+  const tbody = document.getElementById('roles_config_tbody');
+  if (!tbody) return;
+  const roles = DB.rolesConfig || Object.keys(ROLES_CONFIG).map(function(r) {
+    const rc = ROLES_CONFIG[r];
+    return {role:r, label:rc.label, can_approve:rc.canApprove?1:0, can_edit:rc.canEdit?1:0, is_system:1};
+  });
+  tbody.innerHTML = roles.map(function(rc) {
+    const isAdmin = rc.role === 'admin';
+    const sysBadge = rc.is_system
+      ? '<span class="badge badge-violet" style="font-size:.65rem">Sistem</span>'
+      : '<span class="badge badge-green"  style="font-size:.65rem">Custom</span>';
+    const editBtn = isAdmin ? '' :
+      `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')">✏️</button>`;
+    const delBtn = rc.is_system ? '' :
+      `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')">🗑</button>`;
+    return `<tr>
+      <td class="mono" style="font-size:.8rem">${rc.role}</td>
+      <td>${rc.label}</td>
+      <td style="text-align:center">${rc.can_approve ? '✅' : '—'}</td>
+      <td style="text-align:center">${rc.can_edit   ? '✅' : '—'}</td>
+      <td>${sysBadge}</td>
+      <td><div style="display:flex;gap:.3rem">${editBtn}${delBtn}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+// Buka form tambah/edit role
+function openRoleForm(editSlug) {
+  const card = document.getElementById('role_form_card');
+  if (!card) return;
+  card.style.display = '';
+  card.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+  const isEdit = !!editSlug;
+  document.getElementById('role_form_title').textContent = isEdit ? 'Edit Role' : 'Tambah Role Baru';
+  document.getElementById('role_edit_slug').value = editSlug || '';
+
+  const slugEl = document.getElementById('rf_slug');
+  slugEl.value = editSlug || '';
+  slugEl.disabled = isEdit; // slug tidak bisa diubah saat edit
+
+  if (isEdit) {
+    const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
+    document.getElementById('rf_label').value = rc.label || '';
+    document.getElementById('rf_can_edit').checked = !!rc.can_edit;
+    document.getElementById('rf_can_approve').checked = !!rc.can_approve;
+  } else {
+    document.getElementById('rf_label').value = '';
+    document.getElementById('rf_can_edit').checked = false;
+    document.getElementById('rf_can_approve').checked = false;
+  }
+
+  buildRfAccessGrid(editSlug);
+}
+
+// Bangun grid akses per form di dalam form role
+function buildRfAccessGrid(editSlug) {
+  const grid = document.getElementById('rf_access_grid');
+  if (!grid) return;
+  grid.innerHTML = RP_PAGES.map(function(p) {
+    // Ambil level saat ini dari rpDraft jika edit, atau default
+    let currentLevel = 1;
+    if (editSlug) {
+      if (rpDraft[editSlug] && rpDraft[editSlug][p.value] !== undefined) {
+        currentLevel = rpDraft[editSlug][p.value];
+      } else {
+        currentLevel = getDefaultLevel(editSlug, p.value);
+      }
+    }
+    const opts = RP_LEVELS.map(function(lv) {
+      return `<option value="${lv.value}" ${lv.value===currentLevel?'selected':''}>${lv.value}—${lv.label}</option>`;
+    }).join('');
+    return `<div style="background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);padding:.4rem .6rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem">
+      <span style="font-size:.78rem;white-space:nowrap">${p.label}</span>
+      <select class="fselect" style="font-size:.74rem;padding:.2rem .4rem;width:110px" id="rf_acc_${p.value}">${opts}</select>
+    </div>`;
+  }).join('');
+}
+
+// Simpan form role (create/update) + simpan akses sekaligus
+function saveRoleForm() {
+  const editSlug = document.getElementById('role_edit_slug').value;
+  const slug    = (document.getElementById('rf_slug').value || '').trim();
+  const label   = (document.getElementById('rf_label').value || '').trim();
+  const canEdit = document.getElementById('rf_can_edit').checked;
+  const canAppr = document.getElementById('rf_can_approve').checked;
+
+  if (!slug || !label) { toast('Role slug dan label wajib diisi.', 'error'); return; }
+
+  // Kumpulkan akses per form dari grid
+  const permPayload = RP_PAGES.map(function(p) {
+    const sel = document.getElementById('rf_acc_' + p.value);
+    return {role: slug, page: p.value, access_level: sel ? parseInt(sel.value,10) : 1};
+  });
+
+  const isEdit = !!editSlug;
+  const rolePayload = {label, can_approve: canAppr, can_edit: canEdit};
+
+  const afterSave = function() {
+    // Simpan akses per form setelah role tersimpan
+    apiSave(API.rolePermissions.save(permPayload), function() {
+      // Update in-memory
+      if (!FORM_PERMISSIONS[slug]) FORM_PERMISSIONS[slug] = {};
+      permPayload.forEach(function(p) { FORM_PERMISSIONS[slug][p.page] = p.access_level; });
+      ROLES_CONFIG[slug] = {label, canApprove: canAppr, canEdit: canEdit, pages: []};
+      toast('Role dan akses berhasil disimpan.', 'success');
+      closeRoleForm();
+      loadAllData().then(function() {
+        renderRolesConfig();
+        renderRolePermissions();
+        updateRoleSelectOptions();
+      });
+    });
+  };
+
+  const token = typeof getToken !== 'undefined' ? getToken() : (localStorage.getItem('cogs_token') || '');
+  const fetchJson = function(url, method, body) {
+    return fetch(window.location.origin + url, {
+      method: method,
+      headers: {'Content-Type':'application/json', 'x-token': token},
+      body: JSON.stringify(body)
+    }).then(function(r) {
+      return r.json().then(function(d) {
+        if (!r.ok) throw new Error(d.error || 'Gagal menyimpan role.');
+        return d;
+      });
+    });
+  };
+
+  if (isEdit) {
+    apiSave(fetchJson('/api/roles-config/' + editSlug, 'PUT', rolePayload), afterSave);
+  } else {
+    apiSave(fetchJson('/api/roles-config', 'POST', Object.assign({role: slug}, rolePayload)), afterSave);
+  }
+}
+
+// Tutup form role
+function closeRoleForm() {
+  const card = document.getElementById('role_form_card');
+  if (card) card.style.display = 'none';
+}
+
+// Hapus role custom
+function deleteRoleConfig(role) {
+  if (!confirm('Hapus role "' + role + '"? Role yang masih digunakan oleh user tidak dapat dihapus.')) return;
+  const token = typeof getToken!=='undefined' ? getToken() : (localStorage.getItem('cogs_token')||'');
+  fetch(window.location.origin + '/api/roles-config/' + role, {
+    method: 'DELETE',
+    headers: {'x-token': token}
+  }).then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) { toast(d.error, 'error'); return; }
+      toast('Role dihapus.', 'success');
+      loadAllData().then(function() { renderRolesConfig(); renderRolePermissions(); updateRoleSelectOptions(); });
+    })
+    .catch(function(e) { toast('Gagal menghapus role: ' + e.message, 'error'); });
+}
+
 // ─── ROLE PERMISSIONS (Akses Per Form) ───
 
-// Semua role yang bisa dikonfigurasi (admin selalu penuh, tidak perlu dikonfigurasi)
-const RP_ROLES = [
+// Daftar role yang dikonfigurasi — diisi dari server via syncRpRolesFromServer()
+// Admin dikecualikan karena selalu punya akses penuh
+let RP_ROLES = [
   {value:'editor',           label:'Editor'},
   {value:'finance_director', label:'Finance Director'},
   {value:'sales_director',   label:'Sales & Mktg Director'},
@@ -6186,6 +6429,13 @@ const RP_ROLES = [
   {value:'approver',         label:'Approver'},
   {value:'viewer',           label:'Viewer'},
 ];
+
+// Sinkronkan RP_ROLES dari data server (rolesConfig array dari /roles-config)
+function syncRpRolesFromServer(rolesConfig) {
+  RP_ROLES = rolesConfig
+    .filter(function(rc) { return rc.role !== 'admin'; }) // admin selalu penuh
+    .map(function(rc) { return {value: rc.role, label: rc.label, isSystem: !!rc.is_system}; });
+}
 
 // Semua form + label tampilan
 const RP_PAGES = [
@@ -6235,11 +6485,16 @@ function rpInitDraft(){
 // Ambil level default dari ROLES_CONFIG (sebelum ada konfigurasi custom)
 function getDefaultLevel(role, page){
   const rc = ROLES_CONFIG[role];
-  if(!rc) return 1;
-  if(!(rc.pages||[]).includes(page)) return 0;
-  if(rc.canApprove) return 3;
-  if(rc.canEdit)    return 2;
-  return 1;
+  if(!rc) return 0; // role tidak dikenal → tidak ada akses
+  // Jika role memiliki pages list (role sistem), gunakan itu
+  if ((rc.pages||[]).length > 0) {
+    if(!(rc.pages).includes(page)) return 0;
+    if(rc.canApprove) return 3;
+    if(rc.canEdit)    return 2;
+    return 1;
+  }
+  // Role custom tanpa pages default → 0 (admin set manual)
+  return 0;
 }
 
 // Render tab + tabel konfigurasi akses
@@ -6247,6 +6502,11 @@ function renderRolePermissions(){
   const tabsEl = document.getElementById('rp_tabs');
   const tableWrap = document.getElementById('rp_table_wrap');
   if(!tabsEl || !tableWrap) return;
+
+  // Pastikan rpActiveRole masih valid; jika tidak, reset ke role pertama
+  if (!RP_ROLES.find(function(r){ return r.value === rpActiveRole; })) {
+    rpActiveRole = RP_ROLES.length ? RP_ROLES[0].value : 'editor';
+  }
 
   rpInitDraft();
 
