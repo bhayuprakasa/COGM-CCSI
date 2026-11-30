@@ -258,6 +258,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .tbl tr:hover td{background:var(--s2);}
 .tbl td.mono{font-family:var(--fm);font-size:.75rem;}
 .tbl td.muted{color:var(--t3);}
+/* Header grup expand/collapse pada tabel access role */
+.rp-group-header td{background:var(--s3)!important;border-top:1px solid var(--b2);}
+.rp-group-header:hover td{background:var(--s4)!important;}
 /* GRID EDIT — inline editing langsung di baris tabel */
 .ge-input{
   background:var(--s3);border:1px solid var(--b2);border-radius:5px;
@@ -6187,19 +6190,19 @@ const RP_ROLES = [
   {value:'viewer',           label:'Viewer'},
 ];
 
-// Semua form + label tampilan
+// Semua form + label tampilan, dikelompokkan berdasarkan group
 const RP_PAGES = [
-  {value:'price',     label:'Item Price'},
-  {value:'exrate',    label:'Exchange Rate'},
-  {value:'dlfoh',     label:'DL-FOH'},
-  {value:'itemfg',    label:'Master Item FG'},
-  {value:'kapasitas', label:'Master Route'},
-  {value:'masterbom', label:'Master BOM'},
-  {value:'bom',       label:'COGS Calculated'},
-  {value:'history',   label:'COGS Approved'},
-  {value:'cogs',      label:'COGS Summary'},
-  {value:'roles',     label:'Access Role'},
-  {value:'guide',     label:'Panduan Sistem'},
+  {value:'price',     label:'Item Price',       group:'Master Data'},
+  {value:'exrate',    label:'Exchange Rate',     group:'Master Data'},
+  {value:'dlfoh',     label:'DL-FOH',            group:'Master Data'},
+  {value:'itemfg',    label:'Master Item FG',    group:'Master Data'},
+  {value:'kapasitas', label:'Master Route',      group:'Master Data'},
+  {value:'masterbom', label:'Master BOM',        group:'Master Data'},
+  {value:'bom',       label:'COGS Calculated',   group:'BOM & COGS'},
+  {value:'history',   label:'COGS Approved',     group:'BOM & COGS'},
+  {value:'cogs',      label:'COGS Summary',      group:'BOM & COGS'},
+  {value:'roles',     label:'Access Role',       group:'Sistem'},
+  {value:'guide',     label:'Panduan Sistem',    group:'Sistem'},
 ];
 
 // Label untuk tiap level akses
@@ -6212,6 +6215,9 @@ const RP_LEVELS = [
 
 // Role yang sedang aktif di tab konfigurasi
 let rpActiveRole = RP_ROLES[0].value;
+
+// Set nama group yang sedang di-collapse (true = collapsed)
+let rpCollapsed = {};
 
 // State sementara perubahan sebelum disimpan: { role: { page: level } }
 let rpDraft = {};
@@ -6271,40 +6277,83 @@ function rpSwitchTab(role){
   renderRpTable();
 }
 
-// Render tabel form×level untuk role yang aktif
+// Toggle collapse/expand suatu group header
+function rpToggleGroup(groupName){
+  rpCollapsed[groupName] = !rpCollapsed[groupName];
+  renderRpTable();
+}
+
+// Render tabel form×level untuk role yang aktif, dengan header grup expand/collapse
 function renderRpTable(){
   const tableWrap = document.getElementById('rp_table_wrap');
   if(!tableWrap) return;
   const roleCfg = RP_ROLES.find(function(r){ return r.value === rpActiveRole; });
   if(!roleCfg) return;
 
-  const rows = RP_PAGES.map(function(p){
-    const currentLevel = (rpDraft[rpActiveRole] && rpDraft[rpActiveRole][p.value] !== undefined)
-      ? rpDraft[rpActiveRole][p.value] : getDefaultLevel(rpActiveRole, p.value);
-    const opts = RP_LEVELS.map(function(lv){
-      const sel = lv.value === currentLevel ? 'selected' : '';
-      return `<option value="${lv.value}" ${sel}>${lv.value} — ${lv.label}</option>`;
-    }).join('');
-    const badge = RP_LEVELS.find(function(lv){ return lv.value === currentLevel; });
-    return `<tr>
-      <td style="padding:.5rem .75rem;font-size:.82rem">${p.label}</td>
-      <td style="padding:.35rem .75rem">
-        <select class="fselect" style="font-size:.78rem;padding:.25rem .5rem;min-width:140px"
-          onchange="rpSetLevel('${rpActiveRole}','${p.value}',+this.value)">
-          ${opts}
-        </select>
-      </td>
-      <td style="padding:.35rem .75rem">
-        <span class="badge ${badge ? badge.cls : ''}" style="font-size:.7rem">
-          ${badge ? badge.label : '-'}
+  // Kumpulkan grup unik secara berurutan
+  const groups = [];
+  RP_PAGES.forEach(function(p){
+    if(groups.indexOf(p.group) === -1) groups.push(p.group);
+  });
+
+  // Bangun baris tabel, sisipkan header grup sebagai baris khusus
+  let rows = '';
+  groups.forEach(function(grp){
+    const collapsed = !!rpCollapsed[grp];
+    const icon = collapsed ? '▶' : '▼';
+    // Hitung summary level untuk grup ini (tampilkan di header saat collapsed)
+    const grpPages = RP_PAGES.filter(function(p){ return p.group === grp; });
+    const grpSummary = collapsed
+      ? ' <span style="font-size:.68rem;color:var(--t3);font-weight:400">(' + grpPages.length + ' item)</span>'
+      : '';
+
+    // Baris header grup — klik untuk toggle
+    rows += `<tr class="rp-group-header" onclick="rpToggleGroup('${grp.replace(/'/g,"\\'")}')" style="cursor:pointer;user-select:none;background:var(--s3)">
+      <td colspan="3" style="padding:.45rem .75rem;font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--t2);border-top:1px solid var(--b2)">
+        <span style="display:inline-flex;align-items:center;gap:.45rem">
+          <span style="font-size:.7rem;color:var(--t3);transition:transform .15s;display:inline-block">${icon}</span>
+          ${grp}${grpSummary}
         </span>
       </td>
     </tr>`;
-  }).join('');
+
+    // Baris form dalam grup (sembunyikan jika collapsed)
+    if(!collapsed){
+      grpPages.forEach(function(p){
+        const currentLevel = (rpDraft[rpActiveRole] && rpDraft[rpActiveRole][p.value] !== undefined)
+          ? rpDraft[rpActiveRole][p.value] : getDefaultLevel(rpActiveRole, p.value);
+        const opts = RP_LEVELS.map(function(lv){
+          const sel = lv.value === currentLevel ? 'selected' : '';
+          return `<option value="${lv.value}" ${sel}>${lv.value} — ${lv.label}</option>`;
+        }).join('');
+        const badge = RP_LEVELS.find(function(lv){ return lv.value === currentLevel; });
+        rows += `<tr>
+          <td style="padding:.5rem .75rem .5rem 1.5rem;font-size:.82rem">${p.label}</td>
+          <td style="padding:.35rem .75rem">
+            <select class="fselect" style="font-size:.78rem;padding:.25rem .5rem;min-width:140px"
+              onchange="rpSetLevel('${rpActiveRole}','${p.value}',+this.value)">
+              ${opts}
+            </select>
+          </td>
+          <td style="padding:.35rem .75rem">
+            <span class="badge ${badge ? badge.cls : ''}" style="font-size:.7rem">
+              ${badge ? badge.label : '-'}
+            </span>
+          </td>
+        </tr>`;
+      });
+    }
+  });
 
   tableWrap.innerHTML = `
-    <div style="font-size:.8rem;color:var(--t3);margin-bottom:.5rem">
-      Role: <strong style="color:var(--t1)">${roleCfg.label}</strong>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+      <div style="font-size:.8rem;color:var(--t3)">
+        Role: <strong style="color:var(--t1)">${roleCfg.label}</strong>
+      </div>
+      <div style="display:flex;gap:.4rem">
+        <button class="btn btn-ghost btn-sm" style="font-size:.7rem" onclick="rpExpandAll()">⊞ Expand Semua</button>
+        <button class="btn btn-ghost btn-sm" style="font-size:.7rem" onclick="rpCollapseAll()">⊟ Collapse Semua</button>
+      </div>
     </div>
     <div class="tbl-wrap">
       <table class="tbl">
@@ -6316,6 +6365,18 @@ function renderRpTable(){
         <tbody>${rows}</tbody>
       </table>
     </div>`;
+}
+
+// Expand semua grup
+function rpExpandAll(){
+  rpCollapsed = {};
+  renderRpTable();
+}
+
+// Collapse semua grup
+function rpCollapseAll(){
+  RP_PAGES.forEach(function(p){ rpCollapsed[p.group] = true; });
+  renderRpTable();
 }
 
 // Update draft saat dropdown berubah
