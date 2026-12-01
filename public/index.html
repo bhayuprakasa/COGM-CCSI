@@ -4824,7 +4824,11 @@ function onMBomProductCodeInput(val){
   const code=(val||'').trim().toUpperCase();
   const item=DB_fgItems.find(p=>p.code===code);
   const nameEl=ge('mbom_product');
-  if(nameEl) nameEl.value=item?(item.name||''):'';
+  // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama dari search jika code tidak ada di DB_fgItems
+  if(nameEl){
+    if(item) nameEl.value=item.name||'';
+    else if(!code) nameEl.value='';
+  }
   // Uppercase item code input
   const codeEl=ge('mbom_product_code');
   if(codeEl) codeEl.value=code;
@@ -8654,7 +8658,11 @@ function onKapItemCodeInput(val){
   // Lookup dari master FG (is_fg=1)
   var fgRec=DB_fgItems&&DB_fgItems.find(function(p){return p.code===code;});
   var nameEl=ge('kap_item_name');
-  if(nameEl) nameEl.value=fgRec?(fgRec.name||''):'';
+  // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama manual jika code tidak ada di DB_fgItems
+  if(nameEl){
+    if(fgRec) nameEl.value=fgRec.name||'';
+    else if(!code) nameEl.value='';
+  }
   // Auto-fill Loose Tube & Fiber/Tube dari master item FG; disabled bila FG ditemukan
   var ltEl=ge('kap_loose_tube_qty'), ftEl=ge('kap_fiber_per_tube_qty');
   if(fgRec){
