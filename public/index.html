@@ -8832,9 +8832,9 @@ function modifiedAgeBadge(modified_dt){
   // Format modified_dt: "DD/MM/YYYY HH.mm.ss" atau "YYYY-MM-DD ..."
   var d;
   var s=modified_dt.trim();
-  // Coba parse format DD/MM/YYYY HH.mm.ss
-  var m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if(m) d=new Date(m[3]+'-'+m[2]+'-'+m[1]);
+  // Coba parse format D/M/YYYY atau DD/MM/YYYY (output toLocaleString id-ID tidak zero-pad hari/bulan)
+  var m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m) d=new Date(m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));
   else d=new Date(s.substring(0,10)); // fallback YYYY-MM-DD
   if(isNaN(d)) return '<span style="color:var(--muted)">'+escHtml(s)+'</span>';
   var today=new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
