@@ -4474,14 +4474,12 @@ const DEFAULT_APPROVAL_LEVELS = [
 // Runtime levels - loaded from localStorage or defaults
 let APPROVAL_LEVELS = JSON.parse(localStorage.getItem('cogs_workflow')||'null') || JSON.parse(JSON.stringify(DEFAULT_APPROVAL_LEVELS));
 
-// All available approver roles for dropdown
-const APPROVER_ROLE_OPTIONS = [
-  {value:'admin',            label:'Administrator'},
-  {value:'finance_director', label:'Finance Director'},
-  {value:'sales_director',   label:'Sales & Mktg Director'},
-  {value:'vp_director',      label:'VP Director'},
-  {value:'approver',         label:'Approver (Generic)'},
-];
+// Ambil daftar role approver secara dinamis dari ROLES_CONFIG (hanya yang canApprove:true)
+function getApproverRoleOptions(){
+  return Object.entries(ROLES_CONFIG)
+    .filter(([,cfg]) => cfg.canApprove)
+    .map(([key,cfg]) => ({value: key, label: cfg.label}));
+}
 
 function rebuildApprovalStatusMap(){
   const map={
@@ -4555,7 +4553,7 @@ function renderWorkflowConfig(){
           <div style="display:flex;flex-direction:column;gap:.2rem;min-width:200px">
             <span style="font-size:.6rem;color:var(--t3);font-family:var(--fm);letter-spacing:.08em;text-transform:uppercase">Role yang Bisa Approve</span>
             <select class="fselect" style="height:32px;font-size:.8rem" onchange="APPROVAL_LEVELS[${i}].role=this.value;updateWorkflowPreview()">
-              ${APPROVER_ROLE_OPTIONS.map(r=>`<option value="${r.value}" ${lv.role===r.value?'selected':''}>${r.label}</option>`).join('')}
+              ${getApproverRoleOptions().map(r=>`<option value="${r.value}" ${lv.role===r.value?'selected':''}>${r.label}</option>`).join('')}
             </select>
           </div>
         </div>
