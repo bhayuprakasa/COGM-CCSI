@@ -8840,41 +8840,15 @@ function exportCurrentTypeCSV(){
   else toast('Export data belum tersedia untuk tipe ini.','info');
 }
 
-// Export seluruh data item_prices ke file CSV yang bisa didownload
+// Export item_prices via endpoint server — hindari blob/data: URI warning di browser HTTP
 function exportItemPriceCSV(){
-  if(!DB_itemPrices||!DB_itemPrices.length){toast('Tidak ada data item price untuk diexport.','info');return;}
-  // Header kolom sesuai format upload CSV
-  var headers=['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','EffectiveDate','LooseTubeQty','FiberPerTubeQty'];
-  var rows=[headers];
-  DB_itemPrices.forEach(function(p){
-    rows.push([
-      p.item_code||'',
-      p.item_name||'',
-      p.uom||'',
-      p.currency||'USD',
-      p.price!=null?p.price:'',
-      p.hedging!=null?p.hedging:'',
-      p.landed!=null?p.landed:'',
-      p.keterangan||'',
-      p.effective_date||'',
-      p.loose_tube_qty!=null?p.loose_tube_qty:'',
-      p.fiber_per_tube_qty!=null?p.fiber_per_tube_qty:''
-    ]);
-  });
-  // Escape tiap field: bungkus dengan tanda kutip, escape kutip dalam
-  var csv='﻿'+rows.map(function(r){
-    return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');
-  }).join('\r\n');
-  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
+  // Gunakan endpoint GET /api/item-prices/export agar file di-serve server-side
+  // sehingga tidak ada mixed content warning pada koneksi HTTP
   var a=document.createElement('a');
-  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  var d=new Date();
-  var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  a.download='item_price_export_'+ds+'.csv';
+  a.href=window.location.origin+'/api/item-prices/export?token='+encodeURIComponent(getToken());
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  toast('Export CSV berhasil ('+DB_itemPrices.length+' item).','ok');
 }
 
 function renderItemPrices(){
