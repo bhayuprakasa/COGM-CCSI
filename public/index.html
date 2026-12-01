@@ -521,7 +521,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
-      <button class="btn btn-ghost" onclick="exportItemPriceCSV()">⬇ Export CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
@@ -1772,8 +1771,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div style="font-weight:600;color:var(--t1);margin-bottom:.3rem">📋 Format Template</div>
         <div id="upload_format_info"></div>
       </div>
-      <!-- Download template -->
-      <button class="btn btn-ghost btn-sm" style="margin-bottom:.75rem" onclick="downloadTemplate()">⬇ Download Template CSV</button>
+      <!-- Download template & export data -->
+      <div style="display:flex;gap:.5rem;margin-bottom:.75rem">
+        <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">⬇ Download Template CSV</button>
+        <!-- Tombol export data hanya muncul jika tipe upload memiliki data yang bisa diexport -->
+        <button class="btn btn-ghost btn-sm" id="upload_export_btn" onclick="exportCurrentTypeCSV()" style="display:none">⬇ Export Data CSV</button>
+      </div>
       <!-- Drop zone -->
       <div id="upload_dropzone" style="border:2px dashed var(--b2);border-radius:var(--r2);padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s"
         onclick="document.getElementById('upload_file_input').click()"
@@ -5558,6 +5561,9 @@ function openUploadModal(type){try{
   if(btn) btn.disabled=true;
   setText('upload_preview_err','');
   try{const fi=ge('upload_file_input');if(fi)fi.value='';}catch(e){}
+  // Tampilkan tombol Export Data hanya untuk tipe yang punya data (saat ini: itemprice)
+  const exportBtn=ge('upload_export_btn');
+  if(exportBtn) exportBtn.style.display=(type==='itemprice')?'':'none';
   const modal=ge('uploadModal');
   if(modal) modal.classList.add('open');
   else toast('Upload modal tidak ditemukan.','error');
@@ -5571,12 +5577,11 @@ function closeUploadModal(){try{
 function downloadTemplate(){
   const cfg=UPLOAD_CONFIG[uploadType];
   const csvRows=cfg.sample.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(','));
-  const csv=csvRows.join('\r\n');
-  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
+  const csv='\uFEFF'+csvRows.join('\r\n');
+  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
   const a=document.createElement('a');
-  a.href=url; a.download='template_'+uploadType+'.csv'; a.click();
-  URL.revokeObjectURL(url);
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='template_'+uploadType+'.csv'; a.click();
 }
 
 function handleUploadDrop(e){
@@ -8829,6 +8834,12 @@ function modifiedAgeBadge(modified_dt){
   return '<span style="font-size:.72rem;font-family:var(--fm);font-weight:600;color:'+color+'" title="'+escHtml(s)+'">'+label+'</span>';
 }
 
+// Dispatcher export CSV berdasarkan uploadType yang sedang aktif di modal
+function exportCurrentTypeCSV(){
+  if(uploadType==='itemprice') exportItemPriceCSV();
+  else toast('Export data belum tersedia untuk tipe ini.','info');
+}
+
 // Export seluruh data item_prices ke file CSV yang bisa didownload
 function exportItemPriceCSV(){
   if(!DB_itemPrices||!DB_itemPrices.length){toast('Tidak ada data item price untuk diexport.','info');return;}
@@ -8851,21 +8862,18 @@ function exportItemPriceCSV(){
     ]);
   });
   // Escape tiap field: bungkus dengan tanda kutip, escape kutip dalam
-  var csv=rows.map(function(r){
+  var csv='﻿'+rows.map(function(r){
     return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');
   }).join('\r\n');
-  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
-  var url=URL.createObjectURL(blob);
+  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
   var a=document.createElement('a');
-  a.href=url;
-  // Nama file mengandung tanggal export
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
   var d=new Date();
   var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   a.download='item_price_export_'+ds+'.csv';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
   toast('Export CSV berhasil ('+DB_itemPrices.length+' item).','ok');
 }
 
