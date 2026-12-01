@@ -7622,6 +7622,7 @@ function seedData(){
           try{renderMBom();}catch(e){}
           try{renderBom();}catch(e){}
           updateCounts();
+          applyRoleNav(); // refresh nav setelah ROLES_CONFIG & FORM_PERMISSIONS ter-sync dari server
           goPage('price');  // halaman default — Master Item sudah dihapus
           toast('Data berhasil dimuat dari server.','success');
         }).catch(function(e){
