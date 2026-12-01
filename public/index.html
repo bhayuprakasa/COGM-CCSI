@@ -4464,21 +4464,20 @@ function updateCounts(){try{
 // WORKFLOW APPROVAL CONFIGURATION
 // ═══════════════════════════════════════════
 
-// Default workflow - can be reconfigured by admin
+// Default workflow - dapat dikonfigurasi ulang oleh admin
+// userId: id user spesifik yang bisa approve level ini ('' = siapapun yang canApprove)
 const DEFAULT_APPROVAL_LEVELS = [
-  { key:'l1', label:'Finance Director',       role:'finance_director'  },
-  { key:'l2', label:'Sales & Mktg Director',  role:'sales_director'    },
-  { key:'l3', label:'VP Director',            role:'vp_director'       },
+  { key:'l1', label:'Finance Director',       userId:''  },
+  { key:'l2', label:'Sales & Mktg Director',  userId:''  },
+  { key:'l3', label:'VP Director',            userId:''  },
 ];
 
 // Runtime levels - loaded from localStorage or defaults
 let APPROVAL_LEVELS = JSON.parse(localStorage.getItem('cogs_workflow')||'null') || JSON.parse(JSON.stringify(DEFAULT_APPROVAL_LEVELS));
 
-// Ambil daftar role approver secara dinamis dari ROLES_CONFIG (hanya yang canApprove:true)
-function getApproverRoleOptions(){
-  return Object.entries(ROLES_CONFIG)
-    .filter(([,cfg]) => cfg.canApprove)
-    .map(([key,cfg]) => ({value: key, label: cfg.label}));
+// Ambil daftar user approver dari USERS (semua user, dipilih siapa yang boleh approve level ini)
+function getApproverUserOptions(){
+  return USERS.map(u => ({value: String(u.id), label: u.nama || u.username}));
 }
 
 function rebuildApprovalStatusMap(){
@@ -4523,7 +4522,10 @@ function canApproveLevel(status){
   for(let i=0;i<APPROVAL_LEVELS.length;i++){
     const lv=APPROVAL_LEVELS[i];
     if(status==='pending_'+lv.key){
-      if(currentUser.role==='admin'||currentUser.role===lv.role) return lv.key;
+      // Admin selalu bisa approve; atau user yang ditunjuk (userId kosong = semua canApprove bisa)
+      const isAdmin = currentUser.role==='admin';
+      const isAssigned = lv.userId ? String(currentUser.id)===String(lv.userId) : (ROLES_CONFIG[currentUser.role]||{}).canApprove;
+      if(isAdmin||isAssigned) return lv.key;
     }
   }
   return null;
@@ -4551,9 +4553,10 @@ function renderWorkflowConfig(){
               oninput="APPROVAL_LEVELS[${i}].label=this.value;updateWorkflowPreview()">
           </div>
           <div style="display:flex;flex-direction:column;gap:.2rem;min-width:200px">
-            <span style="font-size:.6rem;color:var(--t3);font-family:var(--fm);letter-spacing:.08em;text-transform:uppercase">Role yang Bisa Approve</span>
-            <select class="fselect" style="height:32px;font-size:.8rem" onchange="APPROVAL_LEVELS[${i}].role=this.value;updateWorkflowPreview()">
-              ${getApproverRoleOptions().map(r=>`<option value="${r.value}" ${lv.role===r.value?'selected':''}>${r.label}</option>`).join('')}
+            <span style="font-size:.6rem;color:var(--t3);font-family:var(--fm);letter-spacing:.08em;text-transform:uppercase">User yang Bisa Approve</span>
+            <select class="fselect" style="height:32px;font-size:.8rem" onchange="APPROVAL_LEVELS[${i}].userId=this.value;updateWorkflowPreview()">
+              <option value="">— Semua Approver —</option>
+              ${getApproverUserOptions().map(u=>`<option value="${u.value}" ${String(lv.userId)===String(u.value)?'selected':''}>${u.label}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -4624,12 +4627,6 @@ function saveWorkflow(){
   }
   // Rebuild status map with new levels
   APPROVAL_STATUS_MAP=rebuildApprovalStatusMap();
-  // Auto-register any new roles into ROLES_CONFIG
-  APPROVAL_LEVELS.forEach(lv=>{
-    if(!ROLES_CONFIG[lv.role]){
-      ROLES_CONFIG[lv.role]={label:lv.label,pages:['bom','history'],canApprove:true,canEdit:false};
-    }
-  });
   // Update role select dropdown in user form
   updateRoleSelectOptions();
   // Persist to localStorage
@@ -4649,7 +4646,8 @@ function updateRoleSelectOptions(){
     {value:'viewer',  label:'Viewer (hanya lihat)'},
     {value:'custom',  label:'Custom'},
   ];
-  const wfOpts=APPROVAL_LEVELS.map((lv,i)=>({value:lv.role,label:lv.label+' (Approval L'+(i+1)+')'}));
+  // wfOpts tidak lagi berbasis role (approval sekarang berbasis user), skip
+  const wfOpts=[];
   // Tambahkan role custom dari server yang belum ada di wfOpts/fixedOpts
   const serverCustomOpts = (DB.rolesConfig || [])
     .filter(function(rc) { return !rc.is_system; })
