@@ -4820,13 +4820,14 @@ function calcMBomTotalFiber(){
   const lt=parseFloat((ge('mbom_fiber_cnt')||{}).value)||0;
   const ft=parseFloat((ge('mbom_buffer_qty')||{}).value)||0;
   const el=ge('mbom_fiber_qty');
-  if(el) el.value=lt&&ft?lt*ft:'';
+  // Tampilkan 0 jika salah satu nilai adalah 0, bukan string kosong
+  if(el) el.value=lt*ft;
 }
 // Auto-fill Product Name dari Item Code yang diketik manual (sama seperti kap_item_code di Master Route)
 function onMBomProductCodeInput(val){
-  // Lookup nama produk dari master FG (is_fg=1)
+  // Lookup nama produk dari master FG (is_fg=1) — case-insensitive agar kode huruf kecil tetap cocok
   const code=(val||'').trim().toUpperCase();
-  const item=DB_fgItems.find(p=>p.code===code);
+  const item=DB_fgItems.find(p=>(p.code||'').toUpperCase()===code);
   const nameEl=ge('mbom_product');
   // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama dari search jika code tidak ada di DB_fgItems
   if(nameEl){
@@ -4861,12 +4862,15 @@ function onMBomProductCodeInput(val){
 
 // Isi mbom_fiber_cnt (Loose Tube) & mbom_buffer_qty (Fiber/Tube) dari Master Item FG (is_fg=1)
 function fillMBomFiberFromKap(code){
-  // Ambil record dari DB_fgItems (Master Item FG) berdasarkan item code
-  const fg=DB_fgItems.find(function(p){return p.code===(code||'').toUpperCase();});
+  // Ambil record dari DB_fgItems (Master Item FG) berdasarkan item code — case-insensitive
+  const uc=(code||'').toUpperCase();
+  const fg=DB_fgItems.find(function(p){return (p.code||'').toUpperCase()===uc;});
+  // parseInt agar nilai desimal tidak muncul; default 0 jika null/undefined
   const tube=fg?parseInt(fg.loose_tube_qty)||0:0;
   const fiber=fg?parseInt(fg.fiber_qty)||0:0;
-  setVal('mbom_fiber_cnt',tube||'');
-  setVal('mbom_buffer_qty',fiber||'');
+  // Tampilkan 0 jika nilai memang 0 (bukan string kosong yang menyesatkan user)
+  setVal('mbom_fiber_cnt',tube);
+  setVal('mbom_buffer_qty',fiber);
   calcMBomTotalFiber();
 }
 
@@ -8659,8 +8663,8 @@ function onKapItemCodeInput(val){
   // Uppercase item code
   var codeEl=ge('kap_item_code');
   if(codeEl) codeEl.value=code;
-  // Lookup dari master FG (is_fg=1)
-  var fgRec=DB_fgItems&&DB_fgItems.find(function(p){return p.code===code;});
+  // Lookup dari master FG (is_fg=1) — case-insensitive agar kode huruf kecil tetap cocok
+  var fgRec=DB_fgItems&&DB_fgItems.find(function(p){return (p.code||'').toUpperCase()===code;});
   var nameEl=ge('kap_item_name');
   // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama manual jika code tidak ada di DB_fgItems
   if(nameEl){
