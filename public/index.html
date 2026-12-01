@@ -2185,7 +2185,7 @@ function goPage(id){
   setText('page_time',nowStr());
   if(id==='history') renderHistory();
   if(id==='cogs') onPageCogs();
-  if(id==='roles'){ renderRoles(); renderRolesConfig(); renderRolePermissions(); renderWorkflowConfig(); }
+  if(id==='roles'){ renderRoles(); renderRolesConfig(); renderRolePermissions(); }
 }
 setInterval(()=>{setText('page_time',nowStr());},60000);
 
@@ -6460,9 +6460,11 @@ function renderRoles(){try{
     apiGet('/users').then(function(data){
       USERS = data || [];   // sync USERS array dengan data server
       _doRenderUsers();
+      renderWorkflowConfig(); // re-render setelah USERS ter-update dari server
     }).catch(function(e){
       console.warn('renderRoles: gagal load users dari server:', e);
-      _doRenderUsers(); // fallback tampilkan data lokal
+      _doRenderUsers();
+      renderWorkflowConfig();
     });
   } else {
     _doRenderUsers();
