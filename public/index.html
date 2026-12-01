@@ -6310,7 +6310,7 @@ function applyRoleNav(){
     }
   });
 
-  // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canDeletePage
+  // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canEditPage (level 2 cukup)
   const SA_DEL_MAP = {
     'sa_del_itemprice': 'price',
     'sa_del_exrate':    'exrate',
@@ -6320,13 +6320,15 @@ function applyRoleNav(){
     'sa_del_masterbom': 'masterbom',
     'sa_del_bom':       'bom',
     'sa_del_history':   'bom',
+    'sa_del_cogs':      'bom',
   };
   Object.entries(SA_DEL_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
+    // Hapus inline style agar CSS .sa-active mengontrol visibilitas count-based
+    if(el){ el.style.display = canEditPage(page) ? '' : 'none'; }
   });
 
-  // Sembunyikan checkbox select-all (sa_cb_*) jika tidak bisa hapus
+  // Sembunyikan checkbox select-all (sa_cb_*) jika tidak bisa edit
   const SA_CB_MAP = {
     'sa_cb_itemprice': 'price',
     'sa_cb_exrate':    'exrate',
@@ -6336,10 +6338,11 @@ function applyRoleNav(){
     'sa_cb_masterbom': 'masterbom',
     'sa_cb_bom':       'bom',
     'sa_cb_history':   'bom',
+    'sa_cb_cogs':      'bom',
   };
   Object.entries(SA_CB_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
+    if(el) el.style.display = canEditPage(page) ? '' : 'none';
   });
 }
 
@@ -9036,7 +9039,7 @@ function renderItemPrices(){
             +(GE.itemprice!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'itemprice\')">✕ Batal</button>':''))
         : '<button class="btn btn-ghost btn-xs" onclick="viewItemPriceHistory(\''+p.item_code+'\')" title="History Harga">📜 Log</button>'
           +(canEditPage('price')?'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" title="Update harga, currency, hedging, landed">✏ Update</button>':'')
-          +(canDeletePage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')">🗑</button>':''))
+          +(canEditPage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')" title="Hapus item price ini">🗑</button>':''))
       +'</div></td>'
       +'</tr>';
 
