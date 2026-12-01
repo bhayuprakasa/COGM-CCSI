@@ -592,16 +592,29 @@ router.post('/role-permissions', requireEdit, async (req,res) => {
     // Ambil semua role valid dari DB (sistem + custom)
     const dbRoles = await query(`SELECT role FROM roles_config WHERE deleted=0`);
     const VALID_ROLES = new Set(dbRoles.map(r => r.role));
+
+    // Kumpulkan role yang terpengaruh dan entry valid
+    const rolesToUpdate = new Set();
+    const toInsert = [];
     for (const p of permissions) {
-      if (!p.role || !VALID_ROLES.has(p.role)) continue; // skip role tidak dikenal
-      if (!VALID_PAGES.includes(p.page)) continue; // skip halaman tidak valid
+      if (!p.role || !VALID_ROLES.has(p.role)) continue;
+      if (!VALID_PAGES.includes(p.page)) continue;
       const level = parseInt(p.access_level, 10);
       if (isNaN(level) || level < 0 || level > 3) continue;
+      rolesToUpdate.add(p.role);
+      if (level > 0) toInsert.push([p.role, p.page, level]); // skip access_level=0, tidak perlu disimpan
+    }
+
+    // Hapus semua entri lama untuk role yang di-update, lalu insert ulang hanya yang non-zero.
+    // Strategi ini memastikan "belum dikonfigurasi" (tidak ada row) ≠ "dikonfigurasi semua ke 0"
+    // sehingga fallback di frontend dapat membedakan keduanya dengan benar.
+    for (const role of rolesToUpdate) {
+      await query(`DELETE FROM role_permissions WHERE role=?`, [role]);
+    }
+    for (const [role, page, level] of toInsert) {
       await query(
-        `INSERT INTO role_permissions (role, page, access_level)
-         VALUES (?,?,?)
-         ON DUPLICATE KEY UPDATE access_level = ?`,
-        [p.role, p.page, level, level]
+        `INSERT INTO role_permissions (role, page, access_level) VALUES (?,?,?)`,
+        [role, page, level]
       );
     }
     res.json({ok:true});
