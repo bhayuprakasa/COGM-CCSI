@@ -196,6 +196,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .finput[disabled]{background:var(--s2);color:var(--t2);cursor:not-allowed;opacity:0.85;}
 .fselect{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .6rem center;padding-right:1.8rem;}
 .fselect option{background:var(--s3);}
+.fselect:disabled{background:var(--s2);color:var(--t3);cursor:default;opacity:0.7;pointer-events:none;}
 
 .finput-search-wrap{position:relative;}
 .finput-search-wrap .finput{padding-right:2rem;}
@@ -1309,7 +1310,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="card-collapse-btn" id="toggle_icon_role_perms" tabindex="-1">▼</button>
         <span class="card-title-icon">🔐</span> Manajemen Akses per Menu
       </div>
-      <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
+      <!-- Tombol Edit: aktifkan mode edit dropdown -->
+      <button class="btn btn-secondary btn-sm" id="btn_edit_role_perms" onclick="toggleEditRolePerms()">✏️ Edit</button>
+      <!-- Tombol Simpan: hanya aktif saat mode edit -->
+      <button class="btn btn-primary btn-sm" id="btn_save_role_perms" onclick="saveRolePermissions()" disabled style="opacity:.45;cursor:not-allowed">💾 Simpan Akses</button>
     </div>
     <div class="card-body" id="card_body_role_perms">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
@@ -6492,9 +6496,10 @@ function renderRolePermissions() {
           + (lv === 0 ? '0 — Tidak Akses' : lv === 1 ? '1 — Lihat' : lv === 2 ? '2 — Edit' : '3 — Delete')
           + '</option>';
       }).join('');
+      // disabled saat mode view (default); diaktifkan oleh toggleEditRolePerms()
       return '<td style="text-align:center">'
-        + '<select class="fselect" style="font-size:.72rem;padding:.25rem .4rem;min-width:100px" '
-        + 'data-role="' + rc.role + '" data-page="' + p + '">'
+        + '<select class="fselect role-perm-select" style="font-size:.72rem;padding:.25rem .4rem;min-width:100px" '
+        + 'data-role="' + rc.role + '" data-page="' + p + '" disabled>'
         + opts + '</select></td>';
     }).join('');
 
@@ -6505,6 +6510,34 @@ function renderRolePermissions() {
       + '<span class="mono" style="font-size:.65rem;color:var(--t3)">' + rc.role + '</span> ' + badge + '</td>'
       + cells + '</tr>';
   }).join('');
+}
+
+// Toggle mode edit: aktifkan/nonaktifkan semua dropdown akses
+function toggleEditRolePerms() {
+  const btnEdit = document.getElementById('btn_edit_role_perms');
+  const btnSave = document.getElementById('btn_save_role_perms');
+  const selects = document.querySelectorAll('#role_perm_tbody .role-perm-select');
+  const isEditing = btnEdit.classList.contains('active');
+
+  if (isEditing) {
+    // Batalkan edit: kembalikan ke mode view
+    btnEdit.classList.remove('active');
+    btnEdit.textContent = '✏️ Edit';
+    btnSave.disabled = true;
+    btnSave.style.opacity = '.45';
+    btnSave.style.cursor = 'not-allowed';
+    selects.forEach(function(s) { s.disabled = true; });
+    // Re-render agar nilai kembali ke data asli
+    renderRolePermissions();
+  } else {
+    // Masuk mode edit
+    btnEdit.classList.add('active');
+    btnEdit.textContent = '✖ Batal Edit';
+    btnSave.disabled = false;
+    btnSave.style.opacity = '';
+    btnSave.style.cursor = '';
+    selects.forEach(function(s) { s.disabled = false; });
+  }
 }
 
 // Kumpulkan semua nilai dropdown dan kirim ke server
@@ -6526,8 +6559,14 @@ function saveRolePermissions() {
         FORM_PERMISSIONS[p.role][p.page] = p.access_level;
       }
     });
-    toast('Konfigurasi akses berhasil disimpan.', 'success');
+    toast('✅ Konfigurasi akses berhasil disimpan.', 'success');
     applyRoleNav(); // refresh navigasi user yang sedang login
+    // Kembali ke mode view setelah simpan berhasil
+    const btnEdit = document.getElementById('btn_edit_role_perms');
+    const btnSave = document.getElementById('btn_save_role_perms');
+    if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✏️ Edit'; }
+    if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = '.45'; btnSave.style.cursor = 'not-allowed'; }
+    renderRolePermissions(); // re-render dalam mode view (dropdown disabled)
   });
 }
 
