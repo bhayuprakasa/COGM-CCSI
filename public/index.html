@@ -5612,10 +5612,9 @@ function parseCSV(text){
   const lines=text.trim().split('\n').filter(l=>l.trim());
   if(lines.length<2){showUploadError('File kosong atau hanya ada header.');return;}
   const cfg=UPLOAD_CONFIG[uploadType];
-  // Gunakan delimiter dari config (misal ';' untuk itemprice), atau auto-detect dari baris pertama
-  const preferredDelim=cfg.delimiter||null;
+  // Auto-detect delimiter dari isi baris pertama — preferredDelim di config hanya untuk template download,
+  // bukan untuk parsing upload (Excel bisa save dengan delimiter berbeda dari sistem)
   const detectDelim=line=>{
-    if(preferredDelim) return preferredDelim;
     const semicolons=(line.match(/;/g)||[]).length;
     const commas=(line.match(/,/g)||[]).length;
     return semicolons>=commas?';':',';
