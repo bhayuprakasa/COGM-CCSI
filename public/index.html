@@ -5527,14 +5527,13 @@ const UPLOAD_CONFIG={
   // Item Price: satu harga per item_code
   itemprice:{
     title:'Upload Item Price',
-    // Kolom wajib: ItemCode — sisanya opsional tapi disertakan di template
-    columns:['ItemCode','Currency','Price','Hedging','Landed','EffectiveDate'],
-    info:'Kolom: <b>ItemCode</b>, <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (% misal 3 = 3%), <b>Landed</b> (% misal 7 = 7%), <b>EffectiveDate</b> (YYYY-MM-DD), <b>LooseTubeQty</b>, <b>FiberPerTubeQty</b>, <b>Keterangan</b>',
+    columns:['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed'],
+    info:'Kolom: <b>ItemCode</b>, <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (% misal 3 = 3%), <b>Landed</b> (% misal 7 = 7%), <b>Keterangan</b> (opsional)',
     sample:[
-      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','EffectiveDate','LooseTubeQty','FiberPerTubeQty','Keterangan'],
-      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3','2026-11-18','12','12',''],
-      ['RMO 10200','Loose Tube','km','USD','22','3','9','2026-11-18','0','0',''],
-      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0','2026-11-18','0','0',''],
+      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3',''],
+      ['RMO 10200','Loose Tube','km','USD','22','3','9',''],
+      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0',''],
     ]
   }
 };
@@ -5769,11 +5768,8 @@ function confirmUpload(){
         landed:parseFloat(r['Landed'])||0,
       };
       // Field opsional: diisi jika kolom ada di CSV
-      if(r['EffectiveDate']!==undefined && (r['EffectiveDate']||'').trim()) data.effective_date=(r['EffectiveDate']||'').trim();
       if(r['ItemName']!==undefined) data.item_name=(r['ItemName']||'').trim();
       if(r['UOM']!==undefined) data.uom=(r['UOM']||'').trim();
-      if(r['LooseTubeQty']!==undefined && (r['LooseTubeQty']||'').trim()!=='') data.loose_tube_qty=parseInt(r['LooseTubeQty'])||0;
-      if(r['FiberPerTubeQty']!==undefined && (r['FiberPerTubeQty']||'').trim()!=='') data.fiber_per_tube_qty=parseInt(r['FiberPerTubeQty'])||0;
       if(r['Keterangan']!==undefined) data.keterangan=(r['Keterangan']||'').trim();
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
       if(existing){
