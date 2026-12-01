@@ -6192,14 +6192,18 @@ function applyRoleNav(){
   });
 
   // Sembunyikan nav-section header jika semua nav-item di bawahnya tidak tampil
+  // Cek langsung via pages array agar tidak bergantung pada timing inline style
   document.querySelectorAll('.nav-section').forEach(section=>{
     let sibling = section.nextElementSibling;
     let hasVisible = false;
-    // Iterasi semua sibling hingga nav-section berikutnya
     while(sibling && !sibling.classList.contains('nav-section')){
-      if(sibling.classList.contains('nav-item') && sibling.style.display !== 'none'){
-        hasVisible = true;
-        break;
+      if(sibling.classList.contains('nav-item')){
+        const onclick = sibling.getAttribute('onclick')||'';
+        const m = onclick.match(/goPage\('(\w+)'\)/);
+        if(m && pages.includes(m[1])){
+          hasVisible = true;
+          break;
+        }
       }
       sibling = sibling.nextElementSibling;
     }
