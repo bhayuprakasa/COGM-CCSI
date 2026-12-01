@@ -183,6 +183,7 @@ router.delete('/item-prices/:itemCode', requireEdit, async (req,res) => {
 const TEMPLATES = {
   itemprice: {
     filename: 'template_itemprice.csv',
+    delimiter: ';', // Excel Indonesia default: titik koma, bukan koma
     rows: [
       ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
       ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3',''],
@@ -217,8 +218,9 @@ const TEMPLATES = {
 router.get('/template/:type', requireAuth, (req,res) => {
   const tpl = TEMPLATES[req.params.type];
   if(!tpl) return res.status(404).json({error:'Template tidak ditemukan untuk tipe: '+req.params.type});
+  const delim = tpl.delimiter || ','; // delimiter per tipe template
   const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
-  const csv = '﻿' + tpl.rows.map(r => r.map(esc).join(',')).join('\r\n');
+  const csv = '﻿' + tpl.rows.map(r => r.map(esc).join(delim)).join('\r\n');
   res.setHeader('Content-Type','text/csv; charset=utf-8');
   res.setHeader('Content-Disposition','attachment; filename="'+tpl.filename+'"');
   res.send(csv);
@@ -231,14 +233,15 @@ router.get('/item-prices/export', requireAuth, async (req,res) => {
     const prices = await query(`SELECT * FROM item_prices ORDER BY item_code`);
     const headers = ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed',
                      'Keterangan','EffectiveDate','LooseTubeQty','FiberPerTubeQty'];
+    const delim = ';'; // delimiter titik koma agar Excel Indonesia tidak salah baca
     const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
-    const rows = [headers.map(esc).join(',')];
+    const rows = [headers.map(esc).join(delim)];
     prices.forEach(p => {
       rows.push([p.item_code,p.item_name,p.uom,p.currency,p.price,p.hedging,p.landed,
                  p.keterangan,p.effective_date,p.loose_tube_qty,p.fiber_per_tube_qty]
-        .map(esc).join(','));
+        .map(esc).join(delim));
     });
-    const csv = '﻿' + rows.join('\r\n'); // BOM untuk Excel
+    const csv = '﻿' + rows.join('\r\n'); // BOM UTF-8 untuk Excel
     const date = new Date().toISOString().slice(0,10);
     res.setHeader('Content-Type','text/csv; charset=utf-8');
     res.setHeader('Content-Disposition',`attachment; filename="item_price_export_${date}.csv"`);
