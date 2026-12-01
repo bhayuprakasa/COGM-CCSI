@@ -774,9 +774,33 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   </div>
 
   <div class="card" id="dlfoh_list_card">
-    <div class="card-head">
+    <div class="card-head" style="flex-wrap:wrap;gap:.5rem">
       <div class="card-title"><span class="card-title-icon">🏭</span> Daftar DL-FOH Category</div>
-      <input class="finput" style="width:200px" placeholder="🔍 Cari category..." oninput="filterDlfoh(this.value)">
+      <!-- Filter: teks pencarian -->
+      <input class="finput" style="width:180px" placeholder="🔍 Cari category..." oninput="filterDlfoh(this.value)">
+      <!-- Filter: Type (DL / FFOH / VFOH) -->
+      <select class="fselect" style="width:120px" id="dlfoh_filter_type" onchange="renderDlfoh()">
+        <option value="">Semua Type</option>
+        <option value="DL">DL</option>
+        <option value="FFOH">FFOH</option>
+        <option value="VFOH">VFOH</option>
+      </select>
+      <!-- Filter: Type Proses/Setup -->
+      <select class="fselect" style="width:140px" id="dlfoh_filter_sp" onchange="renderDlfoh()">
+        <option value="">Semua Proses/Setup</option>
+        <option value="Proses">Proses</option>
+        <option value="Setup">Setup</option>
+      </select>
+      <!-- Filter: Machine Line -->
+      <select class="fselect" style="width:150px" id="dlfoh_filter_ml" onchange="renderDlfoh()">
+        <option value="">Semua Machine Line</option>
+        <option value="Colouring">Colouring</option>
+        <option value="Buffering">Buffering</option>
+        <option value="Stranding">Stranding</option>
+        <option value="Jacketing">Jacketing</option>
+        <option value="Armoring">Armoring</option>
+        <option value="Pipe Line">Pipe Line</option>
+      </select>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -2795,7 +2819,17 @@ let dlfohFilter='';
 function filterDlfoh(v){dlfohFilter=v.toLowerCase();renderDlfoh();}
 function renderDlfoh(){try{
   const tbody=document.getElementById('dlfoh_tbody');
-  const rows=DB.dlfoh.filter(d=>!dlfohFilter||(d.catid.toLowerCase().includes(dlfohFilter)||d.desc.toLowerCase().includes(dlfohFilter)));
+  // Baca nilai ketiga filter dropdown
+  const ftType=(document.getElementById('dlfoh_filter_type')||{}).value||'';
+  const ftSP  =(document.getElementById('dlfoh_filter_sp')||{}).value||'';
+  const ftML  =(document.getElementById('dlfoh_filter_ml')||{}).value||'';
+  const rows=DB.dlfoh.filter(d=>{
+    if(dlfohFilter && !(d.catid.toLowerCase().includes(dlfohFilter)||d.desc.toLowerCase().includes(dlfohFilter))) return false;
+    if(ftType && d.type!==ftType) return false;
+    if(ftSP   && (d.setup_proses||'')!==ftSP) return false;
+    if(ftML   && (d.machine_line||'')!==ftML) return false;
+    return true;
+  });
   setText('dlfoh_count',DB.dlfoh.length);
   if(!rows.length){tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>';return;}
   const _mlOpts=['Colouring','Buffering','Stranding','Jacketing','Armoring','Pipe Line'];
