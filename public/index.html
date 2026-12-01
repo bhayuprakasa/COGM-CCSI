@@ -4835,7 +4835,8 @@ function onMBomProductCodeInput(val){
   if(isNewForm){
     // Auto-generate groups dari Machine Lines Master Item FG saat create baru
     // Pertahankan lines yang sudah diisi user jika machine_line sama
-    const ifgRec=(DB.itemfg||[]).find(function(r){return r.code===code;});
+    // Bandingkan case-insensitive karena item code bisa disimpan lowercase
+    const ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===(code||'').toUpperCase();});
     if(ifgRec&&(ifgRec.machines||[]).length){
       const existingByMl={};
       mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
@@ -8670,7 +8671,8 @@ function onKapItemCodeInput(val){
   calcKapTotalFiber();
   // Auto-generate baris Line dari Machine Lines Master Item FG
   // Ambil data mesin dari DB.itemfg (bukan DB_fgItems yang tidak punya machines)
-  var ifgRec=(DB.itemfg||[]).find(function(r){return r.code===code;});
+  // Bandingkan case-insensitive karena item code bisa disimpan lowercase
+  var ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===code;});
   var container=document.getElementById('kap_lines_container');
   if(!container) return;
   container.innerHTML='';
