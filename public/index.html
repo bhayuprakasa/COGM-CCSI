@@ -5500,13 +5500,19 @@ const UPLOAD_CONFIG={
   },
   dlfoh:{
     title:'Upload Master DL-FOH',
-    columns:['CategoryID','Description','Type','Rate'],
-    info:'Kolom: <b>CategoryID</b> (unik), <b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>Rate</b> (IDR/Jam)',
+    // CategoryID wajib; kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
+    columns:['CategoryID'],
+    optionalColumns:['Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
+    info:'Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional (hanya yg ada di file yg diupdate): '
+      +'<b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>Rate</b> (IDR/Jam), '
+      +'<b>RateProcess</b> (IDR/Jam proses), <b>RateSetup</b> (IDR/Jam setup), '
+      +'<b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), '
+      +'<b>SetupProses</b> (Y/N atau kosong).',
     sample:[
-      ['CategoryID','Description','Type','Rate'],
-      ['DL-010','Direct Labour Coloring','DL','95000'],
-      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000'],
-      ['FOH-011','Variable FOH Jacketing','VFOH','75000'],
+      ['CategoryID','Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
+      ['DL-010','Direct Labour Coloring','DL','95000','95000','47500','Colouring',''],
+      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000','185000','92500','Stranding',''],
+      ['FOH-011','Variable FOH Jacketing','VFOH','75000','75000','37500','Jacketing',''],
     ]
   },
   kap:{
@@ -5833,33 +5839,35 @@ function confirmUpload(){
     return;
   }
   else if(uploadType==='dlfoh'){
-    const rows_dlfoh=[];
+    if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
+    if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+    const promises=[];
     uploadParsedData.forEach(r=>{
       const catid=(r['CategoryID']||'').trim();
       if(!catid){skipped++;return;}
-      rows_dlfoh.push({catid,desc:r['Description']||'',type:r['Type']||'',rate:parseFloat(r['Rate'])||0});
+      // Bangun payload hanya dari kolom yang ada di row (per-kolom update)
+      const data={catid};
+      if(r['Description']!==undefined)  data.desc         =(r['Description']||'').trim();
+      if(r['Type']!==undefined)         data.type         =(r['Type']||'').trim();
+      if(r['Rate']!==undefined)         data.rate         =parseFloat(r['Rate'])||0;
+      if(r['RateProcess']!==undefined)  data.rate_process =parseFloat(r['RateProcess'])||0;
+      if(r['RateSetup']!==undefined)    data.rate_setup   =parseFloat(r['RateSetup'])||0;
+      if(r['MachineLine']!==undefined)  data.machine_line =(r['MachineLine']||'').trim();
+      if(r['SetupProses']!==undefined)  data.setup_proses =(r['SetupProses']||'').trim();
+      const existing=DB.dlfoh&&DB.dlfoh.find(x=>x.catid===catid);
+      if(existing){
+        promises.push(API.dlfoh.update(existing.id,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
+      } else {
+        promises.push(API.dlfoh.create(data).then(()=>{added++;}).catch(()=>{skipped++;}));
+      }
     });
-    if(useAPI){
-      const promises=[];
-      rows_dlfoh.forEach(d=>{
-        const existing=DB.dlfoh.find(x=>x.catid===d.catid);
-        if(existing){promises.push(API.dlfoh.update(existing.id,{desc:d.desc,type:d.type,rate:d.rate}).then(()=>{updated++;}).catch(()=>{skipped++;}));}
-        else{promises.push(API.dlfoh.create(d).then(()=>{added++;}).catch(()=>{skipped++;}));}
+    closeUploadModal();
+    Promise.allSettled(promises).then(()=>{
+      loadAllData().then(()=>{renderDlfoh();updateCounts();
+        showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
       });
-      closeUploadModal();
-      Promise.allSettled(promises).then(()=>{
-        loadAllData().then(()=>{renderDlfoh();updateCounts();
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
-        });
-      });
-      return;
-    }
-    rows_dlfoh.forEach(d=>{
-      const existing=DB.dlfoh.find(x=>x.catid===d.catid);
-      if(existing){existing.desc=d.desc;existing.type=d.type;existing.rate=d.rate;existing.updated=nowStr();updated++;}
-      else{DB.dlfoh.push({id:'DLFOH-'+d.catid,...d,created:nowStr(),updated:nowStr()});added++;}
     });
-    renderDlfoh(); updateCounts();
+    return;
   }
   else if(uploadType==='kap'){
     // Group rows by KapasitasID — satu KapasitasID bisa punya banyak baris line
