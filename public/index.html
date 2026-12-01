@@ -1355,6 +1355,28 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
   </div>
 
+  <!-- MANAJEMEN AKSES PER MENU -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_role_perms')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_role_perms" tabindex="-1">▼</button>
+        <span class="card-title-icon">🔐</span> Manajemen Akses per Menu
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
+    </div>
+    <div class="card-body" id="card_body_role_perms">
+      <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
+        🔐 Atur akses tiap role ke masing-masing menu. Level: <strong>0=Tidak Akses</strong>, <strong>1=Lihat</strong>, <strong>2=Edit</strong>, <strong>3=Delete</strong>. Role Admin selalu memiliki akses penuh.
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="role_perm_table">
+          <thead id="role_perm_thead"></thead>
+          <tbody id="role_perm_tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- USER MANAGEMENT -->
   <div class="card">
     <div class="card-head">
@@ -6257,7 +6279,15 @@ function applyRoleNav(){
   };
   Object.entries(GE_PAGE_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canEditPage(page) ? '' : 'none';
+    if(!el) return;
+    // Tombol saveall hanya disembunyikan saat tidak punya permission; visibilitas aktifnya
+    // dikelola oleh geToggleAll() — jangan override ke '' jika sudah display:none dari geToggleAll
+    if(id.startsWith('ge_saveall_')){
+      if(!canEditPage(page)) el.style.display = 'none';
+      // jika punya permission, biarkan state dari geToggleAll (none saat tidak aktif)
+    } else {
+      el.style.display = canEditPage(page) ? '' : 'none';
+    }
   });
 
   // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canDeletePage
@@ -6414,12 +6444,29 @@ function _doRenderUsers(){
   // Render tabel user dari USERS array (sudah di-sync dari server jika online)
   const tbody = document.getElementById('roles_tbody');
   if(!tbody) return;
-  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles'};
+  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles',cogs:'COGS',masterbom:'MasterBOM',guide:'Guide'};
+  // Role sistem bawaan yang sudah hardcoded di ROLES_CONFIG
+  const SYSTEM_ROLES = new Set(['admin','editor','finance_director','sales_director','vp_director','approver','viewer']);
   tbody.innerHTML = USERS.map(u=>{
     const rc = ROLES_CONFIG[u.role]||{label:'Custom',pages:[]};
     // custom_pages bisa string JSON (dari server) atau array (lokal)
     const customPages = u.custom_pages ? (typeof u.custom_pages==='string'?JSON.parse(u.custom_pages):u.custom_pages) : (u.customPages||[]);
-    const pages = u.role==='custom'? customPages : rc.pages;
+    // Role sistem: pakai pages dari ROLES_CONFIG
+    // Role custom (non-sistem): ambil dari FORM_PERMISSIONS (halaman yg access_level>=1), fallback ke customPages
+    let pages;
+    if(SYSTEM_ROLES.has(u.role)){
+      pages = rc.pages;
+    } else if(u.role==='custom'){
+      pages = customPages;
+    } else {
+      // Role custom buatan admin — gunakan FORM_PERMISSIONS sebagai sumber utama
+      const fp = FORM_PERMISSIONS[u.role];
+      if(fp && Object.keys(fp).length){
+        pages = Object.keys(fp).filter(p => fp[p] >= 1);
+      } else {
+        pages = customPages.length ? customPages : rc.pages;
+      }
+    }
     return `<tr>
       <td class="mono">${u.username}</td>
       <td>${u.nama}</td>
