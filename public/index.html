@@ -8638,6 +8638,8 @@ function saveItemPrice(){
   var landed=landedRaw===''?null:parseFloat(landedRaw);
   var note=(ge('ip_note')||{value:''}).value;
   var keterangan=(ge('ip_keterangan')||{value:''}).value;
+  // Ambil effective_date dari input form; fallback ke tanggal hari ini
+  var effective_date=(ge('ip_effective_date')||{value:''}).value||new Date().toISOString().slice(0,10);
 
   if(!itemCode){toast('Item Code wajib diisi.','error');return;}
   if(!itemName){toast('Item Name wajib diisi.','error');return;}
