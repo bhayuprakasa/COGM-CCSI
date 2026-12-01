@@ -517,6 +517,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_itemprice" onchange="toggleSelectAll('itemprice',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemprice">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemprice" onclick="deleteSelected('itemprice',deleteSelectedItemPriceRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemprice">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllItemPrices()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -636,6 +637,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_exrate" onchange="toggleSelectAll('exrate',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_exrate">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_exrate" onclick="deleteSelected('exrate',deleteSelectedExrates)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_exrate">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllExrates()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -700,6 +702,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_dlfoh" onchange="toggleSelectAll('dlfoh',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_dlfoh">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_dlfoh" onclick="deleteSelected('dlfoh',deleteSelectedDlfoh)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_dlfoh">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllDlfoh()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -797,6 +800,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_itemfg" onchange="toggleSelectAll('itemfg',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemfg">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemfg" onclick="deleteSelected('itemfg',deleteSelectedItemFgRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemfg">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllItemFg()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -904,6 +908,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_kap" onchange="toggleSelectAll('kap',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_kap">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_kap" onclick="deleteSelected('kap',deleteSelectedKap)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_kap">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllKap()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1001,6 +1006,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_masterbom" onchange="toggleSelectAll('masterbom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_masterbom">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_masterbom" onclick="deleteSelected('masterbom',deleteSelectedMBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_masterbom">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllMBom()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1112,6 +1118,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_bom" onchange="toggleSelectAll('bom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_bom">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_bom" onclick="deleteSelected('bom',deleteSelectedBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_bom">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllBom()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1241,6 +1248,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_history" onchange="toggleSelectAll('history',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_history">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',deleteSelectedHistory)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllHistory()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1657,6 +1665,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="stat-row" style="margin-bottom:0">
         <div class="stat-pill"><span class="sp-label">Total COGS Doc</span><span class="sp-val" id="cogs_count">0</span></div>
       </div>
+      <div class="sa-wrap" id="sa_wrap_cogs">
+        <input type="checkbox" class="sa-cb" id="sa_cb_cogs" onchange="toggleSelectAll('cogs',this.checked)" title="Pilih Semua">
+        <label class="sa-lbl" for="sa_cb_cogs">Pilih Semua</label>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_cogs" onclick="deleteSelected('cogs',deleteSelectedCogs)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_cogs">0</span>)</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteAllCogs()" style="margin-left:.25rem">🗑 Hapus Semua</button>
+      </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-primary" data-page="cogs" data-action="add" onclick="openCogsForm()">+ Buat COGS Summary</button>
@@ -1742,6 +1756,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr>
+            <th style="width:32px"></th>
             <th>Nama COGS</th><th>Tanggal</th>
             <th style="text-align:center">Jumlah BOM</th>
             <th style="text-align:right">Total COGS IDR</th>
@@ -7520,6 +7535,7 @@ function getAllIds(tbl){
     bom:DB.bom.map(x=>x.id),
     history:DB.bomHistory.map(x=>x.id),
     itemfg:(DB.itemfg||[]).map(x=>x.id),
+    cogs:(DB.cogs||[]).map(x=>x.id),
   };
   return maps[tbl]||[];
 }
@@ -7529,7 +7545,7 @@ function toggleSelectAll(tbl,checked){
   if(checked){ getAllIds(tbl).forEach(id=>sel.add(id)); }
   else { sel.clear(); }
   // re-render to sync row checkboxes
-  const renders={item:renderItems,price:renderPrices,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg};
+  const renders={item:renderItems,price:renderPrices,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg,cogs:renderCogsList};
   if(renders[tbl]) renders[tbl]();
   updateSaUI(tbl);
 }
@@ -7616,6 +7632,89 @@ function deleteSelectedItemFgRows(sel){
   _bulkDeleteAPI([...sel], id=>fetch('/api/item-fg/'+id,{method:'DELETE',headers:{'x-token':getToken()}}).then(r=>r.json()),
     function(){ DB.itemfg=(DB.itemfg||[]).filter(x=>!sel.has(x.id)); renderItemFg(); updateCounts(); toast(sel.size+' item FG dihapus.','info'); },
     function(){ loadItemFg(); });
+}
+// Hapus COGS yang dipilih
+function deleteSelectedCogs(sel){
+  _bulkDeleteAPI([...sel], API.cogs.delete.bind(API.cogs),
+    function(){ DB.cogs=(DB.cogs||[]).filter(x=>!sel.has(x.id)); renderCogsList(); updateCounts(); toast(sel.size+' COGS Summary dihapus.','info'); },
+    function(){ loadAllData().then(function(){ renderCogsList(); updateCounts(); }); });
+}
+
+// ── Delete All handlers — hapus seluruh data tanpa seleksi ──
+
+function deleteAllItemPrices(){
+  if(!DB_itemPrices.length){toast('Tidak ada data item price.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB_itemPrices.length+' item price? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB_itemPrices.map(x=>x.item_code);
+  _bulkDeleteAPI(ids, API.itemPrice.delete.bind(API.itemPrice),
+    function(){DB_itemPrices=[];renderItemPrices();updateCounts();toast(ids.length+' item price dihapus.','info');},
+    function(){loadAllData().then(function(){renderItemPrices();updateCounts();});});
+}
+function deleteAllExrates(){
+  if(!DB.exrates.length){toast('Tidak ada data exchange rate.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.exrates.length+' exchange rate? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.exrates.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.exrates.delete.bind(API.exrates),
+    function(){DB.exrates=[];renderExrates();updateCounts();toast(ids.length+' exchange rate dihapus.','info');},
+    function(){loadAllData().then(function(){renderExrates();updateCounts();});});
+}
+function deleteAllDlfoh(){
+  if(!DB.dlfoh.length){toast('Tidak ada data DL-FOH.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.dlfoh.length+' DL-FOH? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.dlfoh.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.dlfoh.delete.bind(API.dlfoh),
+    function(){DB.dlfoh=[];renderDlfoh();updateCounts();toast(ids.length+' DL-FOH dihapus.','info');},
+    function(){loadAllData().then(function(){renderDlfoh();updateCounts();});});
+}
+function deleteAllItemFg(){
+  if(!(DB.itemfg||[]).length){toast('Tidak ada data Item FG.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.itemfg.length+' Item FG? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.itemfg.map(x=>x.id);
+  _bulkDeleteAPI(ids, id=>fetch('/api/item-fg/'+id,{method:'DELETE',headers:{'x-token':getToken()}}).then(r=>r.json()),
+    function(){DB.itemfg=[];renderItemFg();updateCounts();toast(ids.length+' item FG dihapus.','info');},
+    function(){loadItemFg();});
+}
+function deleteAllKap(){
+  if(!DB.kap.length){toast('Tidak ada data Master Route.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.kap.length+' Master Route? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.kap.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.kapasitas.delete.bind(API.kapasitas),
+    function(){DB.kap=[];renderKap();updateCounts();toast(ids.length+' Master Route dihapus.','info');},
+    function(){loadAllData().then(function(){renderKap();updateCounts();});});
+}
+function deleteAllMBom(){
+  if(!DB.masterbom.length){toast('Tidak ada data Master BOM.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.masterbom.length+' Master BOM? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.masterbom.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.masterbom.delete.bind(API.masterbom),
+    function(){DB.masterbom=[];renderMBom();updateCounts();toast(ids.length+' Master BOM dihapus.','info');},
+    function(){loadAllData().then(function(){renderMBom();updateCounts();});});
+}
+function deleteAllBom(){
+  // Hanya BOM berstatus draft yang boleh dihapus (kecuali admin)
+  const draftBoms=DB.bom.filter(b=>(b.status||'draft')==='draft'||(currentUser&&currentUser.role==='admin'));
+  if(!draftBoms.length){toast('Tidak ada BOM yang dapat dihapus.','info');return;}
+  if(!confirm('Hapus SEMUA '+draftBoms.length+' BOM? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=draftBoms.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.bom.delete.bind(API.bom),
+    function(){DB.bom=DB.bom.filter(b=>!ids.includes(b.id));renderBom();updateCounts();toast(ids.length+' BOM dihapus.','info');},
+    function(){loadAllData().then(function(){renderBom();updateCounts();});});
+}
+function deleteAllHistory(){
+  if(!(DB.bomHistory||[]).length){toast('Tidak ada data history BOM.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.bomHistory.length+' BOM history? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.bomHistory.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.bom.delete.bind(API.bom),
+    function(){DB.bomHistory=[];renderHistory();updateCounts();toast(ids.length+' BOM history dihapus.','info');},
+    function(){loadAllData().then(function(){renderHistory();updateCounts();});});
+}
+function deleteAllCogs(){
+  if(!(DB.cogs||[]).length){toast('Tidak ada data COGS Summary.','info');return;}
+  if(!confirm('Hapus SEMUA '+DB.cogs.length+' COGS Summary? Tindakan ini tidak dapat dibatalkan!')) return;
+  const ids=DB.cogs.map(x=>x.id);
+  _bulkDeleteAPI(ids, API.cogs.delete.bind(API.cogs),
+    function(){DB.cogs=[];renderCogsList();updateCounts();toast(ids.length+' COGS Summary dihapus.','info');},
+    function(){loadAllData().then(function(){renderCogsList();updateCounts();});});
 }
 
 // ═══════════════════════════════════════════
@@ -8317,10 +8416,11 @@ function renderCogsList(){
   }).sort(function(a,b){return (b.created_dt||b.createdAt||'')>(a.created_dt||a.createdAt||'')?1:-1;});
   var c=ge('cogs_count'); if(c) c.textContent=allDocs.length;
   if(!rows.length){
-    tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem">Belum ada COGS Summary. Klik "+ Buat COGS Summary".</td></tr>';
+    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:2rem">Belum ada COGS Summary. Klik "+ Buat COGS Summary".</td></tr>';
     return;
   }
   tbody.innerHTML=rows.map(function(d){return '<tr>'
+    +'<td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" '+(isSelected('cogs',d.id)?'checked':'')+' onchange="toggleRowSelect(\'cogs\',\''+d.id+'\',this.checked)"></td>'
     +'<td><strong>'+escHtml(d.name)+'</strong><br><span style="font-size:.68rem;color:var(--muted)">'+(d.modified_dt||d.updatedAt||'')+'</span></td>'
     +'<td class="mono">'+(d.date||'—')+'</td>'
     +'<td style="text-align:center"><span class="badge badge-violet">'+((d.rows||[]).length)+' BOM</span></td>'
