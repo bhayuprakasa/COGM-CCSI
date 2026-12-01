@@ -2241,10 +2241,12 @@ function buildSearchData(type){
   else if(type==='kap') sm_data=DB.kap.map(k=>({code:k.id,name:k.item_name,sub:k.proses+' | '+(DB.mesin.find(m=>m.machine_id===k.mesin)||{machine_name:k.mesin}).machine_name}));
   else if(type==='masterbom') {
     // Filter berdasarkan product_code yang dipilih di BOM form agar hanya tampil Master BOM yang relevan
+    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
     var _selProdCode = (ge('bom_product_code')||{value:''}).value;
     var _mbomFiltered = _selProdCode
       ? DB.masterbom.filter(b => b.product_code === _selProdCode)
       : DB.masterbom;
+    if (!_mbomFiltered.length) _mbomFiltered = DB.masterbom; // fallback: tampilkan semua
     sm_data = _mbomFiltered.map(b=>({
       code: b.bomid,
       name: b.product,
@@ -2255,10 +2257,12 @@ function buildSearchData(type){
   // Kapasitas sebagai Master Route — ditampilkan per kapid untuk dropdown BOM form
   else if(type==='masterkap') {
     // Filter berdasarkan item_code yang cocok dengan produk yang dipilih di BOM form
+    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
     var _selKapCode = (ge('bom_product_code')||{value:''}).value;
     var _kapFiltered = _selKapCode
       ? DB.kap.filter(k => k.item_code === _selKapCode)
       : DB.kap;
+    if (!_kapFiltered.length) _kapFiltered = DB.kap; // fallback: tampilkan semua
     sm_data = _kapFiltered.map(k=>({code:k.kapid,name:k.item_name||k.item_code,sub:k.item_code+' | '+k.proses}));
   }
   else if(type==='fgrl') {
