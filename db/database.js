@@ -383,18 +383,19 @@ async function initSchema() {
 
     // ── Drop kolom yang sudah tidak terpakai ──
     const colsToDrop = [
-      { table: 'masterbom',       col: 'customer'    },
-      { table: 'masterbom_lines', col: 'modified_by' },
-      { table: 'masterbom_lines', col: 'modified_dt' },
-      { table: 'bom_lines',       col: 'modified_by' },
-      { table: 'bom_lines',       col: 'modified_dt' },
-      { table: 'price_lines',     col: 'uom'         },
+      { table: 'masterbom',       col: 'customer'        },
+      { table: 'masterbom_lines', col: 'modified_by'     },
+      { table: 'masterbom_lines', col: 'modified_dt'     },
+      { table: 'bom_lines',       col: 'modified_by'     },
+      { table: 'bom_lines',       col: 'modified_dt'     },
+      { table: 'price_lines',     col: 'uom'             },
+      { table: 'item_prices',     col: 'effective_date'  }, // dihapus: auto-fill now(), tidak dipakai
     ];
     const [dropCols] = await conn.execute(
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = ?
-         AND TABLE_NAME   IN ('masterbom','masterbom_lines','bom_lines','price_lines')
-         AND COLUMN_NAME  IN ('customer','modified_by','modified_dt','uom')`,
+         AND TABLE_NAME   IN ('masterbom','masterbom_lines','bom_lines','price_lines','item_prices')
+         AND COLUMN_NAME  IN ('customer','modified_by','modified_dt','uom','effective_date')`,
       [cfg.database]
     );
     const dropSet = new Set(dropCols.map(r => `${r.TABLE_NAME.toLowerCase()}.${r.COLUMN_NAME.toLowerCase()}`));

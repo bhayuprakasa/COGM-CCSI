@@ -8592,7 +8592,6 @@ function openItemPriceForm(itemCode){
   setVal('ip_landed','');
   setVal('ip_note','');
   setVal('ip_keterangan','');
-  setVal('ip_effective_date',new Date().toISOString().slice(0,10));
 
   if(itemCode){
     setText('item_price_form_title','Edit Harga: '+itemCode);
@@ -8607,7 +8606,6 @@ function openItemPriceForm(itemCode){
       setVal('ip_price',existing.price||'');
       setVal('ip_hedging',existing.hedging!==undefined?existing.hedging:'3');
       setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
-      setVal('ip_effective_date',existing.effective_date||new Date().toISOString().slice(0,10));
       setVal('ip_keterangan',existing.keterangan||'');
     }
   } else {
@@ -8648,7 +8646,6 @@ function onIpItemCodeChange(code){
     setVal('ip_price',existing.price||'');
     setVal('ip_hedging',existing.hedging!==undefined?existing.hedging:'3');
     setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
-    setVal('ip_effective_date',existing.effective_date||new Date().toISOString().slice(0,10));
     setVal('ip_keterangan',existing.keterangan||'');
     toast('Harga lama dimuat — ubah nilai dan simpan untuk update.','info');
   } else {
@@ -8682,8 +8679,6 @@ function saveItemPrice(){
   var landed=landedRaw===''?null:parseFloat(landedRaw);
   var note=(ge('ip_note')||{value:''}).value;
   var keterangan=(ge('ip_keterangan')||{value:''}).value;
-  // effective_date dihapus dari form; gunakan tanggal hari ini secara default
-  var effective_date=new Date().toISOString().slice(0,10);
 
   // Reset semua error dulu
   clearIpErrors();
@@ -8705,7 +8700,7 @@ function saveItemPrice(){
 
   // Payload untuk item price (fiber spec dikelola di Master Route)
   var payload={item_code:itemCode,item_name:itemName,uom:uom,currency:currency,price:price,
-    hedging:hedging,landed:landed,effective_date:effective_date,note:note,keterangan:keterangan};
+    hedging:hedging,landed:landed,note:note,keterangan:keterangan};
 
   if(typeof API!=='undefined'){
     var editCode=(ge('ip_edit_code')||{value:''}).value;
@@ -8975,11 +8970,6 @@ function renderItemPrices(){
         +'<input class="ge-input" id="ipu_land_'+p.item_code+'" value="'+geEsc(fmtIdInput(p.landed,2))+'"'
         +' style="width:80px;text-align:right" placeholder="0,00">'
         +'</div>'
-        // Effective Date
-        +'<div style="display:flex;flex-direction:column;gap:.25rem">'
-        +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Effective Date</label>'
-        +'<input class="ge-input" type="date" id="ipu_edate_'+p.item_code+'" value="'+(p.effective_date||'')+'" style="width:138px">'
-        +'</div>'
         // Keterangan
         +'<div style="display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:160px">'
         +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Keterangan</label>'
@@ -9133,7 +9123,6 @@ function ipSaveUpdate(code) {
   var priceRaw    = (document.getElementById('ipu_price_'+code)||{}).value||'0';
   var hedgRaw     = (document.getElementById('ipu_hed_'+code)||{}).value||'0';
   var landRaw     = (document.getElementById('ipu_land_'+code)||{}).value||'0';
-  var effDate     = (document.getElementById('ipu_edate_'+code)||{}).value||new Date().toISOString().slice(0,10);
   var keterangan  = (document.getElementById('ipu_ket_'+code)||{}).value||'';
 
   // Parse format Indonesia → float
@@ -9144,12 +9133,12 @@ function ipSaveUpdate(code) {
   if(price<0){ toast('Harga tidak boleh negatif','error'); return; }
 
   apiSave(API.itemPrice.update(code, {currency:currency, price:price,
-    hedging:hedging, landed:landed, effective_date:effDate, keterangan:keterangan}), function(){
+    hedging:hedging, landed:landed, keterangan:keterangan}), function(){
     IP_UPDATE[code] = false;
     // Sinkronkan cache lokal DB_itemPrices
     var rec = DB_itemPrices.find(function(r){ return r.item_code===code; });
     if(rec){ rec.currency=currency; rec.price=price; rec.hedging=hedging;
-             rec.landed=landed; rec.effective_date=effDate; rec.keterangan=keterangan; }
+             rec.landed=landed; rec.keterangan=keterangan; }
     renderItemPrices();
     toast('Harga berhasil diupdate','success');
   });
