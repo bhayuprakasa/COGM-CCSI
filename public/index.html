@@ -378,6 +378,70 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 .modal-body{padding:1.1rem;}
 .modal-foot{display:flex;justify-content:flex-end;gap:.5rem;padding:.9rem 1.1rem;border-top:1px solid var(--b1);}
 
+/* ══════════ FILTER PANEL (slide-in dari kanan) ══════════ */
+/* Overlay gelap di belakang panel */
+.fp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1500;display:none;}
+.fp-overlay.open{display:block;}
+/* Panel utama */
+.filter-panel{
+  position:fixed;top:0;right:0;bottom:0;width:320px;max-width:90vw;
+  background:var(--s1);border-left:1px solid var(--b2);z-index:1501;
+  transform:translateX(100%);transition:transform .25s ease;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.filter-panel.open{transform:translateX(0);}
+/* Header panel */
+.fp-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem 1.1rem;border-bottom:1px solid var(--b1);background:var(--s2);
+  flex-shrink:0;
+}
+.fp-title{font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--t1);}
+.fp-close{background:none;border:none;color:var(--t3);cursor:pointer;font-size:1.1rem;line-height:1;padding:0 2px;}
+.fp-close:hover{color:var(--t1);}
+/* Body panel (scrollable) */
+.fp-body{padding:1rem 1.1rem;flex:1;overflow-y:auto;}
+/* Section dalam panel */
+.fp-section{margin-bottom:1.1rem;}
+.fp-section-label{
+  font-size:.62rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--t3);margin-bottom:.4rem;display:block;
+}
+/* Sub-section dengan background berbeda */
+.fp-sub{
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  padding:.75rem .9rem;margin-bottom:1.1rem;
+}
+.fp-sub-title{
+  font-size:.72rem;font-weight:600;color:var(--t2);margin-bottom:.6rem;
+  display:flex;align-items:center;gap:.35rem;
+}
+/* Checkbox item dengan badge warning */
+.fp-check-item{
+  display:flex;align-items:flex-start;gap:.6rem;padding:.55rem .7rem;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);cursor:pointer;
+}
+.fp-check-item input[type=checkbox]{margin-top:1px;cursor:pointer;accent-color:var(--amber,#f59e0b);}
+.fp-check-label{font-size:.78rem;color:var(--t2);line-height:1.4;cursor:pointer;}
+.fp-check-badge{
+  display:inline-flex;align-items:center;gap:.25rem;
+  background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);
+  color:#f59e0b;font-size:.62rem;font-weight:700;padding:.15rem .4rem;
+  border-radius:3px;white-space:nowrap;margin-bottom:.2rem;
+}
+/* Footer panel */
+.fp-foot{
+  padding:.9rem 1.1rem;border-top:1px solid var(--b1);background:var(--s2);
+  display:flex;gap:.5rem;flex-shrink:0;
+}
+/* Badge jumlah filter aktif pada tombol Filter */
+.fp-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+  background:var(--red,#ef4444);color:#fff;font-size:.6rem;font-weight:700;
+  margin-left:3px;vertical-align:middle;
+}
+
 /* TOAST */
 .toast-wrap{position:fixed;top:1rem;right:1rem;z-index:2000;display:flex;flex-direction:column;gap:.4rem;pointer-events:none;}
 .toast{
@@ -601,32 +665,11 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="item_price_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">$</span> Daftar Harga Item</div>
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
-        <!-- Filter teks: item code / item name -->
-        <input class="finput" style="width:200px" placeholder="🔍 Cari item..." oninput="filterItemPrices(this.value)" id="ip_filter_text">
-        <!-- Filter UOM — opsi diisi dinamis dari data -->
-        <select class="finput" style="width:100px" onchange="filterItemPriceUom(this.value)" id="ip_filter_uom">
-          <option value="">UOM: Semua</option>
-        </select>
-        <!-- Filter Currency -->
-        <select class="finput" style="width:120px" onchange="filterItemPriceCurrency(this.value)" id="ip_filter_currency">
-          <option value="">Currency: Semua</option>
-          <option value="USD">USD</option>
-          <option value="IDR">IDR</option>
-          <option value="EUR">EUR</option>
-          <option value="CNY">CNY</option>
-          <option value="JPY">JPY</option>
-          <option value="SGD">SGD</option>
-        </select>
-        <!-- Filter Modified: kapan terakhir diubah -->
-        <select class="finput" style="width:140px" onchange="filterItemPriceModified(this.value)" id="ip_filter_modified">
-          <option value="">Modified: Semua</option>
-          <option value="lt7">&lt; 7 hari</option>
-          <option value="gte7">&ge; 7 hari</option>
-          <option value="gte30">&ge; 30 hari</option>
-        </select>
-        <!-- Tombol reset semua filter -->
-        <button class="btn btn-ghost btn-xs" onclick="resetItemPriceFilters()" title="Reset semua filter">✕ Reset</button>
+      <div style="display:flex;gap:.4rem;align-items:center">
+        <!-- Tombol buka filter panel -->
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('price')" id="fp_btn_price">
+          🔧 Filter<span class="fp-badge" id="fp_badge_price" style="display:none">0</span>
+        </button>
       </div>
     </div>
     <div class="card-body" style="padding:0">
@@ -704,7 +747,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="exrate_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">💱</span> Daftar Exchange Rate</div>
-      <div style="display:flex;align-items:center;gap:.5rem"><input class="finput" style="width:200px" placeholder="🔍 Cari currency..." oninput="filterExrates(this.value)"><div id="coltoggle_exrate"></div></div>
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('exrate')" id="fp_btn_exrate">
+          🔧 Filter<span class="fp-badge" id="fp_badge_exrate" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_exrate"></div>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -800,33 +848,15 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   </div>
 
   <div class="card" id="dlfoh_list_card">
-    <div class="card-head" style="flex-wrap:wrap;gap:.5rem">
+    <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🏭</span> Daftar DL-FOH Category</div>
-      <!-- Filter: teks pencarian -->
-      <input class="finput" style="width:180px" placeholder="🔍 Cari category..." oninput="filterDlfoh(this.value)">
-      <!-- Filter: Type (DL / FFOH / VFOH) -->
-      <select class="fselect" style="width:120px" id="dlfoh_filter_type" onchange="renderDlfoh()">
-        <option value="">Semua Type</option>
-        <option value="DL">DL</option>
-        <option value="FFOH">FFOH</option>
-        <option value="VFOH">VFOH</option>
-      </select>
-      <!-- Filter: Type Proses/Setup -->
-      <select class="fselect" style="width:140px" id="dlfoh_filter_sp" onchange="renderDlfoh()">
-        <option value="">Semua Proses/Setup</option>
-        <option value="Proses">Proses</option>
-        <option value="Setup">Setup</option>
-      </select>
-      <!-- Filter: Machine Line -->
-      <select class="fselect" style="width:150px" id="dlfoh_filter_ml" onchange="renderDlfoh()">
-        <option value="">Semua Machine Line</option>
-        <option value="Colouring">Colouring</option>
-        <option value="Buffering">Buffering</option>
-        <option value="Stranding">Stranding</option>
-        <option value="Jacketing">Jacketing</option>
-        <option value="Armoring">Armoring</option>
-        <option value="Pipe Line">Pipe Line</option>
-      </select>
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh">
+        🔧 Filter<span class="fp-badge" id="fp_badge_dlfoh" style="display:none">0</span>
+      </button>
+      <!-- Hidden selects dipakai oleh renderDlfoh() untuk membaca nilai filter -->
+      <select id="dlfoh_filter_type" style="display:none"><option value=""></option><option>DL</option><option>FFOH</option><option>VFOH</option></select>
+      <select id="dlfoh_filter_sp"   style="display:none"><option value=""></option><option>Proses</option><option>Setup</option></select>
+      <select id="dlfoh_filter_ml"   style="display:none"><option value=""></option><option>Colouring</option><option>Buffering</option><option>Stranding</option><option>Jacketing</option><option>Armoring</option><option>Pipe Line</option></select>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -922,7 +952,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="ifg_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🧵</span> Daftar Master Item FG</div>
-      <input class="finput" style="width:200px" placeholder="🔍 Cari..." oninput="filterItemFg(this.value)">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg">
+        🔧 Filter<span class="fp-badge" id="fp_badge_itemfg" style="display:none">0</span>
+      </button>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1032,7 +1064,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="kap_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">⚡</span> Daftar Master Route</div>
-      <div style="display:flex;align-items:center;gap:.5rem"><input class="finput" style="width:200px" placeholder="🔍 Cari..." oninput="filterKap(this.value)"><div id="coltoggle_kap"></div></div>
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('kap')" id="fp_btn_kap">
+          🔧 Filter<span class="fp-badge" id="fp_badge_kap" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_kap"></div>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1134,7 +1171,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="mbom_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📐</span> Daftar Master BOM</div>
-      <input class="finput" style="width:200px" placeholder="🔍 Cari BOM ID / Product..." oninput="filterMBom(this.value)">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom">
+        🔧 Filter<span class="fp-badge" id="fp_badge_masterbom" style="display:none">0</span>
+      </button>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1274,7 +1313,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="bom_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📋</span> Daftar COGS Calculated</div>
-      <div style="display:flex;align-items:center;gap:.5rem"><input class="finput" style="width:200px" placeholder="🔍 Cari BOM..." oninput="filterBom(this.value)"><div id="coltoggle_bom"></div></div>
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('bom')" id="fp_btn_bom">
+          🔧 Filter<span class="fp-badge" id="fp_badge_bom" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_bom"></div>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1302,7 +1346,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <input class="finput" style="width:220px" placeholder="🔍 Cari BOM ID / Product..." oninput="filterHistory(this.value)">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('history')" id="fp_btn_history">
+        🔧 Filter<span class="fp-badge" id="fp_badge_history" style="display:none">0</span>
+      </button>
     </div>
   </div>
   <div class="card">
@@ -1800,7 +1846,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="cogs_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📊</span> Daftar COGS Summary</div>
-      <input class="finput" style="width:220px" placeholder="🔍 Cari nama..." oninput="filterCogsList(this.value)">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('cogs')" id="fp_btn_cogs">
+        🔧 Filter<span class="fp-badge" id="fp_badge_cogs" style="display:none">0</span>
+      </button>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1866,6 +1914,23 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" onclick="closeUploadModal()">Batal</button>
       <button class="btn btn-primary" id="upload_confirm_btn" disabled onclick="confirmUpload()">Import Data</button>
     </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     FILTER PANEL — satu panel generic, konten berubah per halaman
+     ══════════════════════════════════════════════════════════ -->
+<div class="fp-overlay" id="fp_overlay" onclick="closeFilterPanel()"></div>
+<div class="filter-panel" id="filter_panel">
+  <div class="fp-head">
+    <span class="fp-title">Filter Data</span>
+    <button class="fp-close" onclick="closeFilterPanel()">✕</button>
+  </div>
+  <!-- konten diisi dinamis oleh JS sesuai halaman aktif -->
+  <div class="fp-body" id="fp_body"></div>
+  <div class="fp-foot">
+    <button class="btn btn-secondary btn-sm" onclick="resetFilterPanel()" style="min-width:80px">Reset</button>
+    <button class="btn btn-primary btn-sm" style="flex:1" onclick="applyFilterPanel()">Terapkan Filter</button>
   </div>
 </div>
 
@@ -4378,6 +4443,9 @@ function saveBom(){try{
 function deleteBom(id){if(!confirm('Hapus BOM ini?')) return;if(typeof API!=='undefined'){apiSave(API.bom.delete(id),function(){DB.bom=DB.bom.filter(b=>b.id!==id);renderBom();updateCounts();toast('BOM dihapus.','info');});return;}
   DB.bom=DB.bom.filter(b=>b.id!==id);renderBom();updateCounts();}
 let bomFilter='';
+// Filter tambahan via panel (status, machine line)
+let bomStatusFilter='';
+let bomMlFilter='';
 function filterBom(v){bomFilter=v.toLowerCase();renderBom();}
 function renderBom(){try{
   initColState('bom');
@@ -4392,7 +4460,15 @@ function renderBom(){try{
     col('bom','action')&&'<th>Aksi</th>'
   ].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('bom_tbody');
-  const rows=DB.bom.filter(b=>!bomFilter||(b.bomid.toLowerCase().includes(bomFilter)||b.product.toLowerCase().includes(bomFilter)));
+  const rows=DB.bom.filter(b=>{
+    // Filter teks (BOM ID / product)
+    if(bomFilter&&!(b.bomid.toLowerCase().includes(bomFilter)||b.product.toLowerCase().includes(bomFilter))) return false;
+    // Filter status dari panel
+    if(bomStatusFilter&&!(b.status||'draft').includes(bomStatusFilter)) return false;
+    // Filter machine line dari panel
+    if(bomMlFilter&&!(b.machine_lines||[]).includes(bomMlFilter)) return false;
+    return true;
+  });
   setText('bom_count',DB.bom.length);
   const span=COL_DEFS.bom.filter(c=>colState.bom[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">📋</div><p>Belum ada COGS Calculated.</p></div></td></tr>`;return;}
@@ -7018,6 +7094,8 @@ function submitBom(id){try{
 
 // ─── HISTORY BOM ───
 let histFilter='';
+// Filter tambahan via panel
+let histStatusFilter='';
 function filterHistory(v){ histFilter=v.toLowerCase(); renderHistory(); }
 
 function renderHistory(){try{
@@ -7033,7 +7111,11 @@ function renderHistory(){try{
   ].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('history_tbody');
   if(!tbody) return;
-  const rows=DB.bomHistory.filter(b=>!histFilter||(b.bomid.toLowerCase().includes(histFilter)||b.product.toLowerCase().includes(histFilter)));
+  const rows=DB.bomHistory.filter(b=>{
+    if(histFilter&&!(b.bomid.toLowerCase().includes(histFilter)||b.product.toLowerCase().includes(histFilter))) return false;
+    if(histStatusFilter&&!(b.status||'draft').includes(histStatusFilter)) return false;
+    return true;
+  });
   setText('hist_count',DB.bomHistory.length);
   const span=COL_DEFS.history.filter(c=>colState.history[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">📜</div><p>Belum ada history BOM yang diapprove.</p></div></td></tr>`;return;}
@@ -8489,6 +8571,9 @@ function saveCogsDoc(){
 
 // ── List ──
 function filterCogsList(v){ cogsFilter=v.toLowerCase(); renderCogsList(); }
+// Filter tambahan via panel
+var cogsDateFrom='';
+var cogsDateTo='';
 
 function renderCogsList(){
   var tbody=document.getElementById('cogs_list_tbody');
@@ -8497,7 +8582,11 @@ function renderCogsList(){
   // Gunakan DB.cogs (dari API) jika tersedia, fallback ke localStorage
   var allDocs=(DB&&DB.cogs&&DB.cogs.length)?DB.cogs:cogsDocs;
   var rows=allDocs.filter(function(d){
-    return !cogsFilter||(d.name||'').toLowerCase().includes(cogsFilter)||(d.date||'').includes(cogsFilter);
+    if(cogsFilter&&!((d.name||'').toLowerCase().includes(cogsFilter)||(d.date||'').includes(cogsFilter))) return false;
+    // Filter tanggal dari panel
+    if(cogsDateFrom&&(d.date||'')<cogsDateFrom) return false;
+    if(cogsDateTo  &&(d.date||'')>cogsDateTo)   return false;
+    return true;
   }).sort(function(a,b){return (b.created_dt||b.createdAt||'')>(a.created_dt||a.createdAt||'')?1:-1;});
   var c=ge('cogs_count'); if(c) c.textContent=allDocs.length;
   if(!rows.length){
@@ -8988,10 +9077,11 @@ function filterItemPriceModified(v){ itemPriceModifiedFilter=v; renderItemPrices
 // Reset semua filter item price ke kondisi awal
 function resetItemPriceFilters(){
   itemPriceFilter=''; itemPriceUomFilter=''; itemPriceCurrencyFilter=''; itemPriceModifiedFilter='';
-  var t=document.getElementById('ip_filter_text');       if(t) t.value='';
-  var u=document.getElementById('ip_filter_uom');        if(u) u.value='';
-  var c=document.getElementById('ip_filter_currency');   if(c) c.value='';
-  var m=document.getElementById('ip_filter_modified');   if(m) m.value='';
+  // Juga reset FP_STATE agar panel sinkron
+  if(typeof FP_STATE!=='undefined' && FP_STATE.price) {
+    FP_STATE.price={q:'',uom:'',currency:'',modified:''};
+    if(typeof _fpUpdateBadge==='function') _fpUpdateBadge('price');
+  }
   renderItemPrices();
 }
 
@@ -9007,13 +9097,10 @@ function modifiedAgeDays(modified_dt){
   return Math.floor((today-d)/86400000);
 }
 
-// Isi ulang opsi UOM dropdown dari data DB_itemPrices (deduplicate, sort abjad)
+// Isi ulang opsi UOM dari data DB_itemPrices (deduplicate, sort abjad)
+// Hanya menyimpan list; panel filter akan membangunnya dinamis saat dibuka
 function refreshItemPriceUomOptions(){
-  var sel=document.getElementById('ip_filter_uom'); if(!sel) return;
-  var prev=sel.value;
-  var uoms=[...new Set(DB_itemPrices.map(function(p){return (p.item_uom||p.uom||'').trim();}).filter(Boolean))].sort();
-  sel.innerHTML='<option value="">UOM: Semua</option>'
-    +uoms.map(function(u){return '<option value="'+u+'"'+(u===prev?' selected':'')+'>'+u+'</option>';}).join('');
+  // Tidak ada select tetap di DOM; list dibangun saat openFilterPanel('price')
 }
 
 // ── Render list ──
@@ -9678,6 +9765,264 @@ function geSaveAll(page) {
     if(errors>0) toast(saved+' berhasil disimpan, '+errors+' gagal','error');
     else toast(saved+' baris berhasil disimpan','success');
   });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// FILTER PANEL — sistem filter global via slide-in panel dari kanan
+// ══════════════════════════════════════════════════════════════════
+
+// State filter per halaman (nilai live dari panel)
+var FP_STATE = {
+  price:     { q:'', uom:'', currency:'', modified:'' },
+  exrate:    { q:'' },
+  dlfoh:     { q:'', type:'', sp:'', ml:'' },
+  itemfg:    { q:'' },
+  kap:       { q:'' },
+  masterbom: { q:'' },
+  bom:       { q:'', status:'', ml:'' },
+  history:   { q:'', status:'' },
+  cogs:      { q:'', date_from:'', date_to:'' }
+};
+
+// Halaman yang sedang dibuka di panel
+var _fpPage = '';
+
+// Definisi konten panel per halaman
+function _fpBuildHTML(page) {
+  var ml_opts = ['Colouring','Buffering','Stranding','Jacketing','Armoring','Pipe Line'];
+  var ml_html = '<option value="">Semua Machine Line</option>' +
+    ml_opts.map(function(m){return '<option value="'+m+'">'+m+'</option>';}).join('');
+
+  // Ambil semua status yang ada di data bom
+  var bom_status_opts = [
+    ['','Semua Status'],['draft','Draft'],
+    ['pending','Pending Approval'],['approved','Approved'],
+    ['rejected','Rejected'],['cancelled','Cancelled']
+  ];
+  var bom_status_html = bom_status_opts.map(function(o){
+    return '<option value="'+o[0]+'">'+o[1]+'</option>';
+  }).join('');
+
+  if(page==='price') {
+    // UOM dinamis dari DB_itemPrices
+    var uoms = [];
+    if(typeof DB_itemPrices!=='undefined') {
+      var seen = {};
+      DB_itemPrices.forEach(function(p){ if(p.uom && !seen[p.uom]){seen[p.uom]=1;uoms.push(p.uom);} });
+      uoms.sort();
+    }
+    var uom_html = '<option value="">Semua UOM</option>' +
+      uoms.map(function(u){return '<option value="'+u+'">'+u+'</option>';}).join('');
+    var s = FP_STATE.price;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Item</span>' +
+      '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.price.q=this.value" style="width:100%"></div>' +
+      '<div class="fp-section"><span class="fp-section-label">UOM</span>' +
+      '<select class="fselect" id="fp_uom" onchange="FP_STATE.price.uom=this.value" style="width:100%">'+uom_html+'</select></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Currency</span>' +
+      '<select class="fselect" id="fp_currency" onchange="FP_STATE.price.currency=this.value" style="width:100%">' +
+      '<option value="">Semua Currency</option><option>USD</option><option>IDR</option><option>EUR</option><option>CNY</option><option>JPY</option><option>SGD</option></select></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Tanggal Modifikasi</span>' +
+      '<select class="fselect" id="fp_modified" onchange="FP_STATE.price.modified=this.value" style="width:100%">' +
+      '<option value="">Semua</option><option value="lt7">Kurang dari 7 hari</option>' +
+      '<option value="gte7">7 hari atau lebih</option><option value="gte30">30 hari atau lebih</option></select></div>';
+  }
+
+  if(page==='exrate') {
+    var s = FP_STATE.exrate;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Currency</span>' +
+      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.exrate.q=this.value" style="width:100%"></div>';
+  }
+
+  if(page==='dlfoh') {
+    var s = FP_STATE.dlfoh;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Category</span>' +
+      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.dlfoh.q=this.value" style="width:100%"></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Type</span>' +
+      '<select class="fselect" id="fp_type" onchange="FP_STATE.dlfoh.type=this.value" style="width:100%">' +
+      '<option value="">Semua Type</option><option>DL</option><option>FFOH</option><option>VFOH</option></select></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Proses / Setup</span>' +
+      '<select class="fselect" id="fp_sp" onchange="FP_STATE.dlfoh.sp=this.value" style="width:100%">' +
+      '<option value="">Semua</option><option value="Proses">Proses</option><option value="Setup">Setup</option></select></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
+      '<select class="fselect" id="fp_ml" onchange="FP_STATE.dlfoh.ml=this.value" style="width:100%">'+ml_html+'</select></div>';
+  }
+
+  if(page==='itemfg') {
+    var s = FP_STATE.itemfg;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Item FG</span>' +
+      '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.itemfg.q=this.value" style="width:100%"></div>';
+  }
+
+  if(page==='kap') {
+    var s = FP_STATE.kap;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Master Route</span>' +
+      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.kap.q=this.value" style="width:100%"></div>';
+  }
+
+  if(page==='masterbom') {
+    var s = FP_STATE.masterbom;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Master BOM</span>' +
+      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.masterbom.q=this.value" style="width:100%"></div>';
+  }
+
+  if(page==='bom') {
+    var s = FP_STATE.bom;
+    var ml_sel = ml_opts.map(function(m){
+      return '<option value="'+m+'"'+(s.ml===m?' selected':'')+'>'+m+'</option>';
+    }).join('');
+    return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
+      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.bom.q=this.value" style="width:100%"></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Status</span>' +
+      '<select class="fselect" id="fp_status" onchange="FP_STATE.bom.status=this.value" style="width:100%">'+bom_status_html+'</select></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
+      '<select class="fselect" id="fp_ml" onchange="FP_STATE.bom.ml=this.value" style="width:100%">' +
+      '<option value="">Semua Machine Line</option>'+ml_sel+'</select></div>';
+  }
+
+  if(page==='history') {
+    var s = FP_STATE.history;
+    return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
+      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.history.q=this.value" style="width:100%"></div>' +
+      '<div class="fp-section"><span class="fp-section-label">Status</span>' +
+      '<select class="fselect" id="fp_status" onchange="FP_STATE.history.status=this.value" style="width:100%">'+bom_status_html+'</select></div>';
+  }
+
+  if(page==='cogs') {
+    var s = FP_STATE.cogs;
+    return '<div class="fp-section"><span class="fp-section-label">Cari Nama</span>' +
+      '<input class="finput" id="fp_q" placeholder="Nama COGS Summary..." value="'+_esc(s.q)+'" oninput="FP_STATE.cogs.q=this.value" style="width:100%"></div>' +
+      '<div class="fp-sub"><div class="fp-sub-title">📅 Filter Tanggal</div>' +
+      '<div class="fp-section"><span class="fp-section-label">Dari Tanggal</span>' +
+      '<input class="finput" type="date" id="fp_date_from" value="'+_esc(s.date_from)+'" oninput="FP_STATE.cogs.date_from=this.value" style="width:100%"></div>' +
+      '<div class="fp-section" style="margin-bottom:0"><span class="fp-section-label">Sampai Tanggal</span>' +
+      '<input class="finput" type="date" id="fp_date_to" value="'+_esc(s.date_to)+'" oninput="FP_STATE.cogs.date_to=this.value" style="width:100%"></div></div>';
+  }
+
+  return '<p style="color:var(--t3);font-size:.8rem">Filter tidak tersedia untuk halaman ini.</p>';
+}
+
+// Escape HTML untuk value atribut
+function _esc(v){ return (v||'').replace(/"/g,'&quot;'); }
+
+// Hitung berapa filter aktif (non-kosong) untuk halaman tertentu
+function _fpCountActive(page) {
+  var s = FP_STATE[page]; if(!s) return 0;
+  return Object.keys(s).filter(function(k){ return s[k]!==''; }).length;
+}
+
+// Update badge jumlah filter aktif pada tombol
+function _fpUpdateBadge(page) {
+  var badge = document.getElementById('fp_badge_'+page); if(!badge) return;
+  var n = _fpCountActive(page);
+  if(n > 0){ badge.textContent = n; badge.style.display=''; }
+  else { badge.style.display='none'; }
+}
+
+// Buka panel filter untuk halaman tertentu
+function openFilterPanel(page) {
+  _fpPage = page;
+  var body = document.getElementById('fp_body');
+  if(body) body.innerHTML = _fpBuildHTML(page);
+  // Set nilai select sesuai state tersimpan (setelah innerHTML diisi)
+  _fpRestoreSelects(page);
+  var overlay = document.getElementById('fp_overlay');
+  var panel   = document.getElementById('filter_panel');
+  if(overlay) overlay.classList.add('open');
+  if(panel)   panel.classList.add('open');
+  // Focus ke input pertama
+  setTimeout(function(){ var q=document.getElementById('fp_q'); if(q) q.focus(); }, 100);
+}
+
+// Restore nilai select dari FP_STATE (karena value atribut tidak set selected)
+function _fpRestoreSelects(page) {
+  var s = FP_STATE[page]; if(!s) return;
+  var map = {
+    fp_uom: 'uom', fp_currency: 'currency', fp_modified: 'modified',
+    fp_type: 'type', fp_sp: 'sp', fp_ml: 'ml', fp_status: 'status'
+  };
+  Object.keys(map).forEach(function(id){
+    var key = map[id];
+    if(!(key in s)) return;
+    var el = document.getElementById(id); if(!el) return;
+    el.value = s[key];
+  });
+}
+
+// Tutup panel filter
+function closeFilterPanel() {
+  var overlay = document.getElementById('fp_overlay');
+  var panel   = document.getElementById('filter_panel');
+  if(overlay) overlay.classList.remove('open');
+  if(panel)   panel.classList.remove('open');
+}
+
+// Reset semua filter untuk halaman aktif
+function resetFilterPanel() {
+  var s = FP_STATE[_fpPage]; if(!s) return;
+  Object.keys(s).forEach(function(k){ s[k]=''; });
+  // Re-render panel agar input kembali kosong
+  var body = document.getElementById('fp_body');
+  if(body) body.innerHTML = _fpBuildHTML(_fpPage);
+  _fpRestoreSelects(_fpPage);
+  // Terapkan langsung
+  _fpApply(_fpPage);
+  _fpUpdateBadge(_fpPage);
+}
+
+// Terapkan filter dan tutup panel
+function applyFilterPanel() {
+  _fpApply(_fpPage);
+  _fpUpdateBadge(_fpPage);
+  closeFilterPanel();
+}
+
+// Jalankan fungsi render sesuai halaman
+function _fpApply(page) {
+  var s = FP_STATE[page];
+  if(page==='price') {
+    // Sinkron ke variabel lama agar renderItemPrices berjalan
+    itemPriceFilter         = s.q.toLowerCase();
+    itemPriceUomFilter      = s.uom;
+    itemPriceCurrencyFilter = s.currency;
+    itemPriceModifiedFilter = s.modified;
+    renderItemPrices();
+  } else if(page==='exrate') {
+    exrateFilter = s.q.toLowerCase();
+    renderExrates();
+  } else if(page==='dlfoh') {
+    dlfohFilter = s.q.toLowerCase();
+    // Update select tersembunyi (nilai dipakai di renderDlfoh)
+    var t = document.getElementById('dlfoh_filter_type');
+    var p = document.getElementById('dlfoh_filter_sp');
+    var m = document.getElementById('dlfoh_filter_ml');
+    if(t) t.value = s.type;
+    if(p) p.value = s.sp;
+    if(m) m.value = s.ml;
+    renderDlfoh();
+  } else if(page==='itemfg') {
+    ifgFilter = s.q.toLowerCase();
+    renderItemFg();
+  } else if(page==='kap') {
+    kapFilter = s.q.toLowerCase();
+    renderKap();
+  } else if(page==='masterbom') {
+    mbomFilter = s.q.toLowerCase();
+    renderMBom();
+  } else if(page==='bom') {
+    bomFilter = s.q.toLowerCase();
+    bomStatusFilter = s.status;
+    bomMlFilter    = s.ml;
+    renderBom();
+  } else if(page==='history') {
+    histFilter       = s.q.toLowerCase();
+    histStatusFilter = s.status;
+    renderHistory();
+  } else if(page==='cogs') {
+    cogsFilter      = s.q.toLowerCase();
+    cogsDateFrom    = s.date_from;
+    cogsDateTo      = s.date_to;
+    renderCogsList();
+  }
 }
 
 // ── Save: BOM ────────────────────────────────────────────────────
