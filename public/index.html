@@ -6253,7 +6253,15 @@ function applyRoleNav(){
   };
   Object.entries(GE_PAGE_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canEditPage(page) ? '' : 'none';
+    if(!el) return;
+    // Tombol saveall hanya disembunyikan saat tidak punya permission; visibilitas aktifnya
+    // dikelola oleh geToggleAll() — jangan override ke '' jika sudah display:none dari geToggleAll
+    if(id.startsWith('ge_saveall_')){
+      if(!canEditPage(page)) el.style.display = 'none';
+      // jika punya permission, biarkan state dari geToggleAll (none saat tidak aktif)
+    } else {
+      el.style.display = canEditPage(page) ? '' : 'none';
+    }
   });
 
   // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canDeletePage
