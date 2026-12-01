@@ -521,6 +521,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" onclick="exportItemPriceCSV()">⬇ Export CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
@@ -2561,6 +2562,7 @@ function renderPrices(){try{
   const thead=document.getElementById('price_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'price\',this.checked)" title="Pilih Semua"></th>'+[col('price','id')&&'<th>Price ID</th>',col('price','created')&&'<th>Created</th>',col('price','lines')&&'<th>Jumlah Lines</th>',col('price','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('price_tbody');
+  if(!tbody) return; // elemen belum ada di DOM (halaman belum aktif)
   const rows=DB.prices.filter(p=>!priceFilter||p.id.toLowerCase().includes(priceFilter));
   setText('price_count',DB.prices.length);
   const span=COL_DEFS.price.filter(c=>colState.price[c.key]!==false).length;
@@ -4427,6 +4429,7 @@ function renderMesin(){try{
   const thead=document.getElementById('mesin_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'mesin\',this.checked)" title="Pilih Semua"></th>'+[col('mesin','mid')&&'<th>Machine ID</th>',col('mesin','mname')&&'<th>Machine Name</th>',col('mesin','mline')&&'<th>Machine Line</th>',col('mesin','created')&&'<th>Created</th>',col('mesin','updated')&&'<th>Updated</th>',col('mesin','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('mesin_tbody');
+  if(!tbody) return; // elemen belum ada di DOM (halaman belum aktif)
   setText('mesin_count',DB.mesin.length);
   const rows=DB.mesin.filter(m=>!mesinFilter||(m.machine_id.toLowerCase().includes(mesinFilter)||m.machine_name.toLowerCase().includes(mesinFilter)));
   const span=COL_DEFS.mesin.filter(c=>colState.mesin[c.key]!==false).length;
@@ -8824,6 +8827,46 @@ function modifiedAgeBadge(modified_dt){
   var label=days===0?'Hari ini':days===1?'1 hari lalu':days+' hari lalu';
   var color=days>=30?'#ef4444':days>=7?'#f59e0b':'#22c55e'; // merah / kuning / hijau
   return '<span style="font-size:.72rem;font-family:var(--fm);font-weight:600;color:'+color+'" title="'+escHtml(s)+'">'+label+'</span>';
+}
+
+// Export seluruh data item_prices ke file CSV yang bisa didownload
+function exportItemPriceCSV(){
+  if(!DB_itemPrices||!DB_itemPrices.length){toast('Tidak ada data item price untuk diexport.','info');return;}
+  // Header kolom sesuai format upload CSV
+  var headers=['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','EffectiveDate','LooseTubeQty','FiberPerTubeQty'];
+  var rows=[headers];
+  DB_itemPrices.forEach(function(p){
+    rows.push([
+      p.item_code||'',
+      p.item_name||'',
+      p.uom||'',
+      p.currency||'USD',
+      p.price!=null?p.price:'',
+      p.hedging!=null?p.hedging:'',
+      p.landed!=null?p.landed:'',
+      p.keterangan||'',
+      p.effective_date||'',
+      p.loose_tube_qty!=null?p.loose_tube_qty:'',
+      p.fiber_per_tube_qty!=null?p.fiber_per_tube_qty:''
+    ]);
+  });
+  // Escape tiap field: bungkus dengan tanda kutip, escape kutip dalam
+  var csv=rows.map(function(r){
+    return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');
+  }).join('\r\n');
+  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;
+  // Nama file mengandung tanggal export
+  var d=new Date();
+  var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  a.download='item_price_export_'+ds+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Export CSV berhasil ('+DB_itemPrices.length+' item).','ok');
 }
 
 function renderItemPrices(){
