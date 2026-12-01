@@ -184,6 +184,10 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .form-group.full{grid-column:1/-1;}
 .flabel{font-size:.68rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);font-family:var(--fm);}
 .flabel.req::after{content:' *';color:var(--red);}
+/* Validasi inline — border merah + pesan error di bawah field */
+.finput.field-err,.fselect.field-err{border-color:var(--red)!important;background:rgba(248,113,113,.05)!important;}
+.field-err-msg{font-size:.65rem;color:var(--red);margin-top:.15rem;display:none;}
+.field-err-msg.show{display:block;}
 
 .finput,.fselect,.ftextarea{
   background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);
@@ -538,12 +542,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="form-group">
           <div class="flabel req">Item Code</div>
           <!-- Diisi manual — tidak perlu lookup ke Master Item -->
-          <input class="finput" id="ip_item_code" placeholder="Contoh: RM-001">
+          <input class="finput" id="ip_item_code" placeholder="Contoh: RM-001" oninput="ipFieldErr('ip_item_code','ip_item_code_err',!this.value.trim())">
+          <div class="field-err-msg" id="ip_item_code_err">Item Code wajib diisi</div>
         </div>
         <div class="form-group">
           <div class="flabel req">Item Name</div>
           <!-- Diisi manual — tidak perlu lookup ke Master Item -->
-          <input class="finput" id="ip_item_name" placeholder="Nama item">
+          <input class="finput" id="ip_item_name" placeholder="Nama item" oninput="ipFieldErr('ip_item_name','ip_item_name_err',!this.value.trim())">
+          <div class="field-err-msg" id="ip_item_name_err">Item Name wajib diisi</div>
         </div>
         <div class="form-group">
           <div class="flabel">UOM</div>
@@ -566,7 +572,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
         <div class="form-group">
           <div class="flabel req">Price / Unit</div>
-          <input class="finput" type="number" id="ip_price" placeholder="0.00" step="0.01">
+          <input class="finput" type="number" id="ip_price" placeholder="0.00" step="0.01" oninput="ipFieldErr('ip_price','ip_price_err',!(parseFloat(this.value)>0))">
+          <div class="field-err-msg" id="ip_price_err">Price/Unit wajib diisi &gt; 0</div>
         </div>
         <div class="form-group">
           <div class="flabel">Hedging (%)</div>
@@ -575,7 +582,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="form-group">
           <!-- Landed wajib diisi kecuali IDR (default 0) -->
           <div class="flabel req">Landed (%)</div>
-          <input class="finput" type="number" id="ip_landed" placeholder="Wajib diisi" step="0.01">
+          <input class="finput" type="number" id="ip_landed" placeholder="Wajib diisi" step="0.01" oninput="ipFieldErr('ip_landed','ip_landed_err',this.value===''||isNaN(parseFloat(this.value)))">
+          <div class="field-err-msg" id="ip_landed_err">Landed (%) wajib diisi</div>
         </div>
       </div>
       <!-- Baris keterangan — full width -->
@@ -8547,6 +8555,7 @@ function onKapItemCodeInput(val){
 
 function openItemPriceForm(itemCode){
   if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  clearIpErrors();
   setDisp('item_price_form_card','');
   setDisp('item_price_list_card','none');
   setVal('ip_edit_code','');
@@ -8588,6 +8597,7 @@ function openItemPriceForm(itemCode){
 }
 
 function closeItemPriceForm(){
+  clearIpErrors();
   setDisp('item_price_form_card','none');
   setDisp('item_price_list_card','');
 }
@@ -8625,6 +8635,18 @@ function onIpItemCodeChange(code){
   }
 }
 
+// ── Helper: tampilkan/sembunyikan error per field item price ──
+function ipFieldErr(inputId,errId,show){
+  var el=ge(inputId),em=ge(errId);
+  if(el){if(show){el.classList.add('field-err');}else{el.classList.remove('field-err');}}
+  if(em){if(show){em.classList.add('show');}else{em.classList.remove('show');}}
+}
+function clearIpErrors(){
+  ['ip_item_code','ip_item_name','ip_price','ip_landed'].forEach(function(id){
+    ipFieldErr(id,id+'_err',false);
+  });
+}
+
 // ── Save item price ──
 function saveItemPrice(){
   var itemCode=(ge('ip_item_code')||{value:''}).value.trim();
@@ -8639,11 +8661,22 @@ function saveItemPrice(){
   var note=(ge('ip_note')||{value:''}).value;
   var keterangan=(ge('ip_keterangan')||{value:''}).value;
 
-  if(!itemCode){toast('Item Code wajib diisi.','error');return;}
-  if(!itemName){toast('Item Name wajib diisi.','error');return;}
-  if(!price){toast('Price/Unit wajib diisi.','error');return;}
+  // Reset semua error dulu
+  clearIpErrors();
+  var hasErr=false;
+  if(!itemCode){ipFieldErr('ip_item_code','ip_item_code_err',true);hasErr=true;}
+  if(!itemName){ipFieldErr('ip_item_name','ip_item_name_err',true);hasErr=true;}
+  if(!price){ipFieldErr('ip_price','ip_price_err',true);hasErr=true;}
   // Landed wajib diisi (kecuali IDR sudah default 0)
-  if(landed===null||isNaN(landed)){toast('Landed (%) wajib diisi.','error');return;}
+  if(landed===null||isNaN(landed)){ipFieldErr('ip_landed','ip_landed_err',true);hasErr=true;}
+  if(hasErr){
+    // Fokus ke field pertama yang error
+    var firstErr=['ip_item_code','ip_item_name','ip_price','ip_landed'].find(function(id){
+      return ge(id)&&ge(id).classList.contains('field-err');
+    });
+    if(firstErr)ge(firstErr).focus();
+    return;
+  }
   landed=parseFloat(landed)||0;
 
   // Payload untuk item price (fiber spec dikelola di Master Route)
