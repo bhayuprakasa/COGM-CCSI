@@ -178,6 +178,28 @@ router.delete('/item-prices/:itemCode', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// ── GET export item prices sebagai file CSV — download langsung dari server ──
+// Menggunakan endpoint server-side agar tidak ada blob/data: URI insecure warning di browser HTTP
+router.get('/item-prices/export', requireAuth, async (req,res) => {
+  try {
+    const prices = await query(`SELECT * FROM item_prices ORDER BY item_code`);
+    const headers = ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed',
+                     'Keterangan','EffectiveDate','LooseTubeQty','FiberPerTubeQty'];
+    const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+    const rows = [headers.map(esc).join(',')];
+    prices.forEach(p => {
+      rows.push([p.item_code,p.item_name,p.uom,p.currency,p.price,p.hedging,p.landed,
+                 p.keterangan,p.effective_date,p.loose_tube_qty,p.fiber_per_tube_qty]
+        .map(esc).join(','));
+    });
+    const csv = '﻿' + rows.join('\r\n'); // BOM untuk Excel
+    const date = new Date().toISOString().slice(0,10);
+    res.setHeader('Content-Type','text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition',`attachment; filename="item_price_export_${date}.csv"`);
+    res.send(csv);
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
 // ── GET all price logs — item_name diambil dari item_prices ──
 router.get('/price-logs', requireAuth, async (req,res) => {
   try {
