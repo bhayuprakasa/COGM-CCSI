@@ -6418,12 +6418,29 @@ function _doRenderUsers(){
   // Render tabel user dari USERS array (sudah di-sync dari server jika online)
   const tbody = document.getElementById('roles_tbody');
   if(!tbody) return;
-  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles'};
+  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles',cogs:'COGS',masterbom:'MasterBOM',guide:'Guide'};
+  // Role sistem bawaan yang sudah hardcoded di ROLES_CONFIG
+  const SYSTEM_ROLES = new Set(['admin','editor','finance_director','sales_director','vp_director','approver','viewer']);
   tbody.innerHTML = USERS.map(u=>{
     const rc = ROLES_CONFIG[u.role]||{label:'Custom',pages:[]};
     // custom_pages bisa string JSON (dari server) atau array (lokal)
     const customPages = u.custom_pages ? (typeof u.custom_pages==='string'?JSON.parse(u.custom_pages):u.custom_pages) : (u.customPages||[]);
-    const pages = u.role==='custom'? customPages : rc.pages;
+    // Role sistem: pakai pages dari ROLES_CONFIG
+    // Role custom (non-sistem): ambil dari FORM_PERMISSIONS (halaman yg access_level>=1), fallback ke customPages
+    let pages;
+    if(SYSTEM_ROLES.has(u.role)){
+      pages = rc.pages;
+    } else if(u.role==='custom'){
+      pages = customPages;
+    } else {
+      // Role custom buatan admin — gunakan FORM_PERMISSIONS sebagai sumber utama
+      const fp = FORM_PERMISSIONS[u.role];
+      if(fp && Object.keys(fp).length){
+        pages = Object.keys(fp).filter(p => fp[p] >= 1);
+      } else {
+        pages = customPages.length ? customPages : rc.pages;
+      }
+    }
     return `<tr>
       <td class="mono">${u.username}</td>
       <td>${u.nama}</td>
