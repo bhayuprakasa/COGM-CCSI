@@ -5529,8 +5529,11 @@ const UPLOAD_CONFIG={
   // Item Price: satu harga per item_code
   itemprice:{
     title:'Upload Item Price',
-    columns:['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed'],
-    info:'Kolom: <b>ItemCode</b>, <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (% misal 3 = 3%), <b>Landed</b> (% misal 7 = 7%), <b>Keterangan</b> (opsional)',
+    // ItemCode = wajib; semua kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
+    columns:['ItemCode'],
+    optionalColumns:['ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+    delimiter:';',
+    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>.',
     sample:[
       ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
       ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3',''],
@@ -5608,37 +5611,53 @@ function parseCSV(text){
   text=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
   const lines=text.trim().split('\n').filter(l=>l.trim());
   if(lines.length<2){showUploadError('File kosong atau hanya ada header.');return;}
+  const cfg=UPLOAD_CONFIG[uploadType];
+  // Gunakan delimiter dari config (misal ';' untuk itemprice), atau auto-detect dari baris pertama
+  const preferredDelim=cfg.delimiter||null;
+  const detectDelim=line=>{
+    if(preferredDelim) return preferredDelim;
+    const semicolons=(line.match(/;/g)||[]).length;
+    const commas=(line.match(/,/g)||[]).length;
+    return semicolons>=commas?';':',';
+  };
+  const delim=detectDelim(lines[0]);
+  // Parser CSV yang mendukung quoted fields dengan delimiter dinamis
   const parseRow=line=>{
     const cols=[]; let cur=''; let inQ=false;
     for(let i=0;i<line.length;i++){
       const c=line[i];
       if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
-      else if(c===','&&!inQ){cols.push(cur.trim());cur='';}
+      else if(c===delim&&!inQ){cols.push(cur.trim());cur='';}
       else cur+=c;
     }
     cols.push(cur.trim()); return cols;
   };
-  // Parse header; handle "double-wrapped" CSV where each row is a single outer-quoted field
-  // e.g. "ItemCode,""ItemName"",""UOM""" → parseRow gives 1 col → re-parse inner value
+  // Parse header
   const rawHeaderCols=parseRow(lines[0]);
-  const header=(rawHeaderCols.length===1&&rawHeaderCols[0].includes(',')
+  const header=(rawHeaderCols.length===1&&rawHeaderCols[0].includes(delim)
     ?parseRow(rawHeaderCols[0])
     :rawHeaderCols).map(h=>h.replace(/^"|"$/g,'').trim());
-  const cfg=UPLOAD_CONFIG[uploadType];
-  // Validate columns (case-insensitive)
   const headerLower=header.map(h=>h.toLowerCase());
+  // Validasi hanya kolom wajib (cfg.columns); kolom opsional (cfg.optionalColumns) tidak diwajibkan
   const missing=cfg.columns.filter(c=>!headerLower.includes(c.toLowerCase()));
-  if(missing.length){showUploadError('Kolom tidak ditemukan: '+missing.join(', '));return;}
+  if(missing.length){showUploadError('Kolom wajib tidak ditemukan: '+missing.join(', '));return;}
+  // Kumpulkan index semua kolom yang diketahui dan ada di file (per kolom)
+  const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])];
   const colIdx={};
-  cfg.columns.forEach(c=>colIdx[c]=headerLower.indexOf(c.toLowerCase()));
+  allKnown.forEach(c=>{
+    const idx=headerLower.indexOf(c.toLowerCase());
+    if(idx>=0) colIdx[c]=idx; // hanya kolom yang benar-benar ada di file CSV
+  });
   const rows=[];
   for(let i=1;i<lines.length;i++){
-    // Handle double-wrapped rows same as header
     let cols=parseRow(lines[i]);
-    if(cols.length===1&&cols[0].includes(',')) cols=parseRow(cols[0]);
+    if(cols.length===1&&cols[0].includes(delim)) cols=parseRow(cols[0]);
     if(cols.every(c=>!c.trim())) continue; // skip empty rows
     const row={};
-    cfg.columns.forEach(c=>row[c]=(cols[colIdx[c]]||'').replace(/^"|"$/g,'').trim());
+    // Hanya isi key untuk kolom yang hadir di file — per kolom, bukan semua kolom
+    Object.entries(colIdx).forEach(([col,idx])=>{
+      row[col]=(cols[idx]||'').replace(/^"|"$/g,'').trim();
+    });
     rows.push(row);
   }
   if(!rows.length){showUploadError('Tidak ada data setelah header.');return;}
@@ -5655,18 +5674,23 @@ function showUploadError(msg){
 function showUploadPreview(header,rows){
   setText('upload_preview_count',rows.length);
   setText('upload_preview_err','');
-  // header
-  document.getElementById('upload_preview_head').innerHTML=
-    '<tr>'+header.filter(h=>UPLOAD_CONFIG[uploadType].columns.map(c=>c.toLowerCase()).includes(h.toLowerCase()))
-    .map(h=>'<th>'+h+'</th>').join('')+'</tr>';
-  // body - show first 10
   const cfg=UPLOAD_CONFIG[uploadType];
+  // Kolom yang ditampilkan: semua kolom dari file yang diketahui (wajib + opsional yg hadir)
+  const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])].map(c=>c.toLowerCase());
+  const visibleHeaders=header.filter(h=>allKnown.includes(h.toLowerCase()));
+  document.getElementById('upload_preview_head').innerHTML=
+    '<tr>'+visibleHeaders.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
   const body=document.getElementById('upload_preview_body');
-  body.innerHTML=rows.slice(0,10).map(r=>
-    '<tr>'+cfg.columns.map(c=>'<td style="font-size:.75rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(r[c]||'')+'</td>').join('')+'</tr>'
-  ).join('');
+  body.innerHTML=rows.slice(0,10).map(r=>{
+    // Cari key di row yang cocok (case-insensitive) untuk tiap header yang terlihat
+    const cells=visibleHeaders.map(h=>{
+      const key=Object.keys(r).find(k=>k.toLowerCase()===h.toLowerCase())||h;
+      return '<td style="font-size:.75rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escHtml(r[key]||'')+'</td>';
+    });
+    return '<tr>'+cells.join('')+'</tr>';
+  }).join('');
   if(rows.length>10){
-    body.innerHTML+='<tr><td colspan="'+cfg.columns.length+'" style="text-align:center;color:var(--t3);font-size:.72rem;font-style:italic">... dan '+(rows.length-10)+' baris lainnya</td></tr>';
+    body.innerHTML+='<tr><td colspan="'+visibleHeaders.length+'" style="text-align:center;color:var(--t3);font-size:.72rem;font-style:italic">... dan '+(rows.length-10)+' baris lainnya</td></tr>';
   }
   setDisp('upload_preview_wrap','');
   (function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=false;})();
@@ -5750,25 +5774,22 @@ function confirmUpload(){
     renderPrices(); updateCounts();
   }
   else if(uploadType==='itemprice'){
-    // Upload Item Price — satu harga per item_code, pakai API.itemPrice
+    // Upload Item Price per kolom — hanya kolom yang hadir di CSV yang diupdate
     if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
     if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
     const promises=[];
     uploadParsedData.forEach(r=>{
       const item_code=(r['ItemCode']||'').trim();
       if(!item_code){skipped++;return;}
-      // Bangun payload — field opsional hanya dikirim jika ada nilainya di CSV
-      const data={
-        item_code,
-        currency:(r['Currency']||'USD').trim(),
-        price:parseFloat(r['Price'])||0,
-        hedging:parseFloat(r['Hedging'])||0,
-        landed:parseFloat(r['Landed'])||0,
-      };
-      // Field opsional: diisi jika kolom ada di CSV
-      if(r['ItemName']!==undefined) data.item_name=(r['ItemName']||'').trim();
-      if(r['UOM']!==undefined) data.uom=(r['UOM']||'').trim();
-      if(r['Keterangan']!==undefined) data.keterangan=(r['Keterangan']||'').trim();
+      // Bangun payload hanya dari kolom yang ada di row (per-kolom update)
+      const data={item_code};
+      if(r['ItemName']!==undefined)  data.item_name =(r['ItemName']||'').trim();
+      if(r['UOM']!==undefined)       data.uom       =(r['UOM']||'').trim();
+      if(r['Currency']!==undefined)  data.currency  =(r['Currency']||'USD').trim();
+      if(r['Price']!==undefined)     data.price     =parseFloat(r['Price'])||0;
+      if(r['Hedging']!==undefined)   data.hedging   =parseFloat(r['Hedging'])||0;
+      if(r['Landed']!==undefined)    data.landed    =parseFloat(r['Landed'])||0;
+      if(r['Keterangan']!==undefined)data.keterangan=(r['Keterangan']||'').trim();
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
       if(existing){
         promises.push(API.itemPrice.update(item_code,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
