@@ -601,7 +601,33 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="item_price_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">$</span> Daftar Harga Item</div>
-      <input class="finput" style="width:220px" placeholder="🔍 Cari item..." oninput="filterItemPrices(this.value)">
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center">
+        <!-- Filter teks: item code / item name -->
+        <input class="finput" style="width:200px" placeholder="🔍 Cari item..." oninput="filterItemPrices(this.value)" id="ip_filter_text">
+        <!-- Filter UOM — opsi diisi dinamis dari data -->
+        <select class="finput" style="width:100px" onchange="filterItemPriceUom(this.value)" id="ip_filter_uom">
+          <option value="">UOM: Semua</option>
+        </select>
+        <!-- Filter Currency -->
+        <select class="finput" style="width:120px" onchange="filterItemPriceCurrency(this.value)" id="ip_filter_currency">
+          <option value="">Currency: Semua</option>
+          <option value="USD">USD</option>
+          <option value="IDR">IDR</option>
+          <option value="EUR">EUR</option>
+          <option value="CNY">CNY</option>
+          <option value="JPY">JPY</option>
+          <option value="SGD">SGD</option>
+        </select>
+        <!-- Filter Modified: kapan terakhir diubah -->
+        <select class="finput" style="width:140px" onchange="filterItemPriceModified(this.value)" id="ip_filter_modified">
+          <option value="">Modified: Semua</option>
+          <option value="lt7">&lt; 7 hari</option>
+          <option value="gte7">&ge; 7 hari</option>
+          <option value="gte30">&ge; 30 hari</option>
+        </select>
+        <!-- Tombol reset semua filter -->
+        <button class="btn btn-ghost btn-xs" onclick="resetItemPriceFilters()" title="Reset semua filter">✕ Reset</button>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -8574,6 +8600,9 @@ function renderFGRouteList(){}
 var DB_itemPrices = [];
 var DB_fgItems    = []; // master FG (is_fg=1) — sumber lookup item code di Master BOM
 var itemPriceFilter = '';
+var itemPriceUomFilter      = ''; // filter by UOM ('' = semua)
+var itemPriceCurrencyFilter = ''; // filter by currency ('' = semua)
+var itemPriceModifiedFilter = ''; // filter by modified age: 'lt7' | 'gte7' | 'gte30' | ''
 
 // ── Load item prices into DB_itemPrices ──
 function loadItemPrices(){
@@ -8910,6 +8939,40 @@ function viewItemPriceHistory(itemCode){
 
 // ── Filter ──
 function filterItemPrices(v){ itemPriceFilter=v.toLowerCase(); renderItemPrices(); }
+function filterItemPriceUom(v){ itemPriceUomFilter=v; renderItemPrices(); }
+function filterItemPriceCurrency(v){ itemPriceCurrencyFilter=v; renderItemPrices(); }
+function filterItemPriceModified(v){ itemPriceModifiedFilter=v; renderItemPrices(); }
+
+// Reset semua filter item price ke kondisi awal
+function resetItemPriceFilters(){
+  itemPriceFilter=''; itemPriceUomFilter=''; itemPriceCurrencyFilter=''; itemPriceModifiedFilter='';
+  var t=document.getElementById('ip_filter_text');       if(t) t.value='';
+  var u=document.getElementById('ip_filter_uom');        if(u) u.value='';
+  var c=document.getElementById('ip_filter_currency');   if(c) c.value='';
+  var m=document.getElementById('ip_filter_modified');   if(m) m.value='';
+  renderItemPrices();
+}
+
+// Hitung selisih hari antara modified_dt dan hari ini (integer ≥ 0, NaN jika gagal parse)
+function modifiedAgeDays(modified_dt){
+  if(!modified_dt||modified_dt==='—') return NaN;
+  var s=modified_dt.trim();
+  var d, mm=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(mm) d=new Date(mm[3]+'-'+mm[2].padStart(2,'0')+'-'+mm[1].padStart(2,'0'));
+  else   d=new Date(s.substring(0,10));
+  if(isNaN(d)) return NaN;
+  var today=new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
+  return Math.floor((today-d)/86400000);
+}
+
+// Isi ulang opsi UOM dropdown dari data DB_itemPrices (deduplicate, sort abjad)
+function refreshItemPriceUomOptions(){
+  var sel=document.getElementById('ip_filter_uom'); if(!sel) return;
+  var prev=sel.value;
+  var uoms=[...new Set(DB_itemPrices.map(function(p){return (p.item_uom||p.uom||'').trim();}).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">UOM: Semua</option>'
+    +uoms.map(function(u){return '<option value="'+u+'"'+(u===prev?' selected':'')+'>'+u+'</option>';}).join('');
+}
 
 // ── Render list ──
 // Format float → format Indonesia (1.234.567,89) untuk tampilan non-editable
@@ -8981,15 +9044,33 @@ function renderItemPrices(){
   var tbody=document.getElementById('item_price_tbody');
   var countEl=ge('price_count');
   if(!tbody) return;
+  // Refresh opsi UOM dropdown setiap render (data bisa berubah setelah add/edit)
+  refreshItemPriceUomOptions();
+
   var rows=DB_itemPrices.filter(function(p){
-    return !itemPriceFilter
-      ||(p.item_code||'').toLowerCase().includes(itemPriceFilter)
-      ||(p.item_name||'').toLowerCase().includes(itemPriceFilter);
+    // Filter teks (item_code / item_name)
+    if(itemPriceFilter && !(p.item_code||'').toLowerCase().includes(itemPriceFilter)
+                       && !(p.item_name||'').toLowerCase().includes(itemPriceFilter)) return false;
+    // Filter UOM
+    if(itemPriceUomFilter && (p.item_uom||p.uom||'').trim()!==itemPriceUomFilter) return false;
+    // Filter Currency
+    if(itemPriceCurrencyFilter && (p.currency||'')!==itemPriceCurrencyFilter) return false;
+    // Filter Modified age
+    if(itemPriceModifiedFilter){
+      var days=modifiedAgeDays(p.modified_dt);
+      if(isNaN(days)) return false;
+      if(itemPriceModifiedFilter==='lt7'  && days>=7)  return false;
+      if(itemPriceModifiedFilter==='gte7' && days<7)   return false;
+      if(itemPriceModifiedFilter==='gte30'&& days<30)  return false;
+    }
+    return true;
   });
-  if(countEl) countEl.textContent=DB_itemPrices.length;
+  // Tampilkan "X / total" saat ada filter aktif, atau cukup total jika tidak ada
+  var hasFilter = itemPriceFilter||itemPriceUomFilter||itemPriceCurrencyFilter||itemPriceModifiedFilter;
+  if(countEl) countEl.textContent = hasFilter ? rows.length+' / '+DB_itemPrices.length : DB_itemPrices.length;
   if(!rows.length){
     tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:2rem">'
-      +(DB_itemPrices.length?'Tidak ada item yang cocok pencarian.':'Belum ada raw material.')
+      +(DB_itemPrices.length?'Tidak ada item yang cocok filter.':'Belum ada raw material.')
       +'</td></tr>';
     return;
   }
