@@ -2562,6 +2562,7 @@ function renderPrices(){try{
   const thead=document.getElementById('price_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'price\',this.checked)" title="Pilih Semua"></th>'+[col('price','id')&&'<th>Price ID</th>',col('price','created')&&'<th>Created</th>',col('price','lines')&&'<th>Jumlah Lines</th>',col('price','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('price_tbody');
+  if(!tbody) return; // elemen belum ada di DOM (halaman belum aktif)
   const rows=DB.prices.filter(p=>!priceFilter||p.id.toLowerCase().includes(priceFilter));
   setText('price_count',DB.prices.length);
   const span=COL_DEFS.price.filter(c=>colState.price[c.key]!==false).length;
@@ -4428,6 +4429,7 @@ function renderMesin(){try{
   const thead=document.getElementById('mesin_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'mesin\',this.checked)" title="Pilih Semua"></th>'+[col('mesin','mid')&&'<th>Machine ID</th>',col('mesin','mname')&&'<th>Machine Name</th>',col('mesin','mline')&&'<th>Machine Line</th>',col('mesin','created')&&'<th>Created</th>',col('mesin','updated')&&'<th>Updated</th>',col('mesin','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('mesin_tbody');
+  if(!tbody) return; // elemen belum ada di DOM (halaman belum aktif)
   setText('mesin_count',DB.mesin.length);
   const rows=DB.mesin.filter(m=>!mesinFilter||(m.machine_id.toLowerCase().includes(mesinFilter)||m.machine_name.toLowerCase().includes(mesinFilter)));
   const span=COL_DEFS.mesin.filter(c=>colState.mesin[c.key]!==false).length;
