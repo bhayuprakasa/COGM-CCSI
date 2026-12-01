@@ -5571,12 +5571,11 @@ function closeUploadModal(){try{
 function downloadTemplate(){
   const cfg=UPLOAD_CONFIG[uploadType];
   const csvRows=cfg.sample.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(','));
-  const csv=csvRows.join('\r\n');
-  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
+  const csv='\uFEFF'+csvRows.join('\r\n');
+  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
   const a=document.createElement('a');
-  a.href=url; a.download='template_'+uploadType+'.csv'; a.click();
-  URL.revokeObjectURL(url);
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='template_'+uploadType+'.csv'; a.click();
 }
 
 function handleUploadDrop(e){
@@ -8851,21 +8850,18 @@ function exportItemPriceCSV(){
     ]);
   });
   // Escape tiap field: bungkus dengan tanda kutip, escape kutip dalam
-  var csv=rows.map(function(r){
+  var csv='﻿'+rows.map(function(r){
     return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');
   }).join('\r\n');
-  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
-  var url=URL.createObjectURL(blob);
+  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
   var a=document.createElement('a');
-  a.href=url;
-  // Nama file mengandung tanggal export
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
   var d=new Date();
   var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   a.download='item_price_export_'+ds+'.csv';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
   toast('Export CSV berhasil ('+DB_itemPrices.length+' item).','ok');
 }
 
