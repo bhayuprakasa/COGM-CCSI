@@ -1771,12 +1771,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div style="font-weight:600;color:var(--t1);margin-bottom:.3rem">📋 Format Template</div>
         <div id="upload_format_info"></div>
       </div>
-      <!-- Download template & export data -->
-      <div style="display:flex;gap:.5rem;margin-bottom:.75rem">
-        <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">⬇ Download Template CSV</button>
-        <!-- Tombol export data hanya muncul jika tipe upload memiliki data yang bisa diexport -->
-        <button class="btn btn-ghost btn-sm" id="upload_export_btn" onclick="exportCurrentTypeCSV()" style="display:none">⬇ Export Data CSV</button>
-      </div>
+      <!-- Download template -->
+      <button class="btn btn-ghost btn-sm" style="margin-bottom:.75rem" onclick="downloadTemplate()">⬇ Download Template CSV</button>
       <!-- Drop zone -->
       <div id="upload_dropzone" style="border:2px dashed var(--b2);border-radius:var(--r2);padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s"
         onclick="document.getElementById('upload_file_input').click()"
@@ -5561,9 +5557,6 @@ function openUploadModal(type){try{
   if(btn) btn.disabled=true;
   setText('upload_preview_err','');
   try{const fi=ge('upload_file_input');if(fi)fi.value='';}catch(e){}
-  // Tampilkan tombol Export Data hanya untuk tipe yang punya data (saat ini: itemprice)
-  const exportBtn=ge('upload_export_btn');
-  if(exportBtn) exportBtn.style.display=(type==='itemprice')?'':'none';
   const modal=ge('uploadModal');
   if(modal) modal.classList.add('open');
   else toast('Upload modal tidak ditemukan.','error');
@@ -5575,13 +5568,10 @@ function closeUploadModal(){try{
 }catch(e){console.warn("closeUploadModal:",e);}}
 
 function downloadTemplate(){
-  const cfg=UPLOAD_CONFIG[uploadType];
-  const csvRows=cfg.sample.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(','));
-  const csv='\uFEFF'+csvRows.join('\r\n');
-  // Pakai data: URI agar tidak muncul blob insecure connection warning di HTTP
+  // Pakai endpoint server agar tidak ada data:/blob: URI insecure warning di browser HTTP
   const a=document.createElement('a');
-  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  a.download='template_'+uploadType+'.csv'; a.click();
+  a.href=window.location.origin+'/api/template/'+encodeURIComponent(uploadType)+'?token='+encodeURIComponent(getToken());
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 
 function handleUploadDrop(e){

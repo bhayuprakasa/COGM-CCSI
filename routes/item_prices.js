@@ -178,6 +178,52 @@ router.delete('/item-prices/:itemCode', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// Template CSV statis per tipe upload — dikembalikan sebagai file download dari server
+// agar tidak ada data:/blob: URI insecure warning di browser HTTP
+const TEMPLATES = {
+  itemprice: {
+    filename: 'template_itemprice.csv',
+    rows: [
+      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3',''],
+      ['RMO 10200','Loose Tube','km','USD','22','3','9',''],
+      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0',''],
+    ],
+  },
+  dlfoh: {
+    filename: 'template_dlfoh.csv',
+    rows: [
+      ['DLFOHCode','Name','Type','Rate','UOM'],
+      ['DL-001','Operator Line 1','DL','50000','JAM'],
+      ['FOH-001','Overhead Pabrik','FOH','20000','JAM'],
+    ],
+  },
+  kap: {
+    filename: 'template_kap.csv',
+    rows: [
+      ['MachineID','MachineName','MachineLine','CapacityPerHour','UOM'],
+      ['M-001','Mesin Stranding','Stranding','100','MTR'],
+    ],
+  },
+  masterbom: {
+    filename: 'template_masterbom.csv',
+    rows: [
+      ['BOMCode','BOMName','FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
+      ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','',''],
+    ],
+  },
+};
+
+router.get('/template/:type', requireAuth, (req,res) => {
+  const tpl = TEMPLATES[req.params.type];
+  if(!tpl) return res.status(404).json({error:'Template tidak ditemukan untuk tipe: '+req.params.type});
+  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const csv = '﻿' + tpl.rows.map(r => r.map(esc).join(',')).join('\r\n');
+  res.setHeader('Content-Type','text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition','attachment; filename="'+tpl.filename+'"');
+  res.send(csv);
+});
+
 // ── GET export item prices sebagai file CSV — download langsung dari server ──
 // Menggunakan endpoint server-side agar tidak ada blob/data: URI insecure warning di browser HTTP
 router.get('/item-prices/export', requireAuth, async (req,res) => {
