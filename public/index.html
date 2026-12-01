@@ -2241,10 +2241,12 @@ function buildSearchData(type){
   else if(type==='kap') sm_data=DB.kap.map(k=>({code:k.id,name:k.item_name,sub:k.proses+' | '+(DB.mesin.find(m=>m.machine_id===k.mesin)||{machine_name:k.mesin}).machine_name}));
   else if(type==='masterbom') {
     // Filter berdasarkan product_code yang dipilih di BOM form agar hanya tampil Master BOM yang relevan
+    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
     var _selProdCode = (ge('bom_product_code')||{value:''}).value;
     var _mbomFiltered = _selProdCode
       ? DB.masterbom.filter(b => b.product_code === _selProdCode)
       : DB.masterbom;
+    if (!_mbomFiltered.length) _mbomFiltered = DB.masterbom; // fallback: tampilkan semua
     sm_data = _mbomFiltered.map(b=>({
       code: b.bomid,
       name: b.product,
@@ -2255,10 +2257,12 @@ function buildSearchData(type){
   // Kapasitas sebagai Master Route — ditampilkan per kapid untuk dropdown BOM form
   else if(type==='masterkap') {
     // Filter berdasarkan item_code yang cocok dengan produk yang dipilih di BOM form
+    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
     var _selKapCode = (ge('bom_product_code')||{value:''}).value;
     var _kapFiltered = _selKapCode
       ? DB.kap.filter(k => k.item_code === _selKapCode)
       : DB.kap;
+    if (!_kapFiltered.length) _kapFiltered = DB.kap; // fallback: tampilkan semua
     sm_data = _kapFiltered.map(k=>({code:k.kapid,name:k.item_name||k.item_code,sub:k.item_code+' | '+k.proses}));
   }
   else if(type==='fgrl') {
@@ -4825,7 +4829,11 @@ function onMBomProductCodeInput(val){
   const code=(val||'').trim().toUpperCase();
   const item=DB_fgItems.find(p=>(p.code||'').toUpperCase()===code);
   const nameEl=ge('mbom_product');
-  if(nameEl) nameEl.value=item?(item.name||''):'';
+  // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama dari search jika code tidak ada di DB_fgItems
+  if(nameEl){
+    if(item) nameEl.value=item.name||'';
+    else if(!code) nameEl.value='';
+  }
   // Uppercase item code input
   const codeEl=ge('mbom_product_code');
   if(codeEl) codeEl.value=code;
@@ -4836,7 +4844,8 @@ function onMBomProductCodeInput(val){
   if(isNewForm){
     // Auto-generate groups dari Machine Lines Master Item FG saat create baru
     // Pertahankan lines yang sudah diisi user jika machine_line sama
-    const ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===code;});
+    // Bandingkan case-insensitive karena item code bisa disimpan lowercase
+    const ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===(code||'').toUpperCase();});
     if(ifgRec&&(ifgRec.machines||[]).length){
       const existingByMl={};
       mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
@@ -6314,7 +6323,7 @@ function applyRoleNav(){
     }
   });
 
-  // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canDeletePage
+  // Sembunyikan tombol "Hapus Terpilih" (sa_del_*) berdasarkan canEditPage (level 2 cukup)
   const SA_DEL_MAP = {
     'sa_del_itemprice': 'price',
     'sa_del_exrate':    'exrate',
@@ -6324,13 +6333,15 @@ function applyRoleNav(){
     'sa_del_masterbom': 'masterbom',
     'sa_del_bom':       'bom',
     'sa_del_history':   'bom',
+    'sa_del_cogs':      'bom',
   };
   Object.entries(SA_DEL_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
+    // Hapus inline style agar CSS .sa-active mengontrol visibilitas count-based
+    if(el){ el.style.display = canEditPage(page) ? '' : 'none'; }
   });
 
-  // Sembunyikan checkbox select-all (sa_cb_*) jika tidak bisa hapus
+  // Sembunyikan checkbox select-all (sa_cb_*) jika tidak bisa edit
   const SA_CB_MAP = {
     'sa_cb_itemprice': 'price',
     'sa_cb_exrate':    'exrate',
@@ -6340,10 +6351,11 @@ function applyRoleNav(){
     'sa_cb_masterbom': 'masterbom',
     'sa_cb_bom':       'bom',
     'sa_cb_history':   'bom',
+    'sa_cb_cogs':      'bom',
   };
   Object.entries(SA_CB_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
-    if(el) el.style.display = canDeletePage(page) ? '' : 'none';
+    if(el) el.style.display = canEditPage(page) ? '' : 'none';
   });
 }
 
@@ -8654,7 +8666,11 @@ function onKapItemCodeInput(val){
   // Lookup dari master FG (is_fg=1) — case-insensitive agar kode huruf kecil tetap cocok
   var fgRec=DB_fgItems&&DB_fgItems.find(function(p){return (p.code||'').toUpperCase()===code;});
   var nameEl=ge('kap_item_name');
-  if(nameEl) nameEl.value=fgRec?(fgRec.name||''):'';
+  // Auto-fill name jika ditemukan; clear hanya jika code kosong; biarkan nama manual jika code tidak ada di DB_fgItems
+  if(nameEl){
+    if(fgRec) nameEl.value=fgRec.name||'';
+    else if(!code) nameEl.value='';
+  }
   // Auto-fill Loose Tube & Fiber/Tube dari master item FG; disabled bila FG ditemukan
   var ltEl=ge('kap_loose_tube_qty'), ftEl=ge('kap_fiber_per_tube_qty');
   if(fgRec){
@@ -8670,7 +8686,8 @@ function onKapItemCodeInput(val){
   }
   calcKapTotalFiber();
   // Auto-generate baris Line dari Machine Lines Master Item FG
-  // Ambil data mesin dari DB.itemfg (bukan DB_fgItems yang tidak punya machines) — case-insensitive
+  // Ambil data mesin dari DB.itemfg (bukan DB_fgItems yang tidak punya machines)
+  // Bandingkan case-insensitive karena item code bisa disimpan lowercase
   var ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===code;});
   var container=document.getElementById('kap_lines_container');
   if(!container) return;
@@ -9040,7 +9057,7 @@ function renderItemPrices(){
             +(GE.itemprice!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'itemprice\')">✕ Batal</button>':''))
         : '<button class="btn btn-ghost btn-xs" onclick="viewItemPriceHistory(\''+p.item_code+'\')" title="History Harga">📜 Log</button>'
           +(canEditPage('price')?'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" title="Update harga, currency, hedging, landed">✏ Update</button>':'')
-          +(canDeletePage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')">🗑</button>':''))
+          +(canEditPage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')" title="Hapus item price ini">🗑</button>':''))
       +'</div></td>'
       +'</tr>';
 
