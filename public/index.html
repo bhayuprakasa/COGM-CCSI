@@ -1302,28 +1302,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
   </div>
 
-  <!-- MANAJEMEN AKSES PER MENU -->
-  <div class="card" style="margin-bottom:1rem">
-    <div class="card-head">
-      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_role_perms')" style="flex:1;min-width:0">
-        <button class="card-collapse-btn" id="toggle_icon_role_perms" tabindex="-1">▼</button>
-        <span class="card-title-icon">🔐</span> Manajemen Akses per Menu
-      </div>
-      <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
-    </div>
-    <div class="card-body" id="card_body_role_perms">
-      <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
-        🔐 Atur akses tiap role ke masing-masing menu. Level: <strong>0=Tidak Akses</strong>, <strong>1=Lihat</strong>, <strong>2=Edit</strong>, <strong>3=Delete</strong>. Role Admin selalu memiliki akses penuh.
-      </div>
-      <div class="tbl-wrap">
-        <table class="tbl" id="role_perm_table">
-          <thead id="role_perm_thead"></thead>
-          <tbody id="role_perm_tbody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
   <!-- FORM TAMBAH/EDIT ROLE -->
   <div class="card" id="role_form_card" style="display:none;margin-bottom:1rem">
     <div class="card-head">
@@ -1347,6 +1325,28 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <div class="flabel req">Label Tampilan</div>
           <input class="finput" id="rf_label" placeholder="contoh: Plant Manager">
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANAJEMEN AKSES PER MENU -->
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-head">
+      <div class="card-title card-head-clickable" onclick="toggleCard('card_body_role_perms')" style="flex:1;min-width:0">
+        <button class="card-collapse-btn" id="toggle_icon_role_perms" tabindex="-1">▼</button>
+        <span class="card-title-icon">🔐</span> Manajemen Akses per Menu
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveRolePermissions()">💾 Simpan Akses</button>
+    </div>
+    <div class="card-body" id="card_body_role_perms">
+      <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
+        🔐 Atur akses tiap role ke masing-masing menu. Level: <strong>0=Tidak Akses</strong>, <strong>1=Lihat</strong>, <strong>2=Edit</strong>, <strong>3=Delete</strong>. Role Admin selalu memiliki akses penuh.
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="role_perm_table">
+          <thead id="role_perm_thead"></thead>
+          <tbody id="role_perm_tbody"></tbody>
+        </table>
       </div>
     </div>
   </div>
