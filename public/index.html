@@ -6130,13 +6130,23 @@ function doLogout(){
 function getAccessiblePages(){
   if(!currentUser) return [];
   const role = currentUser.role;
-  // Jika ada konfigurasi FORM_PERMISSIONS untuk role ini, gunakan itu
+  // Gunakan FORM_PERMISSIONS jika sudah ada entry di role_permissions untuk role ini
+  // (undefined = belum dikonfigurasi sama sekali; object = sudah dikonfigurasi, meski semua 0)
   if(FORM_PERMISSIONS[role]) {
     return Object.keys(FORM_PERMISSIONS[role]).filter(p => FORM_PERMISSIONS[role][p] >= 1);
   }
   // Fallback ke ROLES_CONFIG default
   if(role==='custom') return currentUser.customPages||[];
-  return (ROLES_CONFIG[role]||{pages:[]}).pages;
+  const rc = ROLES_CONFIG[role];
+  if(!rc) return [];
+  // Jika role ada di roles_config (mis. custom role baru) tapi pages masih kosong
+  // karena belum dikonfigurasi via role_permissions → pakai customPages user,
+  // atau fallback ke viewer pages agar tidak terkunci total
+  if(!rc.pages || rc.pages.length === 0){
+    if(currentUser.customPages && currentUser.customPages.length > 0) return currentUser.customPages;
+    return (ROLES_CONFIG['viewer']||{pages:[]}).pages;
+  }
+  return rc.pages;
 }
 
 // Kembalikan access level (0-3) untuk role+page saat ini
