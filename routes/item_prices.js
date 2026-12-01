@@ -42,7 +42,7 @@ router.get('/item-prices/:itemCode/logs', requireAuth, async (req,res) => {
 // ── POST create/update item price (upsert) ──
 router.post('/item-prices', requireEdit, async (req,res) => {
   try {
-    const {item_code, item_name, uom, currency, price, hedging, landed, effective_date, note,
+    const {item_code, item_name, uom, currency, price, hedging, landed, note,
            loose_tube_qty, fiber_per_tube_qty, keterangan} = req.body;
     if(!item_code) return res.status(400).json({error:'Item Code wajib.'});
 
@@ -69,11 +69,11 @@ router.post('/item-prices', requireEdit, async (req,res) => {
 
       // Update price — termasuk item_name, uom, fiber spec, dan keterangan
       await query(`UPDATE item_prices SET
-        item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?, effective_date=?,
+        item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?,
         loose_tube_qty=?, fiber_per_tube_qty=?, total_fiber_qty=?, keterangan=?,
         modified_by=?, modified_dt=? WHERE item_code=?`,
         [item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
-         parseFloat(landed)||0, effective_date||'',
+         parseFloat(landed)||0,
          looseTube, fiberPerTube, totalFiber, keterangan||'',
          who(req), now(), item_code]);
 
@@ -81,12 +81,12 @@ router.post('/item-prices', requireEdit, async (req,res) => {
     } else {
       // Insert new price — termasuk item_name, uom, fiber spec, dan keterangan
       await query(`INSERT INTO item_prices
-        (item_code,item_name,uom,currency,price,hedging,landed,effective_date,
+        (item_code,item_name,uom,currency,price,hedging,landed,
          loose_tube_qty,fiber_per_tube_qty,total_fiber_qty,keterangan,
          created_by,created_dt,modified_by,modified_dt)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [item_code, item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
-         parseFloat(landed)||0, effective_date||now(),
+         parseFloat(landed)||0,
          looseTube, fiberPerTube, totalFiber, keterangan||'',
          who(req), now(), who(req), now()]);
 
@@ -106,7 +106,7 @@ router.post('/item-prices', requireEdit, async (req,res) => {
 // ── PUT update item price ──
 router.put('/item-prices/:itemCode', requireEdit, async (req,res) => {
   try {
-    const {item_name, uom, currency, price, hedging, landed, effective_date, note,
+    const {item_name, uom, currency, price, hedging, landed, note,
            loose_tube_qty, fiber_per_tube_qty, new_item_code, keterangan} = req.body;
     let item_code = req.params.itemCode;
 
@@ -134,8 +134,6 @@ router.put('/item-prices/:itemCode', requireEdit, async (req,res) => {
     const newLooseTube    = loose_tube_qty!=null    ? parseInt(loose_tube_qty)||0    : (existing.loose_tube_qty||0);
     const newFiberPerTube = fiber_per_tube_qty!=null? parseInt(fiber_per_tube_qty)||0: (existing.fiber_per_tube_qty||0);
     const newTotalFiber   = newLooseTube * newFiberPerTube;
-    // effective_date — gunakan nilai lama jika tidak dikirim
-    const newEffDate      = effective_date!=null ? effective_date : (existing.effective_date||'');
 
     const priceChanged = newPrice!==existing.price || newCurrency!==existing.currency ||
                          newHedging!==existing.hedging || newLanded!==existing.landed;
@@ -157,12 +155,12 @@ router.put('/item-prices/:itemCode', requireEdit, async (req,res) => {
 
     // Update — termasuk fiber spec dan keterangan
     await query(`UPDATE item_prices SET
-      item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?, effective_date=?,
+      item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?,
       loose_tube_qty=?, fiber_per_tube_qty=?, total_fiber_qty=?, keterangan=?,
       modified_by=?, modified_dt=? WHERE item_code=?`,
       [item_name!=null ? item_name : existing.item_name||'',
        uom!=null       ? uom       : existing.uom||'',
-       newCurrency, newPrice, newHedging, newLanded, newEffDate,
+       newCurrency, newPrice, newHedging, newLanded,
        newLooseTube, newFiberPerTube, newTotalFiber, newKeterangan,
        who(req), now(), item_code]);
 
@@ -232,13 +230,13 @@ router.get('/item-prices/export', requireAuth, async (req,res) => {
   try {
     const prices = await query(`SELECT * FROM item_prices ORDER BY item_code`);
     const headers = ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed',
-                     'Keterangan','EffectiveDate','LooseTubeQty','FiberPerTubeQty'];
+                     'Keterangan','LooseTubeQty','FiberPerTubeQty'];
     const delim = ';'; // delimiter titik koma agar Excel Indonesia tidak salah baca
     const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
     const rows = [headers.map(esc).join(delim)];
     prices.forEach(p => {
       rows.push([p.item_code,p.item_name,p.uom,p.currency,p.price,p.hedging,p.landed,
-                 p.keterangan,p.effective_date,p.loose_tube_qty,p.fiber_per_tube_qty]
+                 p.keterangan,p.loose_tube_qty,p.fiber_per_tube_qty]
         .map(esc).join(delim));
     });
     const csv = '﻿' + rows.join('\r\n'); // BOM UTF-8 untuk Excel
