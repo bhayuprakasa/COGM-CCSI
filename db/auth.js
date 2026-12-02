@@ -124,6 +124,24 @@ function requireEdit(req, res, next) {
   });
 }
 
+// Middleware khusus delete — cek can_delete di roles_config untuk custom role
+function requireDelete(req, res, next) {
+  requireAuth(req, res, async () => {
+    const role = req.user.role;
+    // admin & editor selalu bisa delete
+    if (['admin', 'editor'].includes(role)) return next();
+    // Custom role: cek can_delete ATAU can_edit (jika sudah punya izin edit, boleh delete juga)
+    try {
+      const { query } = require('./database');
+      const rows = await query(`SELECT can_edit, can_delete FROM roles_config WHERE role=? AND deleted=0`, [role]);
+      if (rows.length && (rows[0].can_delete || rows[0].can_edit)) return next();
+    } catch(e) {
+      console.error('requireDelete DB check error:', e.message);
+    }
+    return res.status(403).json({ error: 'Akses ditolak. Role tidak memiliki izin hapus.' });
+  });
+}
+
 function requireApprove(req, res, next) {
   requireAuth(req, res, () => {
     const approveRoles = ['admin','finance_director','sales_director','vp_director','approver'];
@@ -134,4 +152,4 @@ function requireApprove(req, res, next) {
   });
 }
 
-module.exports = { login, logout, getUser, requireAuth, requireEdit, requireApprove };
+module.exports = { login, logout, getUser, requireAuth, requireEdit, requireDelete, requireApprove };

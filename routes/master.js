@@ -3,7 +3,7 @@
 const express = require('express');
 const router  = express.Router();
 const { query, nextSeq } = require('../db/database');
-const { requireAuth, requireEdit, login, logout } = require('../db/auth');
+const { requireAuth, requireEdit, requireDelete, login, logout } = require('../db/auth');
 
 const now = () => new Date().toLocaleString('id-ID',{hour12:false}).replace(',','');
 const who = r => r.user?.nama || 'System';
@@ -471,8 +471,8 @@ router.put('/item-fg/:id', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
-// DELETE FG item — tolak jika dipakai transaksi
-router.delete('/item-fg/:id', requireEdit, async (req,res) => {
+// DELETE FG item — tolak jika dipakai transaksi; gunakan requireDelete agar role "delete" bisa hapus meski can_edit=0
+router.delete('/item-fg/:id', requireDelete, async (req,res) => {
   try {
     const [item] = await query(`SELECT code FROM items WHERE id=? AND is_fg=1`, [req.params.id]);
     if (!item) return res.status(404).json({error:'Item FG tidak ditemukan.'});
@@ -498,7 +498,7 @@ router.get('/sequences', requireAuth, async (req,res) => {
 // GET /roles-config → semua role (sistem + custom)
 router.get('/roles-config', requireAuth, async (req,res) => {
   try {
-    const rows = await query(`SELECT role, label, can_approve, can_edit, is_system FROM roles_config WHERE deleted=0 ORDER BY is_system DESC, role`);
+    const rows = await query(`SELECT role, label, can_approve, can_edit, can_delete, is_system FROM roles_config WHERE deleted=0 ORDER BY is_system DESC, role`);
     res.json(rows);
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -508,7 +508,7 @@ router.post('/roles-config', requireEdit, async (req,res) => {
   try {
     if (req.user.role !== 'admin')
       return res.status(403).json({error:'Hanya Administrator yang dapat menambah role.'});
-    const { role, label, can_approve, can_edit } = req.body;
+    const { role, label, can_approve, can_edit, can_delete } = req.body;
     if (!role || !label)
       return res.status(400).json({error:'Role slug dan label wajib diisi.'});
     // Validasi slug: hanya huruf kecil, angka, underscore
@@ -518,15 +518,15 @@ router.post('/roles-config', requireEdit, async (req,res) => {
     const existing = await query(`SELECT role, deleted FROM roles_config WHERE role=?`, [role]);
     // Jika role pernah dihapus (soft-deleted), restore dengan reaktivasi
     if (existing.length && existing[0].deleted) {
-      await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=?, deleted=0 WHERE role=?`,
-        [label.trim(), can_approve?1:0, can_edit?1:0, role]);
+      await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=?, can_delete=?, deleted=0 WHERE role=?`,
+        [label.trim(), can_approve?1:0, can_edit?1:0, can_delete?1:0, role]);
       return res.json({ok:true, role, label, restored:true});
     }
     if (existing.length) return res.status(409).json({error:`Role "${role}" sudah ada.`});
 
     await query(
-      `INSERT INTO roles_config (role, label, can_approve, can_edit, is_system, created_dt) VALUES (?,?,?,?,0,?)`,
-      [role, label.trim(), can_approve?1:0, can_edit?1:0, now()]
+      `INSERT INTO roles_config (role, label, can_approve, can_edit, can_delete, is_system, created_dt) VALUES (?,?,?,?,?,0,?)`,
+      [role, label.trim(), can_approve?1:0, can_edit?1:0, can_delete?1:0, now()]
     );
     res.json({ok:true, role, label});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -537,13 +537,13 @@ router.put('/roles-config/:role', requireEdit, async (req,res) => {
   try {
     if (req.user.role !== 'admin')
       return res.status(403).json({error:'Hanya Administrator yang dapat mengubah role.'});
-    const { label, can_approve, can_edit } = req.body;
+    const { label, can_approve, can_edit, can_delete } = req.body;
     if (!label) return res.status(400).json({error:'Label wajib diisi.'});
     // Role 'admin' labelnya tidak boleh diubah
     if (req.params.role === 'admin')
       return res.status(400).json({error:'Role Administrator tidak dapat diubah.'});
-    const r = await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=? WHERE role=? AND deleted=0`,
-      [label.trim(), can_approve?1:0, can_edit?1:0, req.params.role]);
+    const r = await query(`UPDATE roles_config SET label=?, can_approve=?, can_edit=?, can_delete=? WHERE role=? AND deleted=0`,
+      [label.trim(), can_approve?1:0, can_edit?1:0, can_delete?1:0, req.params.role]);
     if (r.affectedRows === 0) return res.status(404).json({error:'Role tidak ditemukan.'});
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }

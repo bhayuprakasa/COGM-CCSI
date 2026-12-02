@@ -1462,6 +1462,15 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <div class="flabel req">Label Tampilan</div>
           <input class="finput" id="rf_label" placeholder="contoh: Plant Manager">
         </div>
+        <div class="form-group">
+          <div class="flabel">Izin Akses</div>
+          <label style="display:flex;align-items:center;gap:.4rem;margin-top:.4rem">
+            <input type="checkbox" id="rf_can_edit"> Dapat Edit Data (tambah &amp; ubah)
+          </label>
+          <label style="display:flex;align-items:center;gap:.4rem;margin-top:.3rem">
+            <input type="checkbox" id="rf_can_delete"> Dapat Hapus Data
+          </label>
+        </div>
       </div>
     </div>
   </div>
@@ -2003,6 +2012,7 @@ window.loadAllData = async function() {
         label:      rc.label,
         canApprove: !!rc.can_approve,
         canEdit:    !!rc.can_edit,
+        canDelete:  !!rc.can_delete,
         isSystem:   !!rc.is_system,
         pages: ROLES_CONFIG[rc.role] ? ROLES_CONFIG[rc.role].pages : [],
       };
@@ -6776,11 +6786,15 @@ function openRoleForm(editSlug) {
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
+    document.getElementById('rf_can_edit').checked   = !!rc.can_edit;
+    document.getElementById('rf_can_delete').checked = !!rc.can_delete;
     // Tampilkan tombol hapus hanya untuk role custom (is_system=0)
     const delBtn = document.getElementById('role_form_del_btn');
     if (delBtn) delBtn.style.display = rc.is_system ? 'none' : '';
   } else {
     document.getElementById('rf_label').value = '';
+    document.getElementById('rf_can_edit').checked   = false;
+    document.getElementById('rf_can_delete').checked = false;
     // Sembunyikan tombol hapus saat mode tambah
     const delBtn = document.getElementById('role_form_del_btn');
     if (delBtn) delBtn.style.display = 'none';
@@ -6796,8 +6810,10 @@ function saveRoleForm() {
   if (!slug || !label) { toast('Role slug dan label wajib diisi.', 'error'); return; }
 
   const isEdit = !!editSlug;
-  const rolePayload = {label, can_approve: 0, can_edit: 0};
-  // Belum ada UI permission di form ini, kirim array kosong
+  const can_edit   = document.getElementById('rf_can_edit').checked   ? 1 : 0;
+  const can_delete = document.getElementById('rf_can_delete').checked ? 1 : 0;
+  const rolePayload = {label, can_approve: 0, can_edit, can_delete};
+  // Belum ada UI permission halaman di form ini, kirim array kosong
   const permPayload = [];
 
   const afterSave = function() {
