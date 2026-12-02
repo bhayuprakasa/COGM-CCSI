@@ -1778,16 +1778,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-body" style="padding:.75rem">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
         <div class="form-group">
-          <div class="flabel req">Nama COGS Summary</div>
-          <input class="finput" id="cogs_doc_name" placeholder="Contoh: COGS Q1 2026">
+          <div class="flabel req">Customer Name</div>
+          <input class="finput" id="cogs_doc_name" placeholder="Nama customer (auto-fill dari COGS)">
         </div>
         <div class="form-group">
           <div class="flabel">Tanggal</div>
           <input class="finput" type="date" id="cogs_doc_date">
         </div>
         <div class="form-group">
-          <div class="flabel">Keterangan Umum</div>
-          <input class="finput" id="cogs_doc_note" placeholder="Opsional">
+          <div class="flabel">Project Name</div>
+          <input class="finput" id="cogs_doc_note" placeholder="Nama project (auto-fill dari COGS)">
         </div>
       </div>
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
@@ -8666,6 +8666,10 @@ function onCogsBomPick(k, bomId){
     r.usdRate=d.usdRate;
     r.dlIDR=d.dlIDR; r.fohfIDR=d.fohfIDR; r.fohvIDR=d.fohvIDR;
     calcCogsRow(r);
+    // Auto-fill Customer Name & Project Name di header dari COGS approved yang dipilih
+    var nameField=ge('cogs_doc_name'); var noteField=ge('cogs_doc_note');
+    if(nameField && !nameField.value.trim() && d.customer) nameField.value=d.customer;
+    if(noteField && !noteField.value.trim() && d.project)  noteField.value=d.project;
   }
   renderCogsFormRows();
 }
@@ -8759,7 +8763,7 @@ function updateCogsTotals(){
 // ── Save document ──
 function saveCogsDoc(){
   var name=(ge('cogs_doc_name')||{value:''}).value.trim();
-  if(!name){toast('Nama COGS Summary wajib diisi.','error');return;}
+  if(!name){toast('Customer Name wajib diisi.','error');return;}
   if(!cogsRows.length){toast('Tambahkan minimal 1 baris BOM.','error');return;}
   var payload={
     name:name,
