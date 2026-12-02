@@ -1584,9 +1584,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
                 <div style="font-size:.7rem;font-weight:700">💱 Exchange Rate</div>
                 <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Kurs USD → IDR historis</div>
               </div>
-              <div onclick="goPage('mesin')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
-                <div style="font-size:.7rem;font-weight:700">🔧 Master Mesin</div>
-                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Data aset mesin produksi</div>
+              <div onclick="goPage('itemfg')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
+                <div style="font-size:.7rem;font-weight:700">📦 Master Item FG</div>
+                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Data item finished goods</div>
               </div>
             </div>
           </div>
@@ -1606,10 +1606,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
                 <div style="font-size:.7rem;font-weight:700">🏭 DL-FOH</div>
                 <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Rate labor & overhead/jam</div>
               </div>
-              <div onclick="goPage('kapasitas')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
-                <div style="font-size:.7rem;font-weight:700">⚡ Master Route</div>
-                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Produktivitas & jam/km</div>
-              </div>
             </div>
           </div>
 
@@ -1623,7 +1619,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <div onclick="goPage('masterbom')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
                 <div style="font-size:.7rem;font-weight:700;color:var(--cyan)">📐 Master BOM</div>
                 <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Template komponen per produk</div>
-                <div style="font-size:.62rem;color:var(--t3);margin-top:3px;line-height:1.4">Material lines + DL-FOH lines per machine line</div>
+              </div>
+              <div onclick="goPage('kapasitas')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer;border-top:1px solid var(--b2)" class="guide-flow-item">
+                <div style="font-size:.7rem;font-weight:700;color:var(--cyan)">⚡ Master Route</div>
+                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Produktivitas & jam/km</div>
               </div>
             </div>
           </div>
@@ -1637,7 +1636,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <div style="border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden">
               <div onclick="goPage('bom')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer;border-bottom:1px solid var(--b2)" class="guide-flow-item">
                 <div style="font-size:.7rem;font-weight:700">📋 COGS Calculated</div>
-                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">BOM aktual per order produksi</div>
+                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">BOM aktual per order</div>
               </div>
               <div onclick="goPage('history')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
                 <div style="font-size:.7rem;font-weight:700">📜 COGS Approved</div>
@@ -1655,8 +1654,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <div style="border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden">
               <div onclick="goPage('cogs')" style="padding:.5rem .6rem;background:var(--s3);cursor:pointer" class="guide-flow-item">
                 <div style="font-size:.7rem;font-weight:700;color:var(--amber,#f59e0b)">📊 COGS Summary</div>
-                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">Laporan biaya produksi akhir</div>
-                <div style="font-size:.62rem;color:var(--t3);margin-top:3px;line-height:1.4">COGS → COGS per periode</div>
+                <div style="font-size:.65rem;color:var(--t3);margin-top:2px">COGS per permintaan sales</div>
               </div>
             </div>
           </div>
