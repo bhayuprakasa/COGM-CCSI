@@ -364,6 +364,8 @@ async function initSchema() {
       { table:'masterbom_lines', col:'scrap_fix',         def:'DECIMAL(15,4) DEFAULT 0' },
       // Keterangan/deskripsi tambahan untuk item price
       { table:'item_prices',     col:'keterangan',        def:"TEXT DEFAULT ''" },
+      // Tipe material: 'fiber' untuk bahan serat optik, 'other' untuk material lainnya
+      { table:'item_prices',     col:'material_type',     def:"VARCHAR(20) DEFAULT 'other'" },
       // Soft-delete untuk roles_config — row tetap ada agar INSERT IGNORE di seed tidak re-insert
       { table:'roles_config',    col:'deleted',           def:'TINYINT(1) DEFAULT 0' },
       // Izin hapus data terpisah dari edit — role dengan can_delete=1 bisa delete meski can_edit=0
