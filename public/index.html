@@ -1088,10 +1088,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <input class="finput" id="kap_id_disp" readonly placeholder="Auto-generate">
         </div>
         <div class="form-group">
-          <div class="flabel">Created Date &amp; Time</div>
-          <input class="finput" id="kap_created" readonly placeholder="Auto-generate">
-        </div>
-        <div class="form-group">
           <div class="flabel req">Item Code</div>
           <!-- Bisa ketik manual atau cari via search modal (FG items) -->
           <div class="search-field-wrap">
@@ -3082,7 +3078,7 @@ function openKapForm(id){try{
   } else {
     const newKapId='KAP-'+(DB.kap.length+1).toString().padStart(4,'0');
     (function(){const _e=ge('kap_id_disp');if(_e)_e.value=newKapId;})();
-    document.getElementById('kap_created').value=nowStr();
+    // created date dipakai saat simpan, field sudah dihapus dari UI
     setText('kap_form_title','Tambah Master Route');
     // Field Loose Tube & Fiber/Tube tetap disabled — diisi otomatis dari Item Code FG
     // Baris line akan auto-generate setelah Item Code dipilih dari Master FG
@@ -3093,7 +3089,9 @@ function closeKapForm(){try{setDisp('kap_form_card','none');setDisp('kap_list_ca
 function saveKap(){try{
   const editId=document.getElementById('kap_edit_id').value;
   const kapid=document.getElementById('kap_id_disp').value;
-  const created=document.getElementById('kap_created').value;
+  // Ambil created dari DB jika edit, atau generate baru jika tambah
+  const _kapCreatedEl=document.getElementById('kap_created');
+  const created=_kapCreatedEl?_kapCreatedEl.value:(editId?((DB.kap.find(x=>x.id===editId)||{}).created_dt||nowStr()):nowStr());
   const item_code=document.getElementById('kap_item_code').value.trim();
   const item_name=document.getElementById('kap_item_name').value.trim();
   if(!item_code){toast('Item Code wajib diisi.','error');return;}
