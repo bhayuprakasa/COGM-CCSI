@@ -1792,6 +1792,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <th style="width:36px;text-align:center">No</th>
             <th style="min-width:130px">BOM ID</th>
             <th style="min-width:155px">Product Name</th>
+            <th style="min-width:120px">Customer</th>
             <th style="min-width:120px">Project Name</th>
             <th style="min-width:80px;text-align:right">Est Qty</th>
             <th style="min-width:100px">Jenis Fiber</th>
@@ -1810,7 +1811,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <tbody id="cogs_form_tbody"></tbody>
           <tfoot id="cogs_form_tfoot" style="display:none">
             <tr style="background:rgba(99,102,241,.08);font-weight:700;font-size:.77rem">
-              <td colspan="4" style="padding:.45rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>
+              <td colspan="5" style="padding:.45rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>
               <td id="cft_qty"   style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
               <td></td>
               <td id="cft_fiber" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
@@ -8462,7 +8463,7 @@ function getCogsBomData(bomId){
   var fohvIDR=sumDlfohType(function(t){return t==='Overhead'||t==='Other';});
 
   return {
-    product:bom.product||'', project:bom.project||'',
+    product:bom.product||'', customer:bom.customer||'', project:bom.project||'',
     jenisFiber:jenisFiber,
     fiberUSD:fiberUSD, rmOthers:rmOthers, usdRate:usdRate,
     dlIDR:dlIDR, fohfIDR:fohfIDR, fohvIDR:fohvIDR, bomid:bom.bomid
@@ -8498,6 +8499,7 @@ function openCogsForm(docId){
         _k: i+1,
         bomId:     r.bomId     || r.bom_id      || '',
         product:   r.product   || '',
+        customer:  r.customer  || '',
         project:   r.project   || '',
         estQty:    parseFloat(r.estQty    || r.est_qty)   || 0,
         jenisFiber:r.jenisFiber|| r.jenis_fiber || '',
@@ -8532,7 +8534,7 @@ function closeCogsForm(){
 // ── Add row ──
 function addCogsRow(){
   cogsRowSeq++;
-  cogsRows.push({_k:cogsRowSeq,bomId:'',product:'',project:'',
+  cogsRows.push({_k:cogsRowSeq,bomId:'',product:'',customer:'',project:'',
     estQty:0,jenisFiber:'',fiberUSD:0,rmOthers:0,usdRate:0,
     totalIDR:0,dlIDR:0,fohfIDR:0,fohvIDR:0,cogsIDR:0,cogsUSD:0,note:''});
   renderCogsFormRows();
@@ -8550,7 +8552,7 @@ function onCogsBomPick(k, bomId){
   r.bomId=bomId;
   var d=getCogsBomData(bomId);
   if(d){
-    r.product=d.product; r.project=d.project;
+    r.product=d.product; r.customer=d.customer; r.project=d.project;
     // auto-fill jenis fiber jika field masih kosong atau BOM baru dipilih
     if(d.jenisFiber) r.jenisFiber=d.jenisFiber;
     r.fiberUSD=d.fiberUSD; r.rmOthers=d.rmOthers;
@@ -8589,7 +8591,7 @@ function renderCogsFormRows(){
   var bomOpts=allBom.map(function(b){return '<option value="'+b.id+'">'+b.bomid+' — '+b.product+'</option>';}).join('');
 
   if(!cogsRows.length){
-    tbody.innerHTML='<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah BOM" untuk menambahkan baris</td></tr>';
+    tbody.innerHTML='<tr><td colspan="18" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah BOM" untuk menambahkan baris</td></tr>';
     if(tfoot) tfoot.style.display='none';
     return;
   }
@@ -8602,6 +8604,7 @@ function renderCogsFormRows(){
       +'<td><select class="fselect" style="width:140px;font-size:.72rem" onchange="onCogsBomPick('+r._k+',this.value)">'
       +'<option value="">— Pilih BOM —</option>'+bomOpts.replace('value="'+r.bomId+'"','value="'+r.bomId+'" selected')+'</select></td>'
       +'<td><input class="li-input" style="width:140px" value="'+escHtml(r.product)+'" readonly placeholder="Auto"></td>'
+      +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.customer)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.project)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" type="number" step="0.01" style="width:70px;text-align:right" value="'+(r.estQty||0)+'"'
       +' oninput="cogsRowSetField('+r._k+',\'estQty\',parseFloat(this.value)||0)"></td>'
@@ -8748,6 +8751,7 @@ function viewCogsDoc(id){
   var rows=(doc.rows||[]).map(function(r){return{
     bomId:     r.bomId     ||r.bom_id     ||'',
     product:   r.product   ||'',
+    customer:  r.customer  ||'',
     project:   r.project   ||'',
     estQty:    parseFloat(r.estQty    ||r.est_qty)  ||0,
     jenisFiber:r.jenisFiber||r.jenis_fiber||'',
@@ -8766,6 +8770,7 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;text-align:center;color:var(--muted)">'+(i+1)+'</td>'
     +'<td style="padding:.4rem .5rem"><span class="run-num" style="font-size:.7rem">'+(r.bomId||'—')+'</span></td>'
     +'<td style="padding:.4rem .5rem"><strong style="font-size:.8rem">'+(r.product||'—')+'</strong></td>'
+    +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.customer||'—')+'</td>'
     +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.project||'—')+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm)">'+fmt_num(r.estQty||0,3)+'</td>'
     +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.jenisFiber||'—')+'</td>'
@@ -8781,7 +8786,7 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;font-size:.72rem;color:var(--muted)">'+(r.note||'—')+'</td>'
     +'</tr>';}).join('');
   var totRow='<tr style="background:rgba(99,102,241,.1);font-weight:700;font-size:.76rem">'
-    +'<td colspan="4" style="padding:.4rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>'
+    +'<td colspan="5" style="padding:.4rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>'
     +'<td></td><td></td>'
     +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan)">'+fmt_num(rows.reduce(function(s,r){return s+(r.fiberUSD||0);},0),3)+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan)">'+fmt_num(rows.reduce(function(s,r){return s+(r.rmOthers||0);},0),3)+'</td>'
@@ -8801,7 +8806,8 @@ function viewCogsDoc(id){
     +'<thead><tr style="background:rgba(0,0,0,.3)">'
     +'<th style="padding:.35rem .5rem;text-align:center">No</th>'
     +'<th style="padding:.35rem .5rem">BOM ID</th><th style="padding:.35rem .5rem">Product</th>'
-    +'<th style="padding:.35rem .5rem">Project</th><th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
+    +'<th style="padding:.35rem .5rem">Customer</th><th style="padding:.35rem .5rem">Project</th>'
+    +'<th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
     +'<th style="padding:.35rem .5rem">Jenis Fiber</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">Length Qty(USD)</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">RM Others(USD)</th>'
