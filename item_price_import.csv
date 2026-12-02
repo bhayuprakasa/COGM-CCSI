@@ -1,24 +1,24 @@
-﻿ItemCode;ItemName;UOM;Currency;Price;Hedging;Landed;Keterangan
-RMF 10160;Fiber Optic Single Mode;km;USD;120;3;3;
-RMO 10200;Loose Tube;km;USD;22;3;9;
-RMO 10202;Loose Tube 2;km;USD;22;3;9;
-RMO 10203;Loose Tube 3;km;USD;22;3;9;
-RMO 10204;Loose Tube 4;km;USD;22;3;9;
-RMO 10205;Loose Tube 5;km;USD;22;3;9;
-RMO 10206;Loose Tube 6;km;USD;22;3;9;
-RMO 20300;Jelly Tube;MTR;USD;2.12;2;7;
-RMO 20200;Jelly Compound;kg;IDR;39500;0;0;
-RMO 20100;Water Swellable Tape;MTR;CNY;9.78;2;2;
-RMO 20400;Ripcord;km;USD;7.54;3;0;
-RMO 20402;Ripcord 2;km;USD;10.85;3;0;
-RMO 50151;Strength Member;km;USD;2.2;3;0;
-RMO 41200;PE Sheath;kg;USD;1.63;3;17;
-RMO 41280;PE Sheath IDR;kg;IDR;11420.5;0;0;
-RMO 30115;Tape;MTR;USD;7;3;3;
-RMO 30220;Yarn;kg;CNY;19.9;2;2.49;
-RMO 31125;Filler Rod;kg;CNY;26;2;3;
-RMO 40300;Cable Core;MTR;USD;15;3;7;
-RMO 40403;Armor Wire;kg;USD;4.35;3;0;
-RMO 44101;Armor Tape;kg;CNY;51.2;2;2;
-RMO 45090;Misc IDR;pcs;IDR;370000;0;0;
-RMO 481240;Misc IDR 2;pcs;IDR;6000;0;0;
+﻿ItemCode;ItemName;UOM;Currency;Price;Hedging;Landed;Keterangan;MaterialType
+RMF 10160;Fiber Optic Single Mode;km;USD;120;3;3;;fiber
+RMO 10200;Loose Tube;km;USD;22;3;9;;other
+RMO 10202;Loose Tube 2;km;USD;22;3;9;;other
+RMO 10203;Loose Tube 3;km;USD;22;3;9;;other
+RMO 10204;Loose Tube 4;km;USD;22;3;9;;other
+RMO 10205;Loose Tube 5;km;USD;22;3;9;;other
+RMO 10206;Loose Tube 6;km;USD;22;3;9;;other
+RMO 20300;Jelly Tube;MTR;USD;2.12;2;7;;other
+RMO 20200;Jelly Compound;kg;IDR;39500;0;0;;other
+RMO 20100;Water Swellable Tape;MTR;CNY;9.78;2;2;;other
+RMO 20400;Ripcord;km;USD;7.54;3;0;;other
+RMO 20402;Ripcord 2;km;USD;10.85;3;0;;other
+RMO 50151;Strength Member;km;USD;2.2;3;0;;other
+RMO 41200;PE Sheath;kg;USD;1.63;3;17;;other
+RMO 41280;PE Sheath IDR;kg;IDR;11420.5;0;0;;other
+RMO 30115;Tape;MTR;USD;7;3;3;;other
+RMO 30220;Yarn;kg;CNY;19.9;2;2.49;;other
+RMO 31125;Filler Rod;kg;CNY;26;2;3;;other
+RMO 40300;Cable Core;MTR;USD;15;3;7;;other
+RMO 40403;Armor Wire;kg;USD;4.35;3;0;;other
+RMO 44101;Armor Tape;kg;CNY;51.2;2;2;;other
+RMO 45090;Misc IDR;pcs;IDR;370000;0;0;;other
+RMO 481240;Misc IDR 2;pcs;IDR;6000;0;0;;other

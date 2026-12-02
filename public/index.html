@@ -699,6 +699,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <!-- Diisi manual — tidak perlu lookup ke Master Item -->
           <input class="finput" id="ip_item_uom" placeholder="Contoh: KG, PCS, MTR">
         </div>
+        <div class="form-group">
+          <div class="flabel">Tipe Material</div>
+          <!-- fiber = serat optik, other = material lainnya -->
+          <select class="fselect" id="ip_material_type">
+            <option value="other">Other</option>
+            <option value="fiber">Fiber</option>
+          </select>
+        </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.75rem;margin-bottom:.75rem">
         <div class="form-group">
@@ -758,6 +766,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <th>Item Code</th>
             <th>Item Name</th>
             <th>UOM</th>
+            <th>Tipe Material</th>
             <th>Currency</th>
             <th style="text-align:right">Price / Unit</th>
             <th style="text-align:right">Hedging (%)</th>
@@ -6003,7 +6012,8 @@ function confirmUpload(){
       if(r['Price']!==undefined)     data.price     =parseFloat(r['Price'])||0;
       if(r['Hedging']!==undefined)   data.hedging   =parseFloat(r['Hedging'])||0;
       if(r['Landed']!==undefined)    data.landed    =parseFloat(r['Landed'])||0;
-      if(r['Keterangan']!==undefined)data.keterangan=(r['Keterangan']||'').trim();
+      if(r['Keterangan']!==undefined)   data.keterangan    =(r['Keterangan']||'').trim();
+      if(r['MaterialType']!==undefined)  data.material_type =(r['MaterialType']||'other').trim().toLowerCase();
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
       if(existing){
         promises.push(API.itemPrice.update(item_code,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
@@ -8985,6 +8995,7 @@ function openItemPriceForm(itemCode){
   setVal('ip_landed','');
   setVal('ip_note','');
   setVal('ip_keterangan','');
+  setVal('ip_material_type','other');
 
   if(itemCode){
     setText('item_price_form_title','Edit Harga: '+itemCode);
@@ -9000,6 +9011,7 @@ function openItemPriceForm(itemCode){
       setVal('ip_hedging',existing.hedging!==undefined?existing.hedging:'3');
       setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
       setVal('ip_keterangan',existing.keterangan||'');
+      setVal('ip_material_type',existing.material_type||'other');
     }
   } else {
     setText('item_price_form_title','Set Harga Item');
@@ -9040,6 +9052,7 @@ function onIpItemCodeChange(code){
     setVal('ip_hedging',existing.hedging!==undefined?existing.hedging:'3');
     setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
     setVal('ip_keterangan',existing.keterangan||'');
+    setVal('ip_material_type',existing.material_type||'other');
     toast('Harga lama dimuat — ubah nilai dan simpan untuk update.','info');
   } else {
     var cur=(ge('ip_currency')||{value:'USD'}).value;
@@ -9072,6 +9085,7 @@ function saveItemPrice(){
   var landed=landedRaw===''?null:parseFloat(landedRaw);
   var note=(ge('ip_note')||{value:''}).value;
   var keterangan=(ge('ip_keterangan')||{value:''}).value;
+  var material_type=(ge('ip_material_type')||{value:'other'}).value;
 
   // Reset semua error dulu
   clearIpErrors();
@@ -9093,7 +9107,7 @@ function saveItemPrice(){
 
   // Payload untuk item price (fiber spec dikelola di Master Route)
   var payload={item_code:itemCode,item_name:itemName,uom:uom,currency:currency,price:price,
-    hedging:hedging,landed:landed,note:note,keterangan:keterangan};
+    hedging:hedging,landed:landed,note:note,keterangan:keterangan,material_type:material_type};
 
   if(typeof API!=='undefined'){
     var editCode=(ge('ip_edit_code')||{value:''}).value;
@@ -9312,7 +9326,7 @@ function renderItemPrices(){
   var hasFilter = itemPriceFilter||itemPriceUomFilter.length||itemPriceCurrencyFilter.length||itemPriceModifiedFilter.length;
   if(countEl) countEl.textContent = hasFilter ? rows.length+' / '+DB_itemPrices.length : DB_itemPrices.length;
   if(!rows.length){
-    tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:2rem">'
+    tbody.innerHTML='<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:2rem">'
       +(DB_itemPrices.length?'Tidak ada item yang cocok filter.':'Belum ada raw material.')
       +'</td></tr>';
     return;
@@ -9351,6 +9365,12 @@ function renderItemPrices(){
       +(_ge && !_inUse
         ? '<input class="ge-input" id="ge_ip_uom_'+p.item_code+'" value="'+geEsc(p.item_uom||'')+'" style="width:60px">'
         : '<span class="badge badge-cyan">'+(p.item_uom||'—')+'</span>')
+      +'</td>'
+      // Tipe Material — fiber tampil badge hijau, other tampil badge abu
+      +'<td>'
+      +(p.material_type==='fiber'
+        ? '<span class="badge badge-green">Fiber</span>'
+        : '<span class="badge" style="background:rgba(148,163,184,.15);color:var(--t2)">Other</span>')
       +'</td>'
       // Currency — read-only di GE, hanya bisa diubah via tombol Update
       +'<td>'
@@ -9391,7 +9411,7 @@ function renderItemPrices(){
       // Update form hanya untuk price, currency, hedging, landed
       // Loose Tube & Fiber diedit via Edit Grid
       updateRow = '<tr style="background:rgba(34,211,238,.04);border-top:1px dashed rgba(34,211,238,.2)">'
-        +'<td colspan="12" style="padding:.7rem 1rem">'
+        +'<td colspan="13" style="padding:.7rem 1rem">'
         +'<div style="display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap">'
         // Currency
         +'<div style="display:flex;flex-direction:column;gap:.25rem">'
@@ -9421,6 +9441,14 @@ function renderItemPrices(){
         +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Keterangan</label>'
         +'<input class="ge-input" id="ipu_ket_'+p.item_code+'" value="'+geEsc(p.keterangan||'')+'"'
         +' style="width:100%" placeholder="Keterangan (opsional)">'
+        +'</div>'
+        // Tipe Material
+        +'<div style="display:flex;flex-direction:column;gap:.25rem">'
+        +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Tipe Material</label>'
+        +'<select class="ge-select" id="ipu_mat_'+p.item_code+'" style="width:90px">'
+        +'<option value="other" '+(p.material_type==='other'||!p.material_type?'selected':'')+'>Other</option>'
+        +'<option value="fiber" '+(p.material_type==='fiber'?'selected':'')+'>Fiber</option>'
+        +'</select>'
         +'</div>'
         // Tombol
         +'<div style="display:flex;gap:.35rem;padding-bottom:.05rem">'
@@ -9569,7 +9597,8 @@ function ipSaveUpdate(code) {
   var priceRaw    = (document.getElementById('ipu_price_'+code)||{}).value||'0';
   var hedgRaw     = (document.getElementById('ipu_hed_'+code)||{}).value||'0';
   var landRaw     = (document.getElementById('ipu_land_'+code)||{}).value||'0';
-  var keterangan  = (document.getElementById('ipu_ket_'+code)||{}).value||'';
+  var keterangan    = (document.getElementById('ipu_ket_'+code)||{}).value||'';
+  var material_type = (document.getElementById('ipu_mat_'+code)||{}).value||'other';
 
   // Parse format Indonesia → float
   var price   = parseIdNum(priceRaw);
@@ -9579,12 +9608,12 @@ function ipSaveUpdate(code) {
   if(price<0){ toast('Harga tidak boleh negatif','error'); return; }
 
   apiSave(API.itemPrice.update(code, {currency:currency, price:price,
-    hedging:hedging, landed:landed, keterangan:keterangan}), function(){
+    hedging:hedging, landed:landed, keterangan:keterangan, material_type:material_type}), function(){
     IP_UPDATE[code] = false;
     // Sinkronkan cache lokal DB_itemPrices
     var rec = DB_itemPrices.find(function(r){ return r.item_code===code; });
     if(rec){ rec.currency=currency; rec.price=price; rec.hedging=hedging;
-             rec.landed=landed; rec.keterangan=keterangan; }
+             rec.landed=landed; rec.keterangan=keterangan; rec.material_type=material_type; }
     renderItemPrices();
     toast('Harga berhasil diupdate','success');
   });
