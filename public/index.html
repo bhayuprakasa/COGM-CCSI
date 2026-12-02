@@ -1766,7 +1766,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head" style="justify-content:space-between">
       <div class="card-title"><span class="card-title-icon">📊</span><span id="cogs_form_title">COGS Summary Baru</span></div>
       <div style="display:flex;gap:.5rem">
-        <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah BOM</button>
         <button class="btn btn-secondary btn-sm" onclick="closeCogsForm()">Batal</button>
         <button class="btn btn-primary btn-sm" onclick="saveCogsDoc()">💾 Simpan</button>
       </div>
@@ -1828,6 +1827,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </tfoot>
         </table>
       </div>
+      <!-- Tombol tambah baris di area lines, konsisten dengan menu lain -->
+      <button class="btn btn-ghost btn-sm" style="margin-top:.5rem" onclick="addCogsRow()">+ Tambah COGS</button>
     </div>
   </div>
 
@@ -8689,7 +8690,7 @@ function renderCogsFormRows(){
   var bomOpts=allBom.map(function(b){return '<option value="'+b.id+'">'+b.bomid+' — '+b.product+'</option>';}).join('');
 
   if(!cogsRows.length){
-    tbody.innerHTML='<tr><td colspan="18" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah BOM" untuk menambahkan baris</td></tr>';
+    tbody.innerHTML='<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah COGS" untuk menambahkan baris</td></tr>';
     if(tfoot) tfoot.style.display='none';
     return;
   }
