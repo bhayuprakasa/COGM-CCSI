@@ -84,11 +84,16 @@
 /* DB INFO MODAL */
 .dbinfo-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:4000;display:flex;align-items:center;justify-content:center;display:none;}
 .dbinfo-modal.open{display:flex;}
-.dbinfo-card{background:var(--s2);border:1px solid var(--b2);border-radius:var(--r2);padding:1.5rem;min-width:380px;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,.5);}
-.dbinfo-row{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--b1);font-size:.8rem;}
+.dbinfo-card{background:var(--s2);border:1px solid var(--b2);border-radius:var(--r2);padding:1.5rem;min-width:420px;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.dbinfo-section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);padding:.6rem 0 .25rem;margin-top:.25rem;border-top:1px solid var(--b2);}
+.dbinfo-section-title:first-of-type{border-top:none;padding-top:0;}
+.dbinfo-row{display:flex;justify-content:space-between;align-items:center;padding:.35rem 0;border-bottom:1px solid var(--b1);font-size:.8rem;}
 .dbinfo-row:last-child{border-bottom:none;}
 .dbinfo-label{color:var(--t3);}
 .dbinfo-val{font-family:var(--fm);color:var(--t1);font-weight:500;}
+/* count badge di panel status DB */
+.dbinfo-count-badge{display:inline-flex;align-items:center;gap:.35rem;font-family:var(--fm);font-weight:600;color:var(--t1);}
+.dbinfo-count-badge .cnt{background:var(--b2);border-radius:999px;padding:.05rem .45rem;font-size:.75rem;min-width:1.6rem;text-align:center;}
 .login-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;}
 .login-card{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r2);padding:2.5rem 2rem;width:360px;text-align:center;}
 .login-logo{font-size:2rem;margin-bottom:.75rem;}
@@ -8121,14 +8126,21 @@ function updateDbInfoPanel() {
   setText('dbi_latency',   s.latencyMs != null ? s.latencyMs + ' ms' + (s.latencyMs < 50 ? ' 🟢' : s.latencyMs < 200 ? ' 🟡' : ' 🔴') : '—');
   setText('dbi_lastcheck', s.lastCheck || '—');
 
-  // Count records
-  const counts = [
-    'ItemPrice: ' + (DB_itemPrices || []).length,
-    'Price: '     + (DB.prices    || []).length,
-    'BOM: '       + (DB.bom       || []).length,
-    'MasterBOM: ' + (DB.masterbom || []).length,
-  ].join(' · ');
-  setText('dbi_counts', counts);
+  // Set tiap count per menu ke badge masing-masing
+  function setCnt(id, arr) {
+    var el = ge(id);
+    if (el) el.textContent = (arr || []).length;
+  }
+  setCnt('dbi_cnt_itemprice',  DB_itemPrices);
+  setCnt('dbi_cnt_price',      DB.prices);
+  setCnt('dbi_cnt_exrate',     DB.exrates);
+  setCnt('dbi_cnt_dlfoh',      DB.dlfoh);
+  setCnt('dbi_cnt_kap',        DB.kap);
+  setCnt('dbi_cnt_itemfg',     DB.itemfg);
+  setCnt('dbi_cnt_masterbom',  DB.masterbom);
+  setCnt('dbi_cnt_bom',        DB.bom);
+  setCnt('dbi_cnt_bomhistory', DB.bomHistory);
+  setCnt('dbi_cnt_cogs',       DB.cogs);
   setText('dbi_user', currentUser ? currentUser.nama + ' (' + currentUser.role + ')' : 'Belum login');
 }
 
@@ -8266,14 +8278,27 @@ setInterval(function(){
       <button class="modal-close" onclick="closeDbInfo()">✕</button>
     </div>
     <div id="dbinfo_content">
+      <!-- Koneksi -->
+      <div class="dbinfo-section-title">Koneksi Server</div>
       <div class="dbinfo-row"><span class="dbinfo-label">Status</span><span class="dbinfo-val" id="dbi_status">—</span></div>
-      <div class="dbinfo-row"><span class="dbinfo-label">Server URL</span><span class="dbinfo-val" id="dbi_url">—</span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Server URL</span><span class="dbinfo-val" id="dbi_url" style="word-break:break-all;text-align:right;max-width:60%">—</span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">Server Time</span><span class="dbinfo-val" id="dbi_time">—</span></div>
-      <div class="dbinfo-row"><span class="dbinfo-label">Versi</span><span class="dbinfo-val" id="dbi_ver">—</span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Versi Aplikasi</span><span class="dbinfo-val" id="dbi_ver">—</span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">Latency</span><span class="dbinfo-val" id="dbi_latency">—</span></div>
-      <div class="dbinfo-row"><span class="dbinfo-label">Total Data</span><span class="dbinfo-val" id="dbi_counts">—</span></div>
-      <div class="dbinfo-row"><span class="dbinfo-label">Pengguna Login</span><span class="dbinfo-val" id="dbi_user">—</span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">Last Check</span><span class="dbinfo-val" id="dbi_lastcheck">—</span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Pengguna Login</span><span class="dbinfo-val" id="dbi_user">—</span></div>
+      <!-- Data per Menu -->
+      <div class="dbinfo-section-title">Total Data per Menu</div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Item Price</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_itemprice">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Harga Material (Price)</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_price">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Exchange Rate</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_exrate">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">DL / FOH</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_dlfoh">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Master Route (Kapasitas)</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_kap">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Item FG</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_itemfg">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">Master BOM</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_masterbom">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">BOM (Draft &amp; Aktif)</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_bom">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">BOM History</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_bomhistory">0</span> record</span></span></div>
+      <div class="dbinfo-row"><span class="dbinfo-label">COGS Summary</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_cogs">0</span> record</span></span></div>
     </div>
     <div style="display:flex;gap:.5rem;margin-top:1rem">
       <button class="btn btn-ghost btn-sm" onclick="runConnCheck()">🔄 Cek Ulang</button>
