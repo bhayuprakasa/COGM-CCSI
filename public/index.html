@@ -5874,13 +5874,23 @@ function confirmUpload(){
         const name=(r['ItemName']||'').trim();
         const uom=(r['UOM']||'').trim();
         if(!code||!name){skipped++;return;}
-        // Upsert ke item_prices menggunakan POST (endpoint sudah handle upsert)
-        promises.push(API.itemPrice.save({item_code:code,item_name:name,uom:uom,currency:'USD',price:0,hedging:0,landed:0}).then(()=>{added++;}).catch(()=>{skipped++;}));
+        // Cek apakah item sudah ada: gunakan PUT jika ada, POST jika baru
+        const existingItem=DB_itemPrices.find(p=>p.item_code===code);
+        if(existingItem){
+          // Update item yang sudah ada (item_name dan uom saja, harga tetap)
+          promises.push(API.itemPrice.update(code,{item_name:name,uom:uom||existingItem.uom,
+            currency:existingItem.currency||'USD',price:existingItem.price||0,
+            hedging:existingItem.hedging||0,landed:existingItem.landed||0})
+            .then(()=>{updated++;}).catch(()=>{skipped++;}));
+        } else {
+          // Buat baru — POST akan reject jika duplikat (failsafe)
+          promises.push(API.itemPrice.save({item_code:code,item_name:name,uom:uom,currency:'USD',price:0,hedging:0,landed:0}).then(()=>{added++;}).catch(()=>{skipped++;}));
+        }
       });
       closeUploadModal();
       Promise.allSettled(promises).then(()=>{
         loadItemPrices().then(()=>{
-          showUploadResult('Import selesai: '+added+' ditambah/diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
         });
       });
       return;
