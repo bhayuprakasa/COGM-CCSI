@@ -1526,8 +1526,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
       <div class="card-body">
         <div style="background:var(--s3);border:1px solid var(--cyan2);border-radius:var(--r1);padding:1rem 1.25rem;font-family:monospace;font-size:.88rem;line-height:1.9;color:var(--cyan)">
-          COGS = Direct Material + Direct Labor + Manufacturing Overhead + Depreciation<br>
-          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + WIP Awal − WIP Akhir
+          COGS = Master BOM (Qty × Item Price × Exchange Rate)<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + Master Route (Durasi Waktu × Rate DL-FOH)
         </div>
         <div style="margin-top:1rem;overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:.82rem">
@@ -1540,11 +1540,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               </tr>
             </thead>
             <tbody>
-              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Direct Material</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Total biaya material BOM (qty × harga × kurs)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">Item Price + Exchange Rate + Master BOM</span></td></tr>
-              <tr style="background:var(--s2)"><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Direct Labor</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Upah tenaga kerja langsung (rate/jam × jam/km)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH + Master Route</span></td></tr>
-              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Manufacturing Overhead</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Listrik, consumables, utilitas per km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH (tipe FOH)</span></td></tr>
-              <tr style="background:var(--s2)"><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Depreciation</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Penyusutan mesin produksi per km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">Master Mesin + Master Route</span></td></tr>
-              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">WIP Awal / Akhir</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Work-in-Progress awal dan akhir periode</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">Bill of Material (header)</span></td></tr>
+              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master BOM</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Σ (Qty × Item Price × Exchange Rate) — harga dasar tanpa landed/hedging</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">Item Price + Exchange Rate + Master BOM</span></td></tr>
+              <tr style="background:var(--s2)"><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master Route (DL)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Durasi waktu × Rate DL — upah tenaga kerja langsung</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH (tipe Labour) + Master Route</span></td></tr>
+              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master Route (FOH)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Durasi waktu × Rate FOH — overhead pabrik (mesin, utilitas)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH (tipe Machine/Overhead) + Master Route</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -8290,33 +8288,46 @@ function getCogsBomData(bomId){
   var fiberLines=allLines.filter(function(l){
     return /fiber|serat|optik|fo\b|sm\b|mm\b/i.test((l.item_name||'')+(l.item_code||''));
   });
-  // total_idr dalam IDR; konversi ke USD via usdRate untuk fiberUSD dan rmOthers
-  var usdRate   =getLatestRate('USD')||1;
-  var totalIDRSum  =allLines.reduce(function(s,l){return s+(parseFloat(l.total_idr)||0);},0);
-  var fiberIDRSum  =fiberLines.reduce(function(s,l){return s+(parseFloat(l.total_idr)||0);},0);
+  // Material cost: Σ(Qty × item price × Exchange rate) dari Master BOM
+  // Formula baru: tidak termasuk landed/hedging — harga dasar item × kurs saja
+  var usdRate = getLatestRate('USD') || 1;
 
-  // Fallback: jika total_idr semua 0 tapi BOM punya price_id, hitung ulang dari price list
-  if(totalIDRSum===0 && bom.price_id && DB.prices){
-    var priceRec=DB.prices.find(function(p){return p.id===bom.price_id;});
-    if(priceRec){
-      allLines.forEach(function(l){
-        var pl=(priceRec.lines||[]).find(function(pl){return pl.item_code===l.item_code;});
-        if(pl && (l.total_qty||0)>0){
-          // total_idr = total_amt(original currency) × rate
-          var lineRateFb=getRateForLine(pl.currency||'USD');
-          var idr=(parseFloat(l.total_qty)||0)*(parseFloat(pl.price)||0)
-                 *(1+((parseFloat(pl.landed)||0)+(parseFloat(pl.hedging)||0))/100)*lineRateFb;
-          l._calc_total_idr=idr;
+  // Hitung IDR per line = total_qty × price × exchange_rate (tanpa landed/hedging)
+  function calcLineIDR(l) {
+    var qty   = parseFloat(l.total_qty) || 0;
+    var price = parseFloat(l.price) || 0;
+    // exchange_rate: 1 untuk IDR, rate USD/EUR dari DB untuk mata uang lain
+    var rate  = (l.currency || 'USD').toUpperCase() === 'IDR'
+                ? 1
+                : (parseFloat(l.exchange_rate) > 0 ? parseFloat(l.exchange_rate) : (usdRate || 1));
+    return qty * price * rate;
+  }
+
+  var materialIDRSum = allLines.reduce(function(s, l) { return s + calcLineIDR(l); }, 0);
+  var fiberIDRSum    = fiberLines.reduce(function(s, l) { return s + calcLineIDR(l); }, 0);
+
+  // Fallback: jika material semua 0 tapi BOM punya price_id, hitung dari price list
+  // (tanpa landed/hedging sesuai formula baru)
+  if (materialIDRSum === 0 && bom.price_id && DB.prices) {
+    var priceRec = DB.prices.find(function(p) { return p.id === bom.price_id; });
+    if (priceRec) {
+      allLines.forEach(function(l) {
+        var pl = (priceRec.lines || []).find(function(pl) { return pl.item_code === l.item_code; });
+        if (pl && (l.total_qty || 0) > 0) {
+          // Qty × item price × exchange rate (tanpa landed/hedging)
+          var lineRateFb = getRateForLine(pl.currency || 'USD');
+          l._calc_material_idr = (parseFloat(l.total_qty) || 0) * (parseFloat(pl.price) || 0) * lineRateFb;
         }
       });
-      var getIDR=function(l){return parseFloat(l.total_idr)||parseFloat(l._calc_total_idr)||0;};
-      fiberIDRSum=fiberLines.reduce(function(s,l){return s+getIDR(l);},0);
-      totalIDRSum=allLines.reduce(function(s,l){return s+getIDR(l);},0);
+      var getMat = function(l) { return calcLineIDR(l) || (parseFloat(l._calc_material_idr) || 0); };
+      fiberIDRSum    = fiberLines.reduce(function(s, l) { return s + getMat(l); }, 0);
+      materialIDRSum = allLines.reduce(function(s, l) { return s + getMat(l); }, 0);
     }
   }
-  var fiberUSD  =usdRate>0?fiberIDRSum/usdRate:0;
-  var totalUSD  =usdRate>0?totalIDRSum/usdRate:0;
-  var rmOthers  =totalUSD-fiberUSD;
+
+  var fiberUSD = usdRate > 0 ? fiberIDRSum / usdRate : 0;
+  var totalUSD = usdRate > 0 ? materialIDRSum / usdRate : 0;
+  var rmOthers = totalUSD - fiberUSD;
 
   // Auto-detect jenis fiber dari item_name fiber line, lalu fallback ke product name
   var jenisFiber='';
@@ -8360,9 +8371,12 @@ function getCogsBomData(bomId){
 }
 
 function calcCogsRow(r){
-  r.totalIDR=(r.fiberUSD+r.rmOthers)*r.usdRate;
-  r.cogsIDR =r.totalIDR+r.dlIDR+r.fohfIDR+r.fohvIDR;
-  r.cogsUSD =r.usdRate>0?r.cogsIDR/r.usdRate:0;
+  // Material IDR = (fiberUSD + rmOthers) × usdRate = Σ(Qty × item price × exchange rate) dari Master BOM
+  r.totalIDR = (r.fiberUSD + r.rmOthers) * r.usdRate;
+  // Route IDR = Σ(durasi × rate DL-FOH) dari Master Route (Labour + Machine + Overhead)
+  var routeIDR = (r.dlIDR || 0) + (r.fohfIDR || 0) + (r.fohvIDR || 0);
+  r.cogsIDR = r.totalIDR + routeIDR;
+  r.cogsUSD = r.usdRate > 0 ? r.cogsIDR / r.usdRate : 0;
 }
 
 // ── Open / Close form ──
