@@ -3786,18 +3786,29 @@ function viewHistoryBomFull(id){try{
       // Sembunyikan tombol aksi di dalam machine groups (tambah/hapus item)
       fs.querySelectorAll('#bom_machine_groups button, #bom_machine_groups .search-icon').forEach(function(el){el.style.display='none';});
     }
+    // Scroll ke atas agar form langsung terlihat
+    window.scrollTo(0,0);
   }
 
   // Muat data segar dari API
   if(typeof API!=='undefined'){
     fetch(window.location.origin+'/api/bom/history',{headers:{'x-token':localStorage.getItem('cogs_token')||''},cache:'no-cache'})
       .then(function(r){return r.json();})
-      .then(function(list){DB.bomHistory=list;doShow(list.find(function(x){return x.id===id;}));})
-      .catch(function(){doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));});
+      .then(function(list){
+        DB.bomHistory=list;
+        try{doShow(list.find(function(x){return x.id===id;}));}
+        catch(e2){console.error("viewHistoryBomFull doShow:",e2);toast('Gagal membuka detail: '+e2.message,'error');}
+      })
+      .catch(function(){
+        // Fallback ke cache jika fetch gagal
+        try{doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));}
+        catch(e2){console.error("viewHistoryBomFull doShow(cache):",e2);toast('Gagal membuka detail: '+e2.message,'error');}
+      });
   } else {
-    doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));
+    try{doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));}
+    catch(e2){console.error("viewHistoryBomFull doShow(offline):",e2);toast('Gagal membuka detail: '+e2.message,'error');}
   }
-}catch(e){console.warn("viewHistoryBomFull:",e);}}
+}catch(e){console.warn("viewHistoryBomFull:",e);toast('Gagal membuka detail.','error');}}
 
 // ── MACHINE LINE GROUPS ──
 function populateBomMachineKapSelects(){
