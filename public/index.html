@@ -434,6 +434,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   padding:.9rem 1.1rem;border-top:1px solid var(--b1);background:var(--s2);
   display:flex;gap:.5rem;flex-shrink:0;
 }
+/* Daftar checkbox untuk multi-select filter */
+.fp-cb-list{display:flex;flex-direction:column;gap:.35rem;}
+.fp-cb-item{display:flex;align-items:center;gap:.55rem;padding:.45rem .6rem;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);cursor:pointer;
+  transition:border-color .15s;}
+.fp-cb-item:hover{border-color:var(--accent,#60a5fa);}
+.fp-cb-item input[type=checkbox]{cursor:pointer;accent-color:var(--accent,#60a5fa);width:14px;height:14px;flex-shrink:0;}
+.fp-cb-item input[type=checkbox]:checked+.fp-cb-label{color:var(--t1);}
+.fp-cb-label{font-size:.78rem;color:var(--t2);cursor:pointer;user-select:none;}
+
 /* Badge jumlah filter aktif pada tombol Filter */
 .fp-badge{
   display:inline-flex;align-items:center;justify-content:center;
@@ -2857,18 +2867,17 @@ function saveDlfoh(){try{
 function deleteDlfoh(id){if(!confirm('Hapus?')) return;if(typeof API!=='undefined'){apiSave(API.dlfoh.delete(id),function(){DB.dlfoh=DB.dlfoh.filter(d=>d.id!==id);renderDlfoh();updateCounts();toast('DL-FOH dihapus.','info');});return;}
   DB.dlfoh=DB.dlfoh.filter(d=>d.id!==id);renderDlfoh();updateCounts();}
 let dlfohFilter='';
+let dlfohTypeFilter=[]; // multi-select
+let dlfohSpFilter=[];   // multi-select
+let dlfohMlFilter=[];   // multi-select
 function filterDlfoh(v){dlfohFilter=v.toLowerCase();renderDlfoh();}
 function renderDlfoh(){try{
   const tbody=document.getElementById('dlfoh_tbody');
-  // Baca nilai ketiga filter dropdown
-  const ftType=(document.getElementById('dlfoh_filter_type')||{}).value||'';
-  const ftSP  =(document.getElementById('dlfoh_filter_sp')||{}).value||'';
-  const ftML  =(document.getElementById('dlfoh_filter_ml')||{}).value||'';
   const rows=DB.dlfoh.filter(d=>{
     if(dlfohFilter && !(d.catid.toLowerCase().includes(dlfohFilter)||d.desc.toLowerCase().includes(dlfohFilter))) return false;
-    if(ftType && d.type!==ftType) return false;
-    if(ftSP   && (d.setup_proses||'')!==ftSP) return false;
-    if(ftML   && (d.machine_line||'')!==ftML) return false;
+    if(dlfohTypeFilter.length && !dlfohTypeFilter.includes(d.type)) return false;
+    if(dlfohSpFilter.length   && !dlfohSpFilter.includes(d.setup_proses||'')) return false;
+    if(dlfohMlFilter.length   && !dlfohMlFilter.includes(d.machine_line||'')) return false;
     return true;
   });
   setText('dlfoh_count',DB.dlfoh.length);
@@ -4394,8 +4403,8 @@ function deleteBom(id){if(!confirm('Hapus BOM ini?')) return;if(typeof API!=='un
   DB.bom=DB.bom.filter(b=>b.id!==id);renderBom();updateCounts();}
 let bomFilter='';
 // Filter tambahan via panel (status, machine line)
-let bomStatusFilter='';
-let bomMlFilter='';
+let bomStatusFilter=[]; // multi-select
+let bomMlFilter=[];     // multi-select
 function filterBom(v){bomFilter=v.toLowerCase();renderBom();}
 function renderBom(){try{
   initColState('bom');
@@ -4413,10 +4422,10 @@ function renderBom(){try{
   const rows=DB.bom.filter(b=>{
     // Filter teks (BOM ID / product)
     if(bomFilter&&!(b.bomid.toLowerCase().includes(bomFilter)||b.product.toLowerCase().includes(bomFilter))) return false;
-    // Filter status dari panel
-    if(bomStatusFilter&&!(b.status||'draft').includes(bomStatusFilter)) return false;
-    // Filter machine line dari panel
-    if(bomMlFilter&&!(b.machine_lines||[]).includes(bomMlFilter)) return false;
+    // Filter status — multi-select
+    if(bomStatusFilter.length && !bomStatusFilter.includes(b.status||'draft')) return false;
+    // Filter machine line — multi-select: lulus jika ada irisan
+    if(bomMlFilter.length && !(b.machine_lines||[]).some(function(ml){return bomMlFilter.includes(ml);})) return false;
     return true;
   });
   setText('bom_count',DB.bom.length);
@@ -7076,7 +7085,7 @@ function submitBom(id){try{
 // ─── HISTORY BOM ───
 let histFilter='';
 // Filter tambahan via panel
-let histStatusFilter='';
+let histStatusFilter=[]; // multi-select
 function filterHistory(v){ histFilter=v.toLowerCase(); renderHistory(); }
 
 function renderHistory(){try{
@@ -7094,7 +7103,7 @@ function renderHistory(){try{
   if(!tbody) return;
   const rows=DB.bomHistory.filter(b=>{
     if(histFilter&&!(b.bomid.toLowerCase().includes(histFilter)||b.product.toLowerCase().includes(histFilter))) return false;
-    if(histStatusFilter&&!(b.status||'draft').includes(histStatusFilter)) return false;
+    if(histStatusFilter.length && !histStatusFilter.includes(b.status||'draft')) return false;
     return true;
   });
   setText('hist_count',DB.bomHistory.length);
@@ -8728,9 +8737,9 @@ function renderFGRouteList(){}
 var DB_itemPrices = [];
 var DB_fgItems    = []; // master FG (is_fg=1) — sumber lookup item code di Master BOM
 var itemPriceFilter = '';
-var itemPriceUomFilter      = ''; // filter by UOM ('' = semua)
-var itemPriceCurrencyFilter = ''; // filter by currency ('' = semua)
-var itemPriceModifiedFilter = ''; // filter by modified age: 'lt7' | 'gte7' | 'gte30' | ''
+var itemPriceUomFilter      = []; // filter by UOM — array multi-select
+var itemPriceCurrencyFilter = []; // filter by currency — array multi-select
+var itemPriceModifiedFilter = []; // filter by modified age — array multi-select
 
 // ── Load item prices into DB_itemPrices ──
 function loadItemPrices(){
@@ -9067,16 +9076,15 @@ function viewItemPriceHistory(itemCode){
 
 // ── Filter ──
 function filterItemPrices(v){ itemPriceFilter=v.toLowerCase(); renderItemPrices(); }
-function filterItemPriceUom(v){ itemPriceUomFilter=v; renderItemPrices(); }
-function filterItemPriceCurrency(v){ itemPriceCurrencyFilter=v; renderItemPrices(); }
-function filterItemPriceModified(v){ itemPriceModifiedFilter=v; renderItemPrices(); }
+function filterItemPriceUom(v){ itemPriceUomFilter=v?[v]:[]; renderItemPrices(); }
+function filterItemPriceCurrency(v){ itemPriceCurrencyFilter=v?[v]:[]; renderItemPrices(); }
+function filterItemPriceModified(v){ itemPriceModifiedFilter=v?[v]:[]; renderItemPrices(); }
 
 // Reset semua filter item price ke kondisi awal
 function resetItemPriceFilters(){
-  itemPriceFilter=''; itemPriceUomFilter=''; itemPriceCurrencyFilter=''; itemPriceModifiedFilter='';
-  // Juga reset FP_STATE agar panel sinkron
+  itemPriceFilter=''; itemPriceUomFilter=[]; itemPriceCurrencyFilter=[]; itemPriceModifiedFilter=[];
   if(typeof FP_STATE!=='undefined' && FP_STATE.price) {
-    FP_STATE.price={q:'',uom:'',currency:'',modified:''};
+    FP_STATE.price={q:'',uom:[],currency:[],modified:[]};
     if(typeof _fpUpdateBadge==='function') _fpUpdateBadge('price');
   }
   renderItemPrices();
@@ -9177,22 +9185,26 @@ function renderItemPrices(){
     // Filter teks (item_code / item_name)
     if(itemPriceFilter && !(p.item_code||'').toLowerCase().includes(itemPriceFilter)
                        && !(p.item_name||'').toLowerCase().includes(itemPriceFilter)) return false;
-    // Filter UOM
-    if(itemPriceUomFilter && (p.item_uom||p.uom||'').trim()!==itemPriceUomFilter) return false;
-    // Filter Currency
-    if(itemPriceCurrencyFilter && (p.currency||'')!==itemPriceCurrencyFilter) return false;
-    // Filter Modified age
-    if(itemPriceModifiedFilter){
+    // Filter UOM — multi-select: lulus jika array kosong atau nilai ada di array
+    if(itemPriceUomFilter.length && !itemPriceUomFilter.includes((p.item_uom||p.uom||'').trim())) return false;
+    // Filter Currency — multi-select
+    if(itemPriceCurrencyFilter.length && !itemPriceCurrencyFilter.includes(p.currency||'')) return false;
+    // Filter Modified age — multi-select: lulus jika memenuhi salah satu kriteria terpilih
+    if(itemPriceModifiedFilter.length){
       var days=modifiedAgeDays(p.modified_dt);
       if(isNaN(days)) return false;
-      if(itemPriceModifiedFilter==='lt7'  && days>=7)  return false;
-      if(itemPriceModifiedFilter==='gte7' && days<7)   return false;
-      if(itemPriceModifiedFilter==='gte30'&& days<30)  return false;
+      var passModified = itemPriceModifiedFilter.some(function(f){
+        if(f==='lt7')   return days < 7;
+        if(f==='gte7')  return days >= 7;
+        if(f==='gte30') return days >= 30;
+        return false;
+      });
+      if(!passModified) return false;
     }
     return true;
   });
   // Tampilkan "X / total" saat ada filter aktif, atau cukup total jika tidak ada
-  var hasFilter = itemPriceFilter||itemPriceUomFilter||itemPriceCurrencyFilter||itemPriceModifiedFilter;
+  var hasFilter = itemPriceFilter||itemPriceUomFilter.length||itemPriceCurrencyFilter.length||itemPriceModifiedFilter.length;
   if(countEl) countEl.textContent = hasFilter ? rows.length+' / '+DB_itemPrices.length : DB_itemPrices.length;
   if(!rows.length){
     tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:2rem">'
@@ -9768,18 +9780,41 @@ function geSaveAll(page) {
 // FILTER PANEL — sistem filter global via slide-in panel dari kanan
 // ══════════════════════════════════════════════════════════════════
 
-// State filter per halaman (nilai live dari panel)
+// State filter per halaman — field array = multi-select, string = single value
 var FP_STATE = {
-  price:     { q:'', uom:'', currency:'', modified:'' },
+  price:     { q:'', uom:[], currency:[], modified:[] },
   exrate:    { q:'' },
-  dlfoh:     { q:'', type:'', sp:'', ml:'' },
+  dlfoh:     { q:'', type:[], sp:[], ml:[] },
   itemfg:    { q:'' },
   kap:       { q:'' },
   masterbom: { q:'' },
-  bom:       { q:'', status:'', ml:'' },
-  history:   { q:'', status:'' },
+  bom:       { q:'', status:[], ml:[] },
+  history:   { q:'', status:[] },
   cogs:      { q:'', date_from:'', date_to:'' }
 };
+
+// Toggle nilai dalam array multi-select filter
+function _fpToggleArr(arr, val) {
+  var i = arr.indexOf(val);
+  if(i >= 0) arr.splice(i, 1); else arr.push(val);
+  return arr;
+}
+
+// Bangun HTML checkbox list untuk multi-select filter
+// items: array of string atau {value, label}
+// stateRef: string "FP_STATE.price.uom" (untuk onchange)
+// currentArr: array nilai yang sudah dipilih
+function _fpCbList(items, stateRef, currentArr) {
+  return '<div class="fp-cb-list">' +
+    items.map(function(item){
+      var val   = typeof item==='object' ? item.value : item;
+      var label = typeof item==='object' ? item.label : item;
+      var chk   = currentArr.indexOf(val) >= 0 ? ' checked' : '';
+      return '<label class="fp-cb-item"><input type="checkbox" value="'+_esc(val)+'"'+chk+
+        ' onchange="_fpToggleArr('+stateRef+',this.value)">'+
+        '<span class="fp-cb-label">'+label+'</span></label>';
+    }).join('') + '</div>';
+}
 
 // Halaman yang sedang dibuka di panel
 var _fpPage = '';
@@ -9805,23 +9840,27 @@ function _fpBuildHTML(page) {
     var uoms = [];
     if(typeof DB_itemPrices!=='undefined') {
       var seen = {};
-      DB_itemPrices.forEach(function(p){ if(p.uom && !seen[p.uom]){seen[p.uom]=1;uoms.push(p.uom);} });
+      DB_itemPrices.forEach(function(p){
+        var u = (p.item_uom||p.uom||'').trim();
+        if(u && !seen[u]){seen[u]=1;uoms.push(u);}
+      });
       uoms.sort();
     }
-    var uom_html = '<option value="">Semua UOM</option>' +
-      uoms.map(function(u){return '<option value="'+u+'">'+u+'</option>';}).join('');
     var s = FP_STATE.price;
+    var currencyItems = ['USD','IDR','EUR','CNY','JPY','SGD'];
+    var modifiedItems = [
+      {value:'lt7',  label:'Kurang dari 7 hari'},
+      {value:'gte7', label:'7 hari atau lebih'},
+      {value:'gte30',label:'30 hari atau lebih'}
+    ];
     return '<div class="fp-section"><span class="fp-section-label">Cari Item</span>' +
       '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.price.q=this.value" style="width:100%"></div>' +
-      '<div class="fp-section"><span class="fp-section-label">UOM</span>' +
-      '<select class="fselect" id="fp_uom" onchange="FP_STATE.price.uom=this.value" style="width:100%">'+uom_html+'</select></div>' +
+      (uoms.length ? '<div class="fp-section"><span class="fp-section-label">UOM</span>' +
+        _fpCbList(uoms, 'FP_STATE.price.uom', s.uom) + '</div>' : '') +
       '<div class="fp-section"><span class="fp-section-label">Currency</span>' +
-      '<select class="fselect" id="fp_currency" onchange="FP_STATE.price.currency=this.value" style="width:100%">' +
-      '<option value="">Semua Currency</option><option>USD</option><option>IDR</option><option>EUR</option><option>CNY</option><option>JPY</option><option>SGD</option></select></div>' +
+        _fpCbList(currencyItems, 'FP_STATE.price.currency', s.currency) + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Tanggal Modifikasi</span>' +
-      '<select class="fselect" id="fp_modified" onchange="FP_STATE.price.modified=this.value" style="width:100%">' +
-      '<option value="">Semua</option><option value="lt7">Kurang dari 7 hari</option>' +
-      '<option value="gte7">7 hari atau lebih</option><option value="gte30">30 hari atau lebih</option></select></div>';
+        _fpCbList(modifiedItems, 'FP_STATE.price.modified', s.modified) + '</div>';
   }
 
   if(page==='exrate') {
@@ -9835,13 +9874,11 @@ function _fpBuildHTML(page) {
     return '<div class="fp-section"><span class="fp-section-label">Cari Category</span>' +
       '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.dlfoh.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Type</span>' +
-      '<select class="fselect" id="fp_type" onchange="FP_STATE.dlfoh.type=this.value" style="width:100%">' +
-      '<option value="">Semua Type</option><option>DL</option><option>FFOH</option><option>VFOH</option></select></div>' +
+        _fpCbList(['DL','FFOH','VFOH'], 'FP_STATE.dlfoh.type', s.type) + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Proses / Setup</span>' +
-      '<select class="fselect" id="fp_sp" onchange="FP_STATE.dlfoh.sp=this.value" style="width:100%">' +
-      '<option value="">Semua</option><option value="Proses">Proses</option><option value="Setup">Setup</option></select></div>' +
+        _fpCbList(['Proses','Setup'], 'FP_STATE.dlfoh.sp', s.sp) + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
-      '<select class="fselect" id="fp_ml" onchange="FP_STATE.dlfoh.ml=this.value" style="width:100%">'+ml_html+'</select></div>';
+        _fpCbList(ml_opts, 'FP_STATE.dlfoh.ml', s.ml) + '</div>';
   }
 
   if(page==='itemfg') {
@@ -9864,24 +9901,34 @@ function _fpBuildHTML(page) {
 
   if(page==='bom') {
     var s = FP_STATE.bom;
-    var ml_sel = ml_opts.map(function(m){
-      return '<option value="'+m+'"'+(s.ml===m?' selected':'')+'>'+m+'</option>';
-    }).join('');
+    var bomStatusItems = [
+      {value:'draft',    label:'Draft'},
+      {value:'pending',  label:'Pending Approval'},
+      {value:'approved', label:'Approved'},
+      {value:'rejected', label:'Rejected'},
+      {value:'cancelled',label:'Cancelled'}
+    ];
     return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
       '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.bom.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
-      '<select class="fselect" id="fp_status" onchange="FP_STATE.bom.status=this.value" style="width:100%">'+bom_status_html+'</select></div>' +
+        _fpCbList(bomStatusItems, 'FP_STATE.bom.status', s.status) + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
-      '<select class="fselect" id="fp_ml" onchange="FP_STATE.bom.ml=this.value" style="width:100%">' +
-      '<option value="">Semua Machine Line</option>'+ml_sel+'</select></div>';
+        _fpCbList(ml_opts, 'FP_STATE.bom.ml', s.ml) + '</div>';
   }
 
   if(page==='history') {
     var s = FP_STATE.history;
+    var histStatusItems = [
+      {value:'draft',    label:'Draft'},
+      {value:'pending',  label:'Pending Approval'},
+      {value:'approved', label:'Approved'},
+      {value:'rejected', label:'Rejected'},
+      {value:'cancelled',label:'Cancelled'}
+    ];
     return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
       '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.history.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
-      '<select class="fselect" id="fp_status" onchange="FP_STATE.history.status=this.value" style="width:100%">'+bom_status_html+'</select></div>';
+        _fpCbList(histStatusItems, 'FP_STATE.history.status', s.status) + '</div>';
   }
 
   if(page==='cogs') {
@@ -9901,10 +9948,13 @@ function _fpBuildHTML(page) {
 // Escape HTML untuk value atribut
 function _esc(v){ return (v||'').replace(/"/g,'&quot;'); }
 
-// Hitung berapa filter aktif (non-kosong) untuk halaman tertentu
+// Hitung berapa filter aktif — string non-kosong atau array non-kosong
 function _fpCountActive(page) {
   var s = FP_STATE[page]; if(!s) return 0;
-  return Object.keys(s).filter(function(k){ return s[k]!==''; }).length;
+  return Object.keys(s).filter(function(k){
+    var v = s[k];
+    return Array.isArray(v) ? v.length > 0 : v !== '';
+  }).length;
 }
 
 // Update badge jumlah filter aktif pada tombol
@@ -9930,17 +9980,14 @@ function openFilterPanel(page) {
   setTimeout(function(){ var q=document.getElementById('fp_q'); if(q) q.focus(); }, 100);
 }
 
-// Restore nilai select dari FP_STATE (karena value atribut tidak set selected)
+// Restore nilai select dari FP_STATE — hanya untuk field single-value (string)
+// Field array (multi-select checkbox) sudah dirender dengan checked via _fpCbList
 function _fpRestoreSelects(page) {
   var s = FP_STATE[page]; if(!s) return;
-  var map = {
-    fp_uom: 'uom', fp_currency: 'currency', fp_modified: 'modified',
-    fp_type: 'type', fp_sp: 'sp', fp_ml: 'ml', fp_status: 'status'
-  };
-  Object.keys(map).forEach(function(id){
-    var key = map[id];
-    if(!(key in s)) return;
-    var el = document.getElementById(id); if(!el) return;
+  // Hanya field yang masih berupa <select> single (string), bukan array
+  Object.keys(s).forEach(function(key){
+    if(Array.isArray(s[key])) return; // skip multi-select
+    var el = document.getElementById('fp_'+key); if(!el || el.tagName!=='SELECT') return;
     el.value = s[key];
   });
 }
@@ -9956,7 +10003,7 @@ function closeFilterPanel() {
 // Reset semua filter untuk halaman aktif
 function resetFilterPanel() {
   var s = FP_STATE[_fpPage]; if(!s) return;
-  Object.keys(s).forEach(function(k){ s[k]=''; });
+  Object.keys(s).forEach(function(k){ s[k] = Array.isArray(s[k]) ? [] : ''; });
   // Re-render panel agar input kembali kosong
   var body = document.getElementById('fp_body');
   if(body) body.innerHTML = _fpBuildHTML(_fpPage);
@@ -9977,24 +10024,19 @@ function applyFilterPanel() {
 function _fpApply(page) {
   var s = FP_STATE[page];
   if(page==='price') {
-    // Sinkron ke variabel lama agar renderItemPrices berjalan
     itemPriceFilter         = s.q.toLowerCase();
-    itemPriceUomFilter      = s.uom;
-    itemPriceCurrencyFilter = s.currency;
-    itemPriceModifiedFilter = s.modified;
+    itemPriceUomFilter      = s.uom.slice();      // array multi-select
+    itemPriceCurrencyFilter = s.currency.slice();
+    itemPriceModifiedFilter = s.modified.slice();
     renderItemPrices();
   } else if(page==='exrate') {
     exrateFilter = s.q.toLowerCase();
     renderExrates();
   } else if(page==='dlfoh') {
-    dlfohFilter = s.q.toLowerCase();
-    // Update select tersembunyi (nilai dipakai di renderDlfoh)
-    var t = document.getElementById('dlfoh_filter_type');
-    var p = document.getElementById('dlfoh_filter_sp');
-    var m = document.getElementById('dlfoh_filter_ml');
-    if(t) t.value = s.type;
-    if(p) p.value = s.sp;
-    if(m) m.value = s.ml;
+    dlfohFilter     = s.q.toLowerCase();
+    dlfohTypeFilter = s.type.slice();
+    dlfohSpFilter   = s.sp.slice();
+    dlfohMlFilter   = s.ml.slice();
     renderDlfoh();
   } else if(page==='itemfg') {
     ifgFilter = s.q.toLowerCase();
@@ -10006,13 +10048,13 @@ function _fpApply(page) {
     mbomFilter = s.q.toLowerCase();
     renderMBom();
   } else if(page==='bom') {
-    bomFilter = s.q.toLowerCase();
-    bomStatusFilter = s.status;
-    bomMlFilter    = s.ml;
+    bomFilter       = s.q.toLowerCase();
+    bomStatusFilter = s.status.slice();
+    bomMlFilter     = s.ml.slice();
     renderBom();
   } else if(page==='history') {
     histFilter       = s.q.toLowerCase();
-    histStatusFilter = s.status;
+    histStatusFilter = s.status.slice();
     renderHistory();
   } else if(page==='cogs') {
     cogsFilter      = s.q.toLowerCase();
