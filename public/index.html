@@ -1778,16 +1778,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-body" style="padding:.75rem">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
         <div class="form-group">
-          <div class="flabel req">Nama COGS Summary</div>
-          <input class="finput" id="cogs_doc_name" placeholder="Contoh: COGS Q1 2026">
+          <div class="flabel req">Customer Name</div>
+          <input class="finput" id="cogs_doc_name" placeholder="Ketik customer untuk filter COGS ID" oninput="updateCogsIdOpts()">
         </div>
         <div class="form-group">
           <div class="flabel">Tanggal</div>
           <input class="finput" type="date" id="cogs_doc_date">
         </div>
         <div class="form-group">
-          <div class="flabel">Keterangan Umum</div>
-          <input class="finput" id="cogs_doc_note" placeholder="Opsional">
+          <div class="flabel">Project Name</div>
+          <input class="finput" id="cogs_doc_note" placeholder="Ketik project untuk filter lebih spesifik" oninput="updateCogsIdOpts()">
         </div>
       </div>
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
@@ -8688,14 +8688,49 @@ function cogsRowSetField(k, field, val){
   }
 }
 
+// ── Helper: kumpulkan bomId yang sudah dipakai di summary lain (bukan yg sedang diedit) ──
+function getUsedCogsIds(){
+  var used=[];
+  (DB.cogs||[]).forEach(function(doc){
+    if(doc.id===cogsEditId) return; // skip dokumen yang sedang diedit
+    (doc.rows||[]).forEach(function(r){
+      var id=r.bomId||r.bom_id||'';
+      if(id) used.push(id);
+    });
+  });
+  return used;
+}
+
+// ── Helper: filter BOM approved sesuai Customer Name & Project Name di header ──
+function getFilteredApprovedBoms(excludeRowKey){
+  var custFilter=(ge('cogs_doc_name')||{value:''}).value.trim().toLowerCase();
+  var projFilter=(ge('cogs_doc_note')||{value:''}).value.trim().toLowerCase();
+  var usedIds=getUsedCogsIds();
+  // bomId yang sudah dipilih di baris lain dalam form ini (tidak diexclude)
+  var selectedInForm=cogsRows.filter(function(r){return r._k!==excludeRowKey;}).map(function(r){return r.bomId;}).filter(Boolean);
+  var allBomAll=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
+  return allBomAll.filter(function(b){
+    if(b.status!=='approved') return false; // hanya approved
+    // Exclude jika sudah dipakai di summary lain DAN tidak sedang dipilih di baris lain form ini
+    if(usedIds.indexOf(b.id)!==-1 && selectedInForm.indexOf(b.id)===-1) return false;
+    // Filter customer (jika diisi)
+    if(custFilter && (b.customer||'').toLowerCase().indexOf(custFilter)===-1) return false;
+    // Filter project (jika diisi, sebagai penyempitan lebih lanjut)
+    if(projFilter && (b.project||'').toLowerCase().indexOf(projFilter)===-1) return false;
+    return true;
+  });
+}
+
+// ── Dipanggil saat header Customer Name / Project Name berubah ──
+function updateCogsIdOpts(){
+  renderCogsFormRows();
+}
+
 // ── Render form rows ──
 function renderCogsFormRows(){
   var tbody=document.getElementById('cogs_form_tbody');
   var tfoot=document.getElementById('cogs_form_tfoot');
   if(!tbody) return;
-
-  var allBom=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
-  var bomOpts=allBom.map(function(b){return '<option value="'+b.id+'">'+b.bomid+' — '+b.product+'</option>';}).join('');
 
   if(!cogsRows.length){
     tbody.innerHTML='<tr><td colspan="17" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah COGS" untuk menambahkan baris</td></tr>';
@@ -8706,10 +8741,20 @@ function renderCogsFormRows(){
   var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
 
   tbody.innerHTML=cogsRows.map(function(r,idx){
+    // Build COGS ID options: filtered approved + current row's selected bom (agar tidak hilang)
+    var filteredBoms=getFilteredApprovedBoms(r._k);
+    var allBomAll=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
+    if(r.bomId && !filteredBoms.some(function(b){return b.id===r.bomId;})){
+      var curBom=allBomAll.find(function(b){return b.id===r.bomId;});
+      if(curBom) filteredBoms=filteredBoms.concat([curBom]);
+    }
+    var rowOpts=filteredBoms.map(function(b){
+      return '<option value="'+b.id+'"'+(b.id===r.bomId?' selected':'')+'>'+b.bomid+' — '+b.product+'</option>';
+    }).join('');
     return '<tr data-cgk="'+r._k+'">'
       +'<td style="text-align:center;color:var(--muted);font-size:.75rem">'+(idx+1)+'</td>'
       +'<td><select class="fselect" style="width:140px;font-size:.72rem" onchange="onCogsBomPick('+r._k+',this.value)">'
-      +'<option value="">— Pilih BOM —</option>'+bomOpts.replace('value="'+r.bomId+'"','value="'+r.bomId+'" selected')+'</select></td>'
+      +'<option value="">— Pilih COGS —</option>'+rowOpts+'</select></td>'
       +'<td><input class="li-input" style="width:140px" value="'+escHtml(r.product)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.customer)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.project)+'" readonly placeholder="Auto"></td>'
@@ -8759,7 +8804,7 @@ function updateCogsTotals(){
 // ── Save document ──
 function saveCogsDoc(){
   var name=(ge('cogs_doc_name')||{value:''}).value.trim();
-  if(!name){toast('Nama COGS Summary wajib diisi.','error');return;}
+  if(!name){toast('Customer Name wajib diisi.','error');return;}
   if(!cogsRows.length){toast('Tambahkan minimal 1 baris BOM.','error');return;}
   var payload={
     name:name,
