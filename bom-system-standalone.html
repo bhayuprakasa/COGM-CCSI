@@ -1151,10 +1151,9 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
         <label class="sa-lbl" for="sa_cb_history">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',null)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
       </div>
-    <input class="finput" style="width:220px" placeholder="🔍 Cari BOM ID / Product..." oninput="filterHistory(this.value)">
   </div>
   <div class="card">
-    <div class="card-head"><div class="card-title">📜 History Transaksi BOM</div><div id="coltoggle_history" style="margin-left:.5rem"></div></div>
+    <div class="card-head"><div class="card-title">📜 History Transaksi BOM</div><div style="display:flex;align-items:center;gap:.5rem"><input class="finput" style="width:200px" placeholder="🔍 Cari BOM ID / Product..." oninput="filterHistory(this.value)"><div id="coltoggle_history"></div></div></div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
