@@ -624,7 +624,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_itemprice" onchange="toggleSelectAll('itemprice',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemprice">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemprice" onclick="deleteSelected('itemprice',deleteSelectedItemPriceRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemprice">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllItemPrices()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -749,7 +748,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_exrate" onchange="toggleSelectAll('exrate',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_exrate">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_exrate" onclick="deleteSelected('exrate',deleteSelectedExrates)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_exrate">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllExrates()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -819,7 +817,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_dlfoh" onchange="toggleSelectAll('dlfoh',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_dlfoh">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_dlfoh" onclick="deleteSelected('dlfoh',deleteSelectedDlfoh)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_dlfoh">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllDlfoh()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -919,7 +916,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_itemfg" onchange="toggleSelectAll('itemfg',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemfg">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemfg" onclick="deleteSelected('itemfg',deleteSelectedItemFgRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemfg">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllItemFg()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1029,7 +1025,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_kap" onchange="toggleSelectAll('kap',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_kap">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_kap" onclick="deleteSelected('kap',deleteSelectedKap)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_kap">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllKap()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1132,7 +1127,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_masterbom" onchange="toggleSelectAll('masterbom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_masterbom">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_masterbom" onclick="deleteSelected('masterbom',deleteSelectedMBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_masterbom">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllMBom()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1246,7 +1240,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_bom" onchange="toggleSelectAll('bom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_bom">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_bom" onclick="deleteSelected('bom',deleteSelectedBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_bom">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllBom()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1381,7 +1374,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_history" onchange="toggleSelectAll('history',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_history">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',deleteSelectedHistory)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllHistory()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1733,7 +1725,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <input type="checkbox" class="sa-cb" id="sa_cb_cogs" onchange="toggleSelectAll('cogs',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_cogs">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_cogs" onclick="deleteSelected('cogs',deleteSelectedCogs)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_cogs">0</span>)</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteAllCogs()" style="margin-left:.25rem">🗑 Hapus Semua</button>
       </div>
     </div>
     <div class="ab-right">
