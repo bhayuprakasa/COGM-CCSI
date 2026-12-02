@@ -849,14 +849,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </select>
         </div>
         <div class="form-group">
-          <div class="flabel">Created Date Time</div>
-          <input class="finput" id="dlfoh_created" readonly>
-        </div>
-        <div class="form-group">
-          <div class="flabel req">Rate (IDR/Jam)</div>
-          <input class="finput" type="number" id="dlfoh_rate_process" placeholder="0">
-        </div>
-        <div class="form-group">
           <div class="flabel">Machine Line</div>
           <!-- Perubahan Machine Line otomatis memperbarui Category ID -->
           <select class="fselect" id="dlfoh_machine_line" onchange="autoGenDlfohCatid()">
@@ -877,6 +869,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <option value="Setup">Setup</option>
             <option value="Proses">Proses</option>
           </select>
+        </div>
+        <div class="form-group">
+          <div class="flabel req">Rate (IDR/Jam)</div>
+          <input class="finput" type="number" id="dlfoh_rate_process" placeholder="0">
         </div>
         <!-- Category ID dipindah ke bawah, auto-generate dari Type + Machine Line + Setup/Proses -->
         <div class="form-group" style="grid-column:1/-1">
@@ -2838,7 +2834,7 @@ function openDlfohForm(id){try{
   setVal('dlfoh_type','');
   setVal('dlfoh_rate_process','');
   setVal('dlfoh_machine_line','');
-  document.getElementById('dlfoh_created').value=nowStr();
+  // dlfoh_created field removed from form
   if(id){
     setText('dlfoh_form_title','Edit DL-FOH');
     var rec=DB.dlfoh.find(function(x){return x.id===id;});
@@ -2884,7 +2880,7 @@ function saveDlfoh(){try{
     else{apiSave(API.dlfoh.create({catid,desc,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH disimpan.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
     return;
   }
-  const created=document.getElementById('dlfoh_created').value;
+  const created=nowStr(); // created date from system time (field removed)
   if(!catid||!type){toast('Category ID dan Type wajib diisi.','error');return;}
   if(editId){
     const rec=DB.dlfoh.find(d=>d.id===editId);
