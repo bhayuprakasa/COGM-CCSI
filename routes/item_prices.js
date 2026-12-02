@@ -39,67 +39,42 @@ router.get('/item-prices/:itemCode/logs', requireAuth, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
-// ── POST create/update item price (upsert) ──
+// ── POST create item price (insert only — tidak boleh duplikat) ──
 router.post('/item-prices', requireEdit, async (req,res) => {
   try {
     const {item_code, item_name, uom, currency, price, hedging, landed, note,
            loose_tube_qty, fiber_per_tube_qty, keterangan} = req.body;
     if(!item_code) return res.status(400).json({error:'Item Code wajib.'});
 
+    // Tolak jika item_code sudah ada — gunakan PUT untuk update
+    const [existing] = await query(`SELECT id FROM item_prices WHERE item_code=?`, [item_code]);
+    if(existing) return res.status(409).json({error:'Item Code "'+item_code+'" sudah ada. Gunakan Edit untuk mengubah data.'});
+
     // total_fiber_qty dihitung server-side dari perkalian loose_tube_qty × fiber_per_tube_qty
     const looseTube    = parseInt(loose_tube_qty)||0;
     const fiberPerTube = parseInt(fiber_per_tube_qty)||0;
     const totalFiber   = looseTube * fiberPerTube;
 
-    // Check existing price
-    const [existing] = await query(`SELECT * FROM item_prices WHERE item_code=?`, [item_code]);
+    // Insert new price — termasuk item_name, uom, fiber spec, dan keterangan
+    await query(`INSERT INTO item_prices
+      (item_code,item_name,uom,currency,price,hedging,landed,
+       loose_tube_qty,fiber_per_tube_qty,total_fiber_qty,keterangan,
+       created_by,created_dt,modified_by,modified_dt)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [item_code, item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
+       parseFloat(landed)||0,
+       looseTube, fiberPerTube, totalFiber, keterangan||'',
+       who(req), now(), who(req), now()]);
 
-    if(existing) {
-      // Log the change
-      await query(`INSERT INTO item_price_logs
-        (item_code,old_price,new_price,old_currency,new_currency,old_hedging,new_hedging,
-         old_landed,new_landed,changed_by,changed_dt,note)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [item_code,
-         existing.price, parseFloat(price)||0,
-         existing.currency, currency||'USD',
-         existing.hedging, parseFloat(hedging)||0,
-         existing.landed, parseFloat(landed)||0,
-         who(req), now(), note||'']);
+    // Log first entry
+    await query(`INSERT INTO item_price_logs
+      (item_code,old_price,new_price,old_currency,new_currency,old_hedging,new_hedging,
+       old_landed,new_landed,changed_by,changed_dt,note)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [item_code, 0, parseFloat(price)||0, '', currency||'USD', 0, parseFloat(hedging)||0,
+       0, parseFloat(landed)||0, who(req), now(), note||'Harga awal']);
 
-      // Update price — termasuk item_name, uom, fiber spec, dan keterangan
-      await query(`UPDATE item_prices SET
-        item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?,
-        loose_tube_qty=?, fiber_per_tube_qty=?, total_fiber_qty=?, keterangan=?,
-        modified_by=?, modified_dt=? WHERE item_code=?`,
-        [item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
-         parseFloat(landed)||0,
-         looseTube, fiberPerTube, totalFiber, keterangan||'',
-         who(req), now(), item_code]);
-
-      res.json({ok:true, action:'updated'});
-    } else {
-      // Insert new price — termasuk item_name, uom, fiber spec, dan keterangan
-      await query(`INSERT INTO item_prices
-        (item_code,item_name,uom,currency,price,hedging,landed,
-         loose_tube_qty,fiber_per_tube_qty,total_fiber_qty,keterangan,
-         created_by,created_dt,modified_by,modified_dt)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [item_code, item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
-         parseFloat(landed)||0,
-         looseTube, fiberPerTube, totalFiber, keterangan||'',
-         who(req), now(), who(req), now()]);
-
-      // Log first entry
-      await query(`INSERT INTO item_price_logs
-        (item_code,old_price,new_price,old_currency,new_currency,old_hedging,new_hedging,
-         old_landed,new_landed,changed_by,changed_dt,note)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-        [item_code, 0, parseFloat(price)||0, '', currency||'USD', 0, parseFloat(hedging)||0,
-         0, parseFloat(landed)||0, who(req), now(), note||'Harga awal']);
-
-      res.json({ok:true, action:'created'});
-    }
+    res.json({ok:true, action:'created'});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
