@@ -278,8 +278,8 @@ router.post('/bom', requireEdit, async (req,res) => {
     if(!product) return res.status(400).json({error:'Product Name wajib.'});
     if(!groups?.length) return res.status(400).json({error:'Pilih Master BOM ID untuk memuat Machine Line.'});
     const seq   = await nextSeq('bom');
-    const bomid = 'BOM-'+String(seq).padStart(4,'0');
-    const id    = 'BOMREC-'+bomid;
+    const bomid = 'COGS-'+String(seq).padStart(4,'0');
+    const id    = 'COGSREC-'+bomid;
     const rateSnap = parseFloat(usd_rate_snapshot)||0;
     await query(`INSERT INTO bom (id,bomid,product,customer,project,fiber_cnt,buffer_qty,fiber_qty,price_id,master_bom_id,master_route_id,item_code,usd_rate_snapshot,status,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [id,bomid,product,customer||'',project||'',fiber_cnt||'',buffer_qty||'',fiber_qty||'',price_id||'',master_bom_id||'',master_route_id||'',item_code||'',rateSnap,'draft',who(req),now(),who(req),now()]);
