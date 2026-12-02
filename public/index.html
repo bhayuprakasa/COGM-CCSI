@@ -1529,34 +1529,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           COGS = Master BOM (Qty × Item Price × Exchange Rate)<br>
           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + Master Route (Durasi Waktu × Rate DL-FOH)
         </div>
-        <div style="margin-top:1rem;overflow-x:auto">
-          <table style="width:100%;border-collapse:collapse;font-size:.82rem">
-            <thead>
-              <tr style="background:var(--s3)">
-                <th style="padding:.5rem .75rem;text-align:left;border:1px solid var(--b2);color:var(--t2);font-weight:600">Komponen</th>
-                <th style="padding:.5rem .75rem;text-align:left;border:1px solid var(--b2);color:var(--t2);font-weight:600">Definisi</th>
-                <th style="padding:.5rem .75rem;text-align:left;border:1px solid var(--b2);color:var(--t2);font-weight:600">Satuan</th>
-                <th style="padding:.5rem .75rem;text-align:center;border:1px solid var(--b2);color:var(--t2);font-weight:600">Menu Sumber</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master BOM</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Σ (Qty × Item Price × Exchange Rate) — harga dasar tanpa landed/hedging</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">Item Price + Exchange Rate + Master BOM</span></td></tr>
-              <tr style="background:var(--s2)"><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master Route (DL)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Durasi waktu × Rate DL — upah tenaga kerja langsung</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH (tipe Labour) + Master Route</span></td></tr>
-              <tr><td style="padding:.45rem .75rem;border:1px solid var(--b2)">Master Route (FOH)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t2)">Durasi waktu × Rate FOH — overhead pabrik (mesin, utilitas)</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);color:var(--t3)">IDR / km</td><td style="padding:.45rem .75rem;border:1px solid var(--b2);text-align:center"><span style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:1px 6px;font-size:.75rem">DL-FOH (tipe Machine/Overhead) + Master Route</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div style="margin-top:.75rem;display:flex;gap:1.5rem;flex-wrap:wrap">
-          <div style="background:var(--s3);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem 1rem;font-size:.8rem">
-            <span style="color:var(--t3)">COGS = </span><span style="color:var(--t1)">COGS + Finished Goods Awal − Finished Goods Akhir</span>
-          </div>
-          <div style="background:var(--s3);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem 1rem;font-size:.8rem">
-            <span style="color:var(--t3)">Cost/km = </span><span style="color:var(--t1)">COGS ÷ Total km diproduksi</span>
-          </div>
-          <div style="background:var(--s3);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem 1rem;font-size:.8rem">
-            <span style="color:var(--t3)">Material% = </span><span style="color:var(--t1)">Direct Material ÷ COGS × 100</span>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -1707,45 +1679,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
 
-    <!-- Benchmark industri -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title"><span class="card-title-icon">📊</span> Benchmark Komposisi COGS — Kabel Fiber Optic</div>
-      </div>
-      <div class="card-body">
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1rem">
-          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.75rem;text-align:center">
-            <div style="font-size:1.3rem;font-weight:800;color:var(--cyan)">60–75%</div>
-            <div style="font-size:.72rem;color:var(--t2);margin-top:.25rem">Direct Material</div>
-            <div style="font-size:.65rem;color:var(--t3);margin-top:.15rem">Optical fiber, jacket, dll</div>
-          </div>
-          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.75rem;text-align:center">
-            <div style="font-size:1.3rem;font-weight:800;color:var(--cyan)">8–15%</div>
-            <div style="font-size:.72rem;color:var(--t2);margin-top:.25rem">Direct Labor</div>
-            <div style="font-size:.65rem;color:var(--t3);margin-top:.15rem">Upah tenaga produksi</div>
-          </div>
-          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.75rem;text-align:center">
-            <div style="font-size:1.3rem;font-weight:800;color:var(--cyan)">10–20%</div>
-            <div style="font-size:.72rem;color:var(--t2);margin-top:.25rem">Overhead (FOH)</div>
-            <div style="font-size:.65rem;color:var(--t3);margin-top:.15rem">Listrik, utilitas</div>
-          </div>
-          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.75rem;text-align:center">
-            <div style="font-size:1.3rem;font-weight:800;color:var(--cyan)">3–8%</div>
-            <div style="font-size:.72rem;color:var(--t2);margin-top:.25rem">Depreciation</div>
-            <div style="font-size:.65rem;color:var(--t3);margin-top:.15rem">Penyusutan mesin</div>
-          </div>
-        </div>
-        <div style="border-top:1px solid var(--b1);padding-top:.75rem">
-          <div style="font-size:.75rem;font-weight:600;color:var(--t2);margin-bottom:.4rem">⚠️ Red Flags yang Perlu Diinvestigasi:</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.35rem;font-size:.75rem;color:var(--t3)">
-            <div>• Material cost &gt; 80% → cek harga beli, kurs, atau waste factor</div>
-            <div>• Labor cost &gt; 20% → cek efisiensi jam kerja atau lembur berlebihan</div>
-            <div>• WIP Akhir &gt;&gt; WIP Awal → ada PO yang tidak selesai tepat waktu</div>
-            <div>• Cost/km naik &gt; 10% MoM → perlu analisis per komponen</div>
-          </div>
-        </div>
-      </div>
-    </div>
 
   </div>
 </div>
