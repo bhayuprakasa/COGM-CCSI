@@ -112,11 +112,11 @@ function requireEdit(req, res, next) {
     const role = req.user.role;
     // Role sistem yang selalu bisa edit
     if (['admin', 'editor'].includes(role)) return next();
-    // Custom role: cek kolom can_edit di roles_config
+    // Custom role: can_delete mencakup semua akses (delete > edit), can_edit mencakup tambah+ubah
     try {
       const { query } = require('./database');
-      const rows = await query(`SELECT can_edit FROM roles_config WHERE role=? AND deleted=0`, [role]);
-      if (rows.length && rows[0].can_edit) return next();
+      const rows = await query(`SELECT can_edit, can_delete FROM roles_config WHERE role=? AND deleted=0`, [role]);
+      if (rows.length && (rows[0].can_edit || rows[0].can_delete)) return next();
     } catch(e) {
       console.error('requireEdit DB check error:', e.message);
     }
