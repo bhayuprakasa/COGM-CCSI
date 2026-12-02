@@ -1798,7 +1798,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <table class="tbl" style="min-width:1600px;font-size:.77rem">
           <thead><tr>
             <th style="width:36px;text-align:center">No</th>
-            <th style="min-width:130px">BOM ID</th>
+            <th style="min-width:130px">COGS ID</th>
             <th style="min-width:155px">Product Name</th>
             <th style="min-width:120px">Customer</th>
             <th style="min-width:120px">Project Name</th>
@@ -7289,7 +7289,7 @@ function renderHistory(){try{
   const w=document.getElementById('coltoggle_history');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('history');
   const thead=document.getElementById('history_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'history\',this.checked)" title="Pilih Semua"></th>'+[
-    col('history','bomid')&&'<th>BOM ID</th>',col('history','product')&&'<th>Product</th>',
+    col('history','bomid')&&'<th>COGS ID</th>',col('history','product')&&'<th>Product</th>',
     col('history','customer')&&'<th>Customer</th>',col('history','mlines')&&'<th>Machine Lines</th>',col('history','status')&&'<th>Status</th>',
     col('history','sby')&&'<th>Submitted By</th>',col('history','aby')&&'<th>Approved By</th>',
     col('history','adt')&&'<th>Approval Date</th>',col('history','cdt')&&'<th>Created</th>',
@@ -8914,9 +8914,8 @@ function viewCogsDoc(id){
     +'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:1300px">'
     +'<thead><tr style="background:rgba(0,0,0,.3)">'
     +'<th style="padding:.35rem .5rem;text-align:center">No</th>'
-    +'<th style="padding:.35rem .5rem">BOM ID</th><th style="padding:.35rem .5rem">Product</th>'
-    +'<th style="padding:.35rem .5rem">Customer</th><th style="padding:.35rem .5rem">Project</th>'
-    +'<th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
+    +'<th style="padding:.35rem .5rem">COGS ID</th><th style="padding:.35rem .5rem">Product</th>'
+    +'<th style="padding:.35rem .5rem">Project</th><th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
     +'<th style="padding:.35rem .5rem">Jenis Fiber</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">Length Qty(USD)</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">RM Others(USD)</th>'
