@@ -9809,6 +9809,12 @@ function geSaveAll(page) {
   toast('Menyimpan '+promises.length+' baris...','info');
 
   Promise.all(promises).then(function(){
+    // Keluar dari mode Edit Grid setelah simpan semua
+    GE[page] = null;
+    var btn = document.getElementById('ge_toggle_'+page);
+    var sab = document.getElementById('ge_saveall_'+page);
+    if(btn){ btn.textContent='✎ Edit Grid'; btn.style.color=''; btn.style.borderColor=''; }
+    if(sab) sab.style.display='none';
     geRender(page);
     if(errors>0) toast(saved+' berhasil disimpan, '+errors+' gagal','error');
     else toast(saved+' baris berhasil disimpan','success');
