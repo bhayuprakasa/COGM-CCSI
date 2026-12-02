@@ -5150,6 +5150,16 @@ function deleteMBomLine(gIdx,lIdx){
 }
 
 function onMBomItemCode(gIdx,lIdx,code,forcedName){
+  // Cek duplikat item_code dalam machine line yang sama
+  if(code){
+    const dupIdx=mbomGroups[gIdx].lines.findIndex((ln,i)=>i!==lIdx && ln.item_code===code);
+    if(dupIdx!==-1){
+      toast('Item Code "'+code+'" sudah ada di baris '+(dupIdx+1)+' pada machine line ini.','error');
+      const row2=document.querySelector('tr[data-mg="'+gIdx+'"][data-ml="'+lIdx+'"]');
+      if(row2){const ci=row2.querySelector('.mbom-line-code');if(ci)ci.value=mbomGroups[gIdx].lines[lIdx].item_code||'';}
+      return;
+    }
+  }
   // Lookup dari DB_itemPrices — Master Item sudah dihapus
   const item=DB_itemPrices.find(p=>p.item_code===code);
   const row=document.querySelector('tr[data-mg="'+gIdx+'"][data-ml="'+lIdx+'"]');
