@@ -1794,6 +1794,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <input class="finput" id="cogs_doc_note" placeholder="Opsional">
         </div>
       </div>
+      <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
+      <div style="margin-bottom:.5rem">
+        <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah COGS</button>
+      </div>
       <div style="overflow-x:auto">
         <table class="tbl" style="min-width:1600px;font-size:.77rem">
           <thead><tr>
@@ -1836,8 +1840,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </tfoot>
         </table>
       </div>
-      <!-- Tombol tambah baris di area lines, konsisten dengan menu lain -->
-      <button class="btn btn-ghost btn-sm" style="margin-top:.5rem" onclick="addCogsRow()">+ Tambah COGS</button>
     </div>
   </div>
 
