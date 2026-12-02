@@ -1283,7 +1283,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card">
       <div class="card-head">
         <div class="card-title"><span class="card-title-icon">📋</span><span id="bom_form_title">COGS Calculated Baru</span></div>
-        <div style="display:flex;gap:.4rem">
+        <div style="display:flex;gap:.4rem" id="bom_form_btns">
           <button class="btn btn-secondary btn-sm" onclick="closeBomForm()">Batal</button>
           <button class="btn btn-primary btn-sm" onclick="saveBom()">Simpan BOM</button>
         </div>
@@ -1355,7 +1355,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 
         <!-- MACHINE LINE GROUPS - loaded from Master BOM -->
         <div class="sec-head">Lines — Material &amp; DL-FOH (dari Master BOM)</div>
-        <div style="padding:.75rem 1rem;background:var(--cyan-g);border:1px solid rgba(34,211,238,.15);border-radius:var(--r);margin-bottom:.75rem;font-size:.8rem;color:var(--t2)">
+        <div id="bom_info_block" style="padding:.75rem 1rem;background:var(--cyan-g);border:1px solid rgba(34,211,238,.15);border-radius:var(--r);margin-bottom:.75rem;font-size:.8rem;color:var(--t2)">
           ℹ️ Pilih <strong>Master BOM ID</strong> di header untuk memuat Machine Line, material, dan DL-FOH secara otomatis. Anda hanya perlu melengkapi data amount.
         </div>
         <div id="bom_machine_groups"></div>
@@ -1791,6 +1791,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <th style="width:36px;text-align:center">No</th>
             <th style="min-width:130px">BOM ID</th>
             <th style="min-width:155px">Product Name</th>
+            <th style="min-width:120px">Customer</th>
             <th style="min-width:120px">Project Name</th>
             <th style="min-width:80px;text-align:right">Est Qty</th>
             <th style="min-width:100px">Jenis Fiber</th>
@@ -1809,7 +1810,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <tbody id="cogs_form_tbody"></tbody>
           <tfoot id="cogs_form_tfoot" style="display:none">
             <tr style="background:rgba(99,102,241,.08);font-weight:700;font-size:.77rem">
-              <td colspan="4" style="padding:.45rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>
+              <td colspan="5" style="padding:.45rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>
               <td id="cft_qty"   style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
               <td></td>
               <td id="cft_fiber" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
@@ -3678,12 +3679,110 @@ function openBomForm(id){try{
   const bfs=ge('bom_form_section');if(bfs)bfs.scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openBomForm:",e);}}
 
+// Flag menandakan form dibuka dalam mode read-only dari history
+var bomFormReadOnlyMode = false;
+
 function closeBomForm(){try{
   setDisp('bom_form_section','none');
   const blc=ge('bom_list_card');if(blc)blc.style.display='';
   bomGroups=[];
   bomRouting=[];
+  if(bomFormReadOnlyMode){
+    bomFormReadOnlyMode=false;
+    // Restore tombol Save/Batal dan info block ke kondisi semula
+    var btns=ge('bom_form_btns');
+    if(btns)btns.innerHTML='<button class="btn btn-secondary btn-sm" onclick="closeBomForm()">Batal</button><button class="btn btn-primary btn-sm" onclick="saveBom()">Simpan BOM</button>';
+    var ib=ge('bom_info_block');if(ib)ib.style.display='';
+    // Re-enable semua input yang dinonaktifkan
+    var fs=ge('bom_form_section');
+    if(fs)fs.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(function(el){el.disabled=false;});
+    // Kembali ke halaman history
+    goPage('history');
+  }
 }catch(e){console.warn("closeBomForm:",e);}}
+
+// Tampilkan detail COGS Approved dalam layout form seperti COGS Calculated
+function viewHistoryBomFull(id){try{
+  function doShow(bom){
+    if(!bom){toast('Data tidak ditemukan.','error');return;}
+
+    // Salin groups ke global state persis seperti openBomForm
+    bomGroups=JSON.parse(JSON.stringify(bom.groups||[]));
+    bomRouting=(bom.routing||[]).map(function(r){return{
+      cat:r.cat||'',cat_desc:r.cat_desc||'',type:r.type||'',
+      process_time:parseFloat(r.process_time)||0,setup_time:parseFloat(r.setup_time)||0,
+      factor:parseFloat(r.factor)||1,total_hour:parseFloat(r.total_hour)||0,total_cost:parseFloat(r.total_cost)||0,
+    };});
+    bomGroups.forEach(function(g){
+      if(!g.dlfohLines)g.dlfohLines=[];
+      g.kapPct=parseFloat(g.kapPct||g.kap_pct)||100;
+      g.dlLot =parseFloat(g.dlLot ||g.dl_lot )||1;
+      g.fohLot=parseFloat(g.fohLot||g.foh_lot)||1;
+      g.speed =parseFloat(g.speed)||1;
+      var _fq=parseFloat(bom.fiber_qty)||1;
+      var _ltq=parseFloat(bom.fiber_cnt)||1;
+      g.lengthQty=getLengthQtyForMachineLine(g.machine_line,_fq,_ltq);
+      g.dlfohLines=g.dlfohLines.map(function(dl){
+        var idx=parseFloat(dl.index!==undefined?dl.index:(dl.idx||0));
+        return{cat:dl.cat||'',type:dl.type||'',index:idx,index_manual:!!(dl.index_manual),
+          setup:parseFloat(dl.setup)||0,factor:parseFloat(dl.factor)||1,
+          total_hour:parseFloat(dl.total_hour)||0,total_cost:parseFloat(dl.total_cost)||0};
+      });
+    });
+    bomUsdRate=getLatestRate('USD')||parseFloat(bom.usd_rate_snapshot);
+
+    // Isi semua field header form
+    setVal('bom_edit_id',bom.id);
+    setVal('bom_id_disp',bom.bomid);
+    setVal('bom_product',bom.product||'');
+    setVal('bom_customer',bom.customer||'');
+    setVal('bom_project',bom.project||'');
+    setVal('bom_fiber_cnt',bom.fiber_cnt||'');
+    setVal('bom_buffer_qty',bom.buffer_qty||'');
+    setVal('bom_fiber_qty',bom.fiber_qty||'');
+    setVal('bom_price_id',bom.price_id||'');
+    setVal('bom_master_bom_id',bom.master_bom_id||'');
+    setVal('bom_master_route_id',bom.master_route_id||'');
+    setVal('bom_product_code',bom.product_code||'');
+    setVal('bom_item_code',bom.item_code||'');
+    setVal('bom_item_code_name',bom.item_code?((DB.kap||[]).find(function(k){return k.item_code===bom.item_code;})||{}).item_name||'':'');
+
+    // Render groups ke form
+    renderBomGroups();
+
+    // Navigasi ke halaman bom dan tampilkan form
+    bomFormReadOnlyMode=true;
+    goPage('bom');
+    setText('bom_form_title','Detail COGS Approved: '+bom.bomid);
+    setDisp('bom_form_section','');
+    var blc=ge('bom_list_card');if(blc)blc.style.display='none';
+
+    // Ganti tombol Save/Batal dengan tombol Tutup saja
+    var btns=ge('bom_form_btns');
+    if(btns)btns.innerHTML='<button class="btn btn-secondary btn-sm" onclick="closeBomForm()">✕ Tutup</button>';
+
+    // Sembunyikan info block "Pilih Master BOM ID..."
+    var ib=ge('bom_info_block');if(ib)ib.style.display='none';
+
+    // Nonaktifkan semua input di form (read-only)
+    var fs=ge('bom_form_section');
+    if(fs){
+      fs.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(function(el){el.disabled=true;});
+      // Sembunyikan tombol aksi di dalam machine groups (tambah/hapus item)
+      fs.querySelectorAll('#bom_machine_groups button, #bom_machine_groups .search-icon').forEach(function(el){el.style.display='none';});
+    }
+  }
+
+  // Muat data segar dari API
+  if(typeof API!=='undefined'){
+    fetch(window.location.origin+'/api/bom/history',{headers:{'x-token':localStorage.getItem('cogs_token')||''},cache:'no-cache'})
+      .then(function(r){return r.json();})
+      .then(function(list){DB.bomHistory=list;doShow(list.find(function(x){return x.id===id;}));})
+      .catch(function(){doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));});
+  } else {
+    doShow((DB.bomHistory||[]).find(function(x){return x.id===id;}));
+  }
+}catch(e){console.warn("viewHistoryBomFull:",e);}}
 
 // ── MACHINE LINE GROUPS ──
 function populateBomMachineKapSelects(){
@@ -3822,7 +3921,7 @@ function renderBomGroups(){
             <!-- Total Material per line group di dalam tabel — kolom kanan -->
             <tfoot>
               <tr style="background:rgba(0,0,0,.18)">
-                <td colspan="10" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material</td>
+                <td colspan="10" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
                 <td style="text-align:right;padding:.35rem .6rem;color:var(--amber);font-family:var(--fm);font-size:.8rem;font-weight:700" id="grp_subtotal_idr_${gIdx}">0</td>
                 <td></td>
               </tr>
@@ -3849,7 +3948,7 @@ function renderBomGroups(){
           <!-- Total DL-FOH dan Sub Total machine line — semua di kanan -->
           <div style="display:flex;align-items:center;justify-content:flex-end;margin-top:.4rem;flex-wrap:wrap;gap:.4rem">
             ${g.fromMaster?'':(`<button class="btn btn-ghost btn-sm" style="margin-right:auto" onclick="addDlfohLineToGroup(${gIdx})">+ Tambah Category</button>`)}
-            <div class="stat-pill" style="border-color:var(--amber)"><span class="sp-label">Total DL-FOH (IDR)</span><span class="sp-val" style="color:var(--amber)" id="grp_dlfoh_idr_${gIdx}">0</span></div>
+            <div class="stat-pill"><span class="sp-label">Total DL-FOH (IDR)</span><span class="sp-val" id="grp_dlfoh_idr_${gIdx}">0</span></div>
           </div>
           <!-- Sub Total per machine line = Material + DL-FOH, di kanan -->
           <div style="display:flex;justify-content:flex-end;margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--b1)">
@@ -7206,7 +7305,7 @@ function renderHistory(){try{
     ${col('history','aby')?`<td class="audit-cell">${b.approved_by||'—'}</td>`:''}
     ${col('history','adt')?`<td class="audit-cell">${b.approval_date||'—'}</td>`:''}
     ${col('history','cdt')?`<td class="audit-cell">${b.created||'—'}</td>`:''}
-    ${col('history','action')?`<td><button class="btn btn-ghost btn-xs" onclick="viewBomDetail('${b.id}','history')">👁 Detail</button></td>`:''}
+    ${col('history','action')?`<td><button class="btn btn-ghost btn-xs" onclick="viewHistoryBomFull('${b.id}')">👁 Detail</button></td>`:''}
   </tr>`).join('');
 }catch(e){console.warn("renderHistory:",e);}}
 
@@ -8463,7 +8562,7 @@ function getCogsBomData(bomId){
   var fohvIDR=sumDlfohType(function(t){return t==='Overhead'||t==='Other';});
 
   return {
-    product:bom.product||'', project:bom.project||'',
+    product:bom.product||'', customer:bom.customer||'', project:bom.project||'',
     jenisFiber:jenisFiber,
     fiberUSD:fiberUSD, rmOthers:rmOthers, usdRate:usdRate,
     dlIDR:dlIDR, fohfIDR:fohfIDR, fohvIDR:fohvIDR, bomid:bom.bomid
@@ -8499,6 +8598,7 @@ function openCogsForm(docId){
         _k: i+1,
         bomId:     r.bomId     || r.bom_id      || '',
         product:   r.product   || '',
+        customer:  r.customer  || '',
         project:   r.project   || '',
         estQty:    parseFloat(r.estQty    || r.est_qty)   || 0,
         jenisFiber:r.jenisFiber|| r.jenis_fiber || '',
@@ -8533,7 +8633,7 @@ function closeCogsForm(){
 // ── Add row ──
 function addCogsRow(){
   cogsRowSeq++;
-  cogsRows.push({_k:cogsRowSeq,bomId:'',product:'',project:'',
+  cogsRows.push({_k:cogsRowSeq,bomId:'',product:'',customer:'',project:'',
     estQty:0,jenisFiber:'',fiberUSD:0,rmOthers:0,usdRate:0,
     totalIDR:0,dlIDR:0,fohfIDR:0,fohvIDR:0,cogsIDR:0,cogsUSD:0,note:''});
   renderCogsFormRows();
@@ -8551,7 +8651,7 @@ function onCogsBomPick(k, bomId){
   r.bomId=bomId;
   var d=getCogsBomData(bomId);
   if(d){
-    r.product=d.product; r.project=d.project;
+    r.product=d.product; r.customer=d.customer; r.project=d.project;
     // auto-fill jenis fiber jika field masih kosong atau BOM baru dipilih
     if(d.jenisFiber) r.jenisFiber=d.jenisFiber;
     r.fiberUSD=d.fiberUSD; r.rmOthers=d.rmOthers;
@@ -8603,6 +8703,7 @@ function renderCogsFormRows(){
       +'<td><select class="fselect" style="width:140px;font-size:.72rem" onchange="onCogsBomPick('+r._k+',this.value)">'
       +'<option value="">— Pilih BOM —</option>'+bomOpts.replace('value="'+r.bomId+'"','value="'+r.bomId+'" selected')+'</select></td>'
       +'<td><input class="li-input" style="width:140px" value="'+escHtml(r.product)+'" readonly placeholder="Auto"></td>'
+      +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.customer)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" style="width:110px" value="'+escHtml(r.project)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" type="number" step="0.01" style="width:70px;text-align:right" value="'+(r.estQty||0)+'"'
       +' oninput="cogsRowSetField('+r._k+',\'estQty\',parseFloat(this.value)||0)"></td>'
@@ -8749,6 +8850,7 @@ function viewCogsDoc(id){
   var rows=(doc.rows||[]).map(function(r){return{
     bomId:     r.bomId     ||r.bom_id     ||'',
     product:   r.product   ||'',
+    customer:  r.customer  ||'',
     project:   r.project   ||'',
     estQty:    parseFloat(r.estQty    ||r.est_qty)  ||0,
     jenisFiber:r.jenisFiber||r.jenis_fiber||'',
@@ -8767,6 +8869,7 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;text-align:center;color:var(--muted)">'+(i+1)+'</td>'
     +'<td style="padding:.4rem .5rem"><span class="run-num" style="font-size:.7rem">'+(r.bomId||'—')+'</span></td>'
     +'<td style="padding:.4rem .5rem"><strong style="font-size:.8rem">'+(r.product||'—')+'</strong></td>'
+    +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.customer||'—')+'</td>'
     +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.project||'—')+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm)">'+fmt_num(r.estQty||0,3)+'</td>'
     +'<td style="padding:.4rem .5rem;font-size:.75rem">'+(r.jenisFiber||'—')+'</td>'
@@ -8782,7 +8885,7 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;font-size:.72rem;color:var(--muted)">'+(r.note||'—')+'</td>'
     +'</tr>';}).join('');
   var totRow='<tr style="background:rgba(99,102,241,.1);font-weight:700;font-size:.76rem">'
-    +'<td colspan="4" style="padding:.4rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>'
+    +'<td colspan="5" style="padding:.4rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>'
     +'<td></td><td></td>'
     +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan)">'+fmt_num(rows.reduce(function(s,r){return s+(r.fiberUSD||0);},0),3)+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan)">'+fmt_num(rows.reduce(function(s,r){return s+(r.rmOthers||0);},0),3)+'</td>'
@@ -8802,7 +8905,8 @@ function viewCogsDoc(id){
     +'<thead><tr style="background:rgba(0,0,0,.3)">'
     +'<th style="padding:.35rem .5rem;text-align:center">No</th>'
     +'<th style="padding:.35rem .5rem">BOM ID</th><th style="padding:.35rem .5rem">Product</th>'
-    +'<th style="padding:.35rem .5rem">Project</th><th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
+    +'<th style="padding:.35rem .5rem">Customer</th><th style="padding:.35rem .5rem">Project</th>'
+    +'<th style="padding:.35rem .5rem;text-align:right">Est Qty</th>'
     +'<th style="padding:.35rem .5rem">Jenis Fiber</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">Length Qty(USD)</th>'
     +'<th style="padding:.35rem .5rem;text-align:right">RM Others(USD)</th>'
