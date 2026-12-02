@@ -839,16 +839,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <input type="hidden" id="dlfoh_edit_id">
       <div class="form-grid fg-2">
         <div class="form-group">
-          <div class="flabel req">Category ID</div>
-          <input class="finput" id="dlfoh_catid" placeholder="Contoh: DL-001">
-        </div>
-        <div class="form-group">
-          <div class="flabel">Created Date Time</div>
-          <input class="finput" id="dlfoh_created" readonly>
-        </div>
-        <div class="form-group">
           <div class="flabel req">Type</div>
-          <select class="fselect" id="dlfoh_type">
+          <!-- Perubahan Type otomatis memperbarui Category ID -->
+          <select class="fselect" id="dlfoh_type" onchange="autoGenDlfohCatid()">
             <option value="">— Pilih Type —</option>
             <option>DL</option>
             <option>FFOH</option>
@@ -856,12 +849,17 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </select>
         </div>
         <div class="form-group">
+          <div class="flabel">Created Date Time</div>
+          <input class="finput" id="dlfoh_created" readonly>
+        </div>
+        <div class="form-group">
           <div class="flabel req">Rate (IDR/Jam)</div>
           <input class="finput" type="number" id="dlfoh_rate_process" placeholder="0">
         </div>
         <div class="form-group">
           <div class="flabel">Machine Line</div>
-          <select class="fselect" id="dlfoh_machine_line">
+          <!-- Perubahan Machine Line otomatis memperbarui Category ID -->
+          <select class="fselect" id="dlfoh_machine_line" onchange="autoGenDlfohCatid()">
             <option value="">— Pilih Machine Line —</option>
             <option>Colouring</option>
             <option>Buffering</option>
@@ -873,11 +871,17 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
         <div class="form-group">
           <div class="flabel req">Setup / Proses</div>
-          <select class="fselect" id="dlfoh_setup_proses">
+          <!-- Perubahan Setup/Proses otomatis memperbarui Category ID -->
+          <select class="fselect" id="dlfoh_setup_proses" onchange="autoGenDlfohCatid()">
             <option value="">— Pilih —</option>
             <option value="Setup">Setup</option>
             <option value="Proses">Proses</option>
           </select>
+        </div>
+        <!-- Category ID dipindah ke bawah, auto-generate dari Type + Machine Line + Setup/Proses -->
+        <div class="form-group" style="grid-column:1/-1">
+          <div class="flabel req">Category ID <span style="font-weight:400;color:var(--t3);font-size:.75em">— terisi otomatis dari Type + Machine Line + Setup/Proses, bisa diubah</span></div>
+          <input class="finput" id="dlfoh_catid" placeholder="Contoh: DL Colouring Proses">
         </div>
       </div>
     </div>
@@ -2811,6 +2815,17 @@ function renderExrates(){try{
 // ═══════════════════════════════════════════
 // DL-FOH
 // ═══════════════════════════════════════════
+
+// Auto-generate Category ID dari Type + Machine Line + Setup/Proses (hanya saat tambah baru)
+function autoGenDlfohCatid(){
+  const editId = document.getElementById('dlfoh_edit_id').value;
+  if(editId) return; // edit mode: jangan timpa catid yang sudah ada
+  const type = document.getElementById('dlfoh_type').value;
+  const ml   = document.getElementById('dlfoh_machine_line').value;
+  const sp   = document.getElementById('dlfoh_setup_proses').value;
+  document.getElementById('dlfoh_catid').value = [type, ml, sp].filter(Boolean).join(' ');
+}
+
 function openDlfohForm(id){try{
   if(!canEditPage('dlfoh')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   // Show form, hide list (same pattern as Item Price)
