@@ -3722,6 +3722,7 @@ function viewHistoryBomFull(id){try{
     };});
     bomGroups.forEach(function(g){
       if(!g.dlfohLines)g.dlfohLines=[];
+      if(!g.lines)g.lines=[];
       g.kapPct=parseFloat(g.kapPct||g.kap_pct)||100;
       g.dlLot =parseFloat(g.dlLot ||g.dl_lot )||1;
       g.fohLot=parseFloat(g.fohLot||g.foh_lot)||1;
@@ -3729,6 +3730,22 @@ function viewHistoryBomFull(id){try{
       var _fq=parseFloat(bom.fiber_qty)||1;
       var _ltq=parseFloat(bom.fiber_cnt)||1;
       g.lengthQty=getLengthQtyForMachineLine(g.machine_line,_fq,_ltq);
+      // Normalisasi field numerik di bom_lines agar tidak string dari MySQL
+      g.lines=g.lines.map(function(l){
+        return{
+          item_code:l.item_code||'',item_name:l.item_name||'',uom:l.uom||'',
+          currency:l.currency||'USD',fromMaster:!!l.fromMaster,
+          qty:parseFloat(l.qty)||0,scrap:parseFloat(l.scrap)||0,
+          factor:parseFloat(l.factor)||1,
+          total_qty:parseFloat(l.total_qty)||0,
+          price:parseFloat(l.price)||0,
+          landed:parseFloat(l.landed)||0,
+          hedging:parseFloat(l.hedging)||0,
+          exchange_rate:parseFloat(l.exchange_rate)||0,
+          total_amt:parseFloat(l.total_amt)||0,
+          total_idr:parseFloat(l.total_idr)||0,
+        };
+      });
       g.dlfohLines=g.dlfohLines.map(function(dl){
         var idx=parseFloat(dl.index!==undefined?dl.index:(dl.idx||0));
         return{cat:dl.cat||'',type:dl.type||'',index:idx,index_manual:!!(dl.index_manual),
