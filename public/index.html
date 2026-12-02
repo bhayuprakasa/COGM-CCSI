@@ -2020,6 +2020,26 @@ window.loadAllData = async function() {
     });
   }
 
+  // Auto-sync can_edit/can_delete semua role dari page permissions
+  // Menangani role lama yang can_edit/can_delete-nya belum tersinkron dengan dropdown akses
+  if (Array.isArray(rolesConfig) && rolesConfig.length) {
+    const tokenSync = typeof getToken !== 'undefined' ? getToken() : (localStorage.getItem('cogs_token') || '');
+    rolesConfig.forEach(function(rc) {
+      if (!rc.label) return; // skip jika data tidak lengkap
+      const levels = Object.values(FORM_PERMISSIONS[rc.role] || {});
+      const expectedEdit   = levels.some(function(l){ return l >= 2; }) ? 1 : 0;
+      const expectedDelete = levels.some(function(l){ return l >= 3; }) ? 1 : 0;
+      // Hanya kirim PUT jika nilai berbeda dari yang ada di DB
+      if (expectedEdit !== (rc.can_edit || 0) || expectedDelete !== (rc.can_delete || 0)) {
+        fetch(window.location.origin + '/api/roles-config/' + rc.role, {
+          method: 'PUT',
+          headers: {'Content-Type':'application/json', 'x-token': tokenSync},
+          body: JSON.stringify({label: rc.label, can_approve: rc.can_approve || 0, can_edit: expectedEdit, can_delete: expectedDelete})
+        }).catch(function(){}); // silent — jika gagal, coba lagi di load berikutnya
+      }
+    });
+  }
+
   // Sync sequence counters to avoid ID collisions
   if (seqs) {
     try { if (typeof itemSeq  !== 'undefined') itemSeq  = seqs.item      || 0; } catch(e){}
