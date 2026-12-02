@@ -434,15 +434,48 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   padding:.9rem 1.1rem;border-top:1px solid var(--b1);background:var(--s2);
   display:flex;gap:.5rem;flex-shrink:0;
 }
-/* Daftar checkbox untuk multi-select filter */
-.fp-cb-list{display:flex;flex-direction:column;gap:.35rem;}
-.fp-cb-item{display:flex;align-items:center;gap:.55rem;padding:.45rem .6rem;
-  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);cursor:pointer;
-  transition:border-color .15s;}
-.fp-cb-item:hover{border-color:var(--accent,#60a5fa);}
-.fp-cb-item input[type=checkbox]{cursor:pointer;accent-color:var(--accent,#60a5fa);width:14px;height:14px;flex-shrink:0;}
-.fp-cb-item input[type=checkbox]:checked+.fp-cb-label{color:var(--t1);}
-.fp-cb-label{font-size:.78rem;color:var(--t2);cursor:pointer;user-select:none;}
+/* Dropdown multiselect — trigger button */
+.fp-ms-wrap{position:relative;width:100%;}
+.fp-ms-trigger{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;padding:.5rem .75rem;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  cursor:pointer;font-size:.78rem;color:var(--t2);
+  transition:border-color .15s;user-select:none;box-sizing:border-box;
+}
+.fp-ms-trigger:hover{border-color:var(--accent,#60a5fa);}
+.fp-ms-trigger.has-val{border-color:var(--accent,#60a5fa);color:var(--t1);}
+.fp-ms-trigger-label{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fp-ms-trigger-right{display:flex;align-items:center;gap:.4rem;flex-shrink:0;}
+.fp-ms-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:16px;height:16px;padding:0 4px;border-radius:99px;
+  background:var(--accent,#60a5fa);color:#fff;font-size:.6rem;font-weight:700;
+}
+.fp-ms-arrow{font-size:.65rem;color:var(--t3);transition:transform .2s;}
+.fp-ms-wrap.open .fp-ms-arrow{transform:rotate(180deg);}
+/* Dropdown panel */
+.fp-ms-dropdown{
+  display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  z-index:200;overflow:hidden;
+  box-shadow:0 6px 24px rgba(0,0,0,.35);
+  max-height:220px;overflow-y:auto;
+}
+.fp-ms-wrap.open .fp-ms-dropdown{display:block;}
+/* Tiap opsi dalam dropdown */
+.fp-ms-opt{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.5rem .75rem;cursor:pointer;
+  font-size:.78rem;color:var(--t2);
+  transition:background .12s;
+}
+.fp-ms-opt:hover{background:var(--s3);}
+.fp-ms-opt.checked{color:var(--t1);background:rgba(96,165,250,.07);}
+.fp-ms-opt input[type=checkbox]{
+  cursor:pointer;accent-color:var(--accent,#60a5fa);
+  width:14px;height:14px;flex-shrink:0;pointer-events:none;
+}
 
 /* Badge jumlah filter aktif pada tombol Filter */
 .fp-badge{
@@ -9800,21 +9833,99 @@ function _fpToggleArr(arr, val) {
   return arr;
 }
 
-// Bangun HTML checkbox list untuk multi-select filter
+// Bangun HTML dropdown multi-select (klik trigger untuk buka/tutup)
+// id: id unik untuk wrapper (misal "fp_ms_uom")
+// placeholder: teks saat tidak ada yang dipilih
 // items: array of string atau {value, label}
 // stateRef: string "FP_STATE.price.uom" (untuk onchange)
 // currentArr: array nilai yang sudah dipilih
-function _fpCbList(items, stateRef, currentArr) {
-  return '<div class="fp-cb-list">' +
-    items.map(function(item){
-      var val   = typeof item==='object' ? item.value : item;
-      var label = typeof item==='object' ? item.label : item;
-      var chk   = currentArr.indexOf(val) >= 0 ? ' checked' : '';
-      return '<label class="fp-cb-item"><input type="checkbox" value="'+_esc(val)+'"'+chk+
-        ' onchange="_fpToggleArr('+stateRef+',this.value)">'+
-        '<span class="fp-cb-label">'+label+'</span></label>';
-    }).join('') + '</div>';
+function _fpCbList(items, stateRef, currentArr, id, placeholder) {
+  id = id || ('fp_ms_' + Math.random().toString(36).slice(2,7));
+  placeholder = placeholder || 'Semua';
+  var count   = currentArr.length;
+  // Label trigger: tampilkan item pertama + "+N lagi" jika lebih dari satu
+  var trigLabel = placeholder;
+  if(count === 1) {
+    var v0 = currentArr[0];
+    var found = items.filter(function(x){ return (typeof x==='object'?x.value:x)===v0; })[0];
+    trigLabel = found ? (typeof found==='object'?found.label:found) : v0;
+  } else if(count > 1) {
+    var v0 = currentArr[0];
+    var found = items.filter(function(x){ return (typeof x==='object'?x.value:x)===v0; })[0];
+    trigLabel = (found ? (typeof found==='object'?found.label:found) : v0) + ' +' + (count-1);
+  }
+  var hasVal = count > 0;
+  var opts = items.map(function(item){
+    var val   = typeof item==='object' ? item.value : item;
+    var label = typeof item==='object' ? item.label : item;
+    var chk   = currentArr.indexOf(val) >= 0;
+    return '<div class="fp-ms-opt'+(chk?' checked':'')+'" onclick="_fpMsToggle(this,\''+id+'\','+stateRef+',\''+_esc(val)+'\')">' +
+      '<input type="checkbox"'+(chk?' checked':'')+' tabindex="-1">'+
+      '<span>'+label+'</span></div>';
+  }).join('');
+  return '<div class="fp-ms-wrap" id="'+id+'" data-placeholder="'+_esc(placeholder)+'">' +
+    '<div class="fp-ms-trigger'+(hasVal?' has-val':'')+'" onclick="_fpMsOpen(\''+id+'\')">' +
+      '<span class="fp-ms-trigger-label">'+trigLabel+'</span>' +
+      '<span class="fp-ms-trigger-right">' +
+        (hasVal?'<span class="fp-ms-count">'+count+'</span>':'')+
+        '<span class="fp-ms-arrow">▼</span>' +
+      '</span>' +
+    '</div>' +
+    '<div class="fp-ms-dropdown">'+opts+'</div>' +
+  '</div>';
 }
+
+// Buka/tutup dropdown multiselect; tutup yang lain
+function _fpMsOpen(id) {
+  var wrap = document.getElementById(id); if(!wrap) return;
+  var isOpen = wrap.classList.contains('open');
+  // Tutup semua dropdown yang terbuka
+  document.querySelectorAll('.fp-ms-wrap.open').forEach(function(el){ el.classList.remove('open'); });
+  if(!isOpen) wrap.classList.add('open');
+}
+
+// Toggle satu opsi; update trigger label dan state
+function _fpMsToggle(optEl, wrapId, arr, val) {
+  var chk = !optEl.classList.contains('checked');
+  optEl.classList.toggle('checked', chk);
+  optEl.querySelector('input[type=checkbox]').checked = chk;
+  _fpToggleArr(arr, val);
+  // Re-render trigger label saja (tidak rebuild seluruh dropdown)
+  _fpMsRefreshTrigger(wrapId, arr);
+}
+
+// Refresh tampilan trigger setelah perubahan pilihan
+function _fpMsRefreshTrigger(wrapId, arr) {
+  var wrap = document.getElementById(wrapId); if(!wrap) return;
+  var trigger = wrap.querySelector('.fp-ms-trigger'); if(!trigger) return;
+  var opts = wrap.querySelectorAll('.fp-ms-opt');
+  // Kumpulkan label dari opts yang checked
+  var labels = [];
+  opts.forEach(function(o){ if(o.classList.contains('checked')) labels.push(o.querySelector('span:last-child').textContent); });
+  var count = labels.length;
+  var trigLabel = count === 0 ? (wrap.dataset.placeholder||'Semua')
+                : count === 1 ? labels[0]
+                : labels[0] + ' +' + (count-1);
+  trigger.querySelector('.fp-ms-trigger-label').textContent = trigLabel;
+  // Update badge count
+  var right = trigger.querySelector('.fp-ms-trigger-right');
+  var badge = right.querySelector('.fp-ms-count');
+  if(count > 0) {
+    if(!badge){ badge = document.createElement('span'); badge.className='fp-ms-count'; right.insertBefore(badge, right.firstChild); }
+    badge.textContent = count;
+    trigger.classList.add('has-val');
+  } else {
+    if(badge) badge.remove();
+    trigger.classList.remove('has-val');
+  }
+}
+
+// Tutup semua dropdown saat klik di luar
+document.addEventListener('click', function(e){
+  if(!e.target.closest('.fp-ms-wrap')) {
+    document.querySelectorAll('.fp-ms-wrap.open').forEach(function(el){ el.classList.remove('open'); });
+  }
+});
 
 // Halaman yang sedang dibuka di panel
 var _fpPage = '';
@@ -9856,11 +9967,11 @@ function _fpBuildHTML(page) {
     return '<div class="fp-section"><span class="fp-section-label">Cari Item</span>' +
       '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.price.q=this.value" style="width:100%"></div>' +
       (uoms.length ? '<div class="fp-section"><span class="fp-section-label">UOM</span>' +
-        _fpCbList(uoms, 'FP_STATE.price.uom', s.uom) + '</div>' : '') +
+        _fpCbList(uoms, 'FP_STATE.price.uom', s.uom, 'fp_ms_uom', 'Semua UOM') + '</div>' : '') +
       '<div class="fp-section"><span class="fp-section-label">Currency</span>' +
-        _fpCbList(currencyItems, 'FP_STATE.price.currency', s.currency) + '</div>' +
+        _fpCbList(currencyItems, 'FP_STATE.price.currency', s.currency, 'fp_ms_currency', 'Semua Currency') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Tanggal Modifikasi</span>' +
-        _fpCbList(modifiedItems, 'FP_STATE.price.modified', s.modified) + '</div>';
+        _fpCbList(modifiedItems, 'FP_STATE.price.modified', s.modified, 'fp_ms_modified', 'Semua') + '</div>';
   }
 
   if(page==='exrate') {
@@ -9874,11 +9985,11 @@ function _fpBuildHTML(page) {
     return '<div class="fp-section"><span class="fp-section-label">Cari Category</span>' +
       '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.dlfoh.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Type</span>' +
-        _fpCbList(['DL','FFOH','VFOH'], 'FP_STATE.dlfoh.type', s.type) + '</div>' +
+        _fpCbList(['DL','FFOH','VFOH'], 'FP_STATE.dlfoh.type', s.type, 'fp_ms_dltype', 'Semua Type') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Proses / Setup</span>' +
-        _fpCbList(['Proses','Setup'], 'FP_STATE.dlfoh.sp', s.sp) + '</div>' +
+        _fpCbList(['Proses','Setup'], 'FP_STATE.dlfoh.sp', s.sp, 'fp_ms_dlsp', 'Semua') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
-        _fpCbList(ml_opts, 'FP_STATE.dlfoh.ml', s.ml) + '</div>';
+        _fpCbList(ml_opts, 'FP_STATE.dlfoh.ml', s.ml, 'fp_ms_dlml', 'Semua Machine Line') + '</div>';
   }
 
   if(page==='itemfg') {
@@ -9911,9 +10022,9 @@ function _fpBuildHTML(page) {
     return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
       '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.bom.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
-        _fpCbList(bomStatusItems, 'FP_STATE.bom.status', s.status) + '</div>' +
+        _fpCbList(bomStatusItems, 'FP_STATE.bom.status', s.status, 'fp_ms_bomst', 'Semua Status') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
-        _fpCbList(ml_opts, 'FP_STATE.bom.ml', s.ml) + '</div>';
+        _fpCbList(ml_opts, 'FP_STATE.bom.ml', s.ml, 'fp_ms_bomml', 'Semua Machine Line') + '</div>';
   }
 
   if(page==='history') {
@@ -9928,7 +10039,7 @@ function _fpBuildHTML(page) {
     return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
       '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.history.q=this.value" style="width:100%"></div>' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
-        _fpCbList(histStatusItems, 'FP_STATE.history.status', s.status) + '</div>';
+        _fpCbList(histStatusItems, 'FP_STATE.history.status', s.status, 'fp_ms_histst', 'Semua Status') + '</div>';
   }
 
   if(page==='cogs') {
