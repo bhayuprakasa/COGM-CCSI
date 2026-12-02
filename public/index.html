@@ -195,17 +195,36 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .field-err-msg.show{display:block;}
 
 .finput,.fselect,.ftextarea{
-  background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);
+  /* Field aktif/editable: border cyan redup, background lebih terang */
+  background:var(--s3);border:1px solid var(--b2);border-radius:var(--r);
   color:var(--t1);font-family:var(--ff);font-size:.82rem;
-  padding:.45rem .7rem;outline:none;transition:border-color .15s,background .15s;width:100%;
+  padding:.45rem .7rem;outline:none;transition:border-color .15s,background .15s,box-shadow .15s;width:100%;
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.08);
 }
-.finput:focus,.fselect:focus,.ftextarea:focus{border-color:var(--cyan);background:var(--s4);}
+.finput:focus,.fselect:focus,.ftextarea:focus{border-color:var(--cyan);background:var(--s4);box-shadow:0 0 0 2px rgba(34,211,238,.18),inset 0 0 0 1px rgba(34,211,238,.15);}
 .finput::placeholder,.ftextarea::placeholder{color:var(--t4);}
-.finput[readonly]{background:var(--s2);color:var(--t3);cursor:default;}
-.finput[disabled]{background:var(--s2);color:var(--t2);cursor:not-allowed;opacity:0.85;}
+
+/* Field readonly: auto-generated / tidak bisa diubah — striped pattern + teks redup */
+.finput[readonly]{
+  background:repeating-linear-gradient(135deg,var(--s2) 0px,var(--s2) 4px,var(--s1) 4px,var(--s1) 8px);
+  color:var(--t3);cursor:default;border:1px solid var(--b1);
+  box-shadow:none;font-style:italic;
+}
+
+/* Field disabled: benar-benar dikunci — warna abu gelap + opacity + ikon lock via pseudo (tidak bisa edit & lock cursor) */
+.finput[disabled]{
+  background:var(--s1);color:var(--t4);cursor:not-allowed;
+  opacity:1;border:1px dashed var(--b1);box-shadow:none;
+  text-decoration:line-through;text-decoration-color:rgba(100,116,139,.3);
+}
+
 .fselect{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .6rem center;padding-right:1.8rem;}
 .fselect option{background:var(--s3);}
-.fselect:disabled{background:var(--s2);color:var(--t3);cursor:default;opacity:0.7;pointer-events:none;}
+/* Select disabled: border dashed + warna redup, panah hilang */
+.fselect:disabled{
+  background:var(--s1);background-image:none;color:var(--t4);
+  cursor:not-allowed;opacity:1;border:1px dashed var(--b1);pointer-events:none;
+}
 
 .finput-search-wrap{position:relative;}
 .finput-search-wrap .finput{padding-right:2rem;}
@@ -341,20 +360,32 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 .line-tbl td{padding:.35rem .4rem;border-bottom:1px solid var(--b1);vertical-align:middle;}
 .line-tbl tr:last-child td{border-bottom:none;}
 .line-tbl .li-input{
-  background:var(--s3);border:1px solid transparent;border-radius:6px;
+  /* Input aktif di baris tabel: border tipis cyan-redup */
+  background:var(--s3);border:1px solid var(--b1);border-radius:6px;
   color:var(--t1);font-family:var(--ff);font-size:.78rem;padding:.3rem .5rem;
-  outline:none;transition:border-color .15s;width:100%;min-width:60px;-moz-appearance:textfield;
+  outline:none;transition:border-color .15s,background .15s;width:100%;min-width:60px;-moz-appearance:textfield;
+  box-shadow:inset 0 0 0 1px rgba(34,211,238,.06);
 }
 .line-tbl .li-input::-webkit-outer-spin-button,.line-tbl .li-input::-webkit-inner-spin-button{-webkit-appearance:none;}
-.line-tbl .li-input:focus{border-color:var(--cyan);}
-.line-tbl .li-input[readonly]{background:var(--s2);color:var(--t3);}
+.line-tbl .li-input:focus{border-color:var(--cyan);background:var(--s4);}
+/* Readonly di line table: striped ringan + italic */
+.line-tbl .li-input[readonly]{
+  background:repeating-linear-gradient(135deg,var(--s2) 0px,var(--s2) 3px,var(--s1) 3px,var(--s1) 6px);
+  color:var(--t3);border-color:transparent;box-shadow:none;font-style:italic;cursor:default;
+}
+/* Disabled di line table: border dashed + teks sangat redup */
+.line-tbl .li-input[disabled]{
+  background:var(--s1);color:var(--t4);border:1px dashed var(--b1);
+  box-shadow:none;cursor:not-allowed;
+}
 .line-tbl .li-select{
-  background:var(--s3);border:1px solid transparent;border-radius:6px;
+  background:var(--s3);border:1px solid var(--b1);border-radius:6px;
   color:var(--t1);font-family:var(--ff);font-size:.78rem;padding:.3rem .5rem;
   outline:none;width:100%;min-width:80px;cursor:pointer;
 }
 .line-tbl .li-select:focus{border-color:var(--cyan);}
 .line-tbl .li-select option{background:var(--s3);}
+.line-tbl .li-select:disabled{background:var(--s1);color:var(--t4);border:1px dashed var(--b1);cursor:not-allowed;}
 .line-tbl .li-mono{font-family:var(--fm);font-size:.72rem;color:var(--cyan);}
 
 /* HISTORY TABLE */
@@ -1077,20 +1108,17 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="form-group">
           <div class="flabel">Loose Tube Qty</div>
           <!-- Auto-fill dari Master Item FG, tidak bisa diedit manual -->
-          <input class="finput" type="number" id="kap_loose_tube_qty" placeholder="0" step="1" min="0"
-            disabled style="background:var(--bg2,#1a1a2e);color:var(--t3,#8888aa);cursor:not-allowed">
+          <input class="finput" type="number" id="kap_loose_tube_qty" placeholder="0" step="1" min="0" disabled>
         </div>
         <div class="form-group">
           <div class="flabel">Fiber/Tube Qty</div>
           <!-- Auto-fill dari Master Item FG, tidak bisa diedit manual -->
-          <input class="finput" type="number" id="kap_fiber_per_tube_qty" placeholder="0" step="1" min="0"
-            disabled style="background:var(--bg2,#1a1a2e);color:var(--t3,#8888aa);cursor:not-allowed">
+          <input class="finput" type="number" id="kap_fiber_per_tube_qty" placeholder="0" step="1" min="0" disabled>
         </div>
         <div class="form-group">
           <div class="flabel">Total Fiber (auto)</div>
           <!-- Dihitung otomatis: Loose Tube × Fiber/Tube, tidak bisa diedit -->
-          <input class="finput" type="number" id="kap_total_fiber_qty" placeholder="0" disabled
-            style="background:var(--bg2,#1a1a2e);color:var(--t3,#8888aa);cursor:not-allowed">
+          <input class="finput" type="number" id="kap_total_fiber_qty" placeholder="0" disabled>
         </div>
       </div>
       <!-- Section Line: auto-generate dari Machine Lines Master Item FG -->
@@ -1178,22 +1206,22 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <div class="form-group">
             <div class="flabel">Product Name</div>
             <!-- Auto-fill dari item code — readonly -->
-            <input class="finput" id="mbom_product" readonly placeholder="Auto dari item code" style="background:var(--s2);color:var(--t2);cursor:default">
+            <input class="finput" id="mbom_product" readonly placeholder="Auto dari item code">
           </div>
           <div class="form-group">
             <div class="flabel">Loose Tube Qty</div>
             <!-- Auto-fill dari Master Item FG (loose_tube_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_fiber_cnt" placeholder="0" readonly style="background:var(--s2);color:var(--t2);cursor:default">
+            <input class="finput" type="number" id="mbom_fiber_cnt" placeholder="0" readonly>
           </div>
           <div class="form-group">
             <div class="flabel">Fiber / Tube</div>
             <!-- Auto-fill dari Master Item FG (fiber_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_buffer_qty" placeholder="0" readonly style="background:var(--s2);color:var(--t2);cursor:default">
+            <input class="finput" type="number" id="mbom_buffer_qty" placeholder="0" readonly>
           </div>
           <div class="form-group">
             <div class="flabel">Total Fiber Qty</div>
             <!-- Auto-calculated: Loose Tube Qty × Fiber/Tube — readonly -->
-            <input class="finput" id="mbom_fiber_qty" placeholder="0" readonly style="background:var(--s2);color:var(--t2);cursor:default">
+            <input class="finput" id="mbom_fiber_qty" placeholder="0" readonly>
           </div>
         </div>
 
@@ -1296,12 +1324,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <div class="form-group">
               <div class="flabel">Loose Tube Qty <span style="font-size:.6rem;color:var(--cyan)">(dari Master BOM)</span></div>
               <!-- Readonly: hanya diisi otomatis dari Master BOM, tidak boleh diedit manual -->
-              <input class="finput" type="number" id="bom_fiber_cnt" placeholder="0" readonly style="background:var(--s2);color:var(--t3);cursor:default">
+              <input class="finput" type="number" id="bom_fiber_cnt" placeholder="0" readonly>
             </div>
             <div class="form-group">
               <div class="flabel">Fiber / Tube <span style="font-size:.6rem;color:var(--cyan)">(dari Master BOM)</span></div>
               <!-- Readonly: hanya diisi otomatis dari Master BOM, tidak boleh diedit manual -->
-              <input class="finput" type="number" id="bom_buffer_qty" placeholder="0" readonly style="background:var(--s2);color:var(--t3);cursor:default">
+              <input class="finput" type="number" id="bom_buffer_qty" placeholder="0" readonly>
             </div>
             <div class="form-group">
               <div class="flabel req">Length Qty</div>
@@ -3877,7 +3905,7 @@ function renderBomGroups(){
 function renderBomLineRow(gIdx,lIdx,l){
   // Field struktur (item_code, qty, scrap, factor) dikunci jika line dari Master BOM
   const fm=!!l.fromMaster;
-  const rdStr=fm?'readonly style="background:var(--s2);color:var(--t3);cursor:default"':'';
+  const rdStr=fm?'readonly':'';
   return `
     <tr data-g="${gIdx}" data-l="${lIdx}">
       <td>
@@ -3919,7 +3947,7 @@ function renderDlfohRow(gIdx,dIdx,dl){
   const cls=dlTypeBadgeClass(t);
   // Field cat/index/setup/factor dikunci jika line dari Master BOM
   const fm=!!dl.fromMaster;
-  const rdStyle='readonly style="background:var(--s2);color:var(--t3);cursor:default"';
+  const rdStyle='readonly';
   return `
     <tr data-dg="${gIdx}" data-di="${dIdx}">
       <td>
