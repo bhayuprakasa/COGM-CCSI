@@ -1452,7 +1452,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
     <div class="card-body">
       <input type="hidden" id="role_edit_slug">
-      <div class="form-grid fg-3" style="margin-bottom:1rem">
+      <div class="form-grid fg-2" style="margin-bottom:1rem">
         <div class="form-group">
           <div class="flabel req">Role Slug</div>
           <input class="finput" id="rf_slug" placeholder="contoh: plant_manager" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9_]/g,'')">
@@ -1461,15 +1461,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="form-group">
           <div class="flabel req">Label Tampilan</div>
           <input class="finput" id="rf_label" placeholder="contoh: Plant Manager">
-        </div>
-        <div class="form-group">
-          <div class="flabel">Izin Akses</div>
-          <label style="display:flex;align-items:center;gap:.4rem;margin-top:.4rem">
-            <input type="checkbox" id="rf_can_edit"> Dapat Edit Data (tambah &amp; ubah)
-          </label>
-          <label style="display:flex;align-items:center;gap:.4rem;margin-top:.3rem">
-            <input type="checkbox" id="rf_can_delete"> Dapat Hapus Data
-          </label>
         </div>
       </div>
     </div>
@@ -6727,14 +6718,38 @@ function saveRolePermissions() {
         FORM_PERMISSIONS[p.role][p.page] = p.access_level;
       }
     });
-    toast('✅ Konfigurasi akses berhasil disimpan.', 'success');
-    applyRoleNav(); // refresh navigasi user yang sedang login
-    // Kembali ke mode view setelah simpan berhasil
-    const btnEdit = document.getElementById('btn_edit_role_perms');
-    const btnSave = document.getElementById('btn_save_role_perms');
-    if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✏️ Edit'; }
-    if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = '.45'; btnSave.style.cursor = 'not-allowed'; }
-    renderRolePermissions(); // re-render dalam mode view (dropdown disabled)
+    // Setelah FORM_PERMISSIONS diperbarui, hitung ulang can_edit/can_delete per role
+    // dan kirim ke server: level>=2 → can_edit, level>=3 → can_delete
+    const token2 = typeof getToken !== 'undefined' ? getToken() : (localStorage.getItem('cogs_token') || '');
+    const roleUpdatePromises = [];
+    updatedRoles.forEach(function(role) {
+      const levels = Object.values(FORM_PERMISSIONS[role] || {});
+      const can_edit   = levels.some(function(l){ return l >= 2; }) ? 1 : 0;
+      const can_delete = levels.some(function(l){ return l >= 3; }) ? 1 : 0;
+      // Ambil label dari DB
+      const rc = (DB.rolesConfig || []).find(function(r){ return r.role === role; }) || {};
+      if (!rc.label) return; // skip role yang tidak ada di DB
+      roleUpdatePromises.push(
+        fetch(window.location.origin + '/api/roles-config/' + role, {
+          method: 'PUT',
+          headers: {'Content-Type':'application/json', 'x-token': token2},
+          body: JSON.stringify({label: rc.label, can_approve: rc.can_approve || 0, can_edit, can_delete})
+        }).then(function(r){ return r.json(); })
+      );
+    });
+    Promise.all(roleUpdatePromises).then(function() {
+      return loadAllData();
+    }).then(function() {
+      renderRolesConfig();
+      toast('✅ Konfigurasi akses berhasil disimpan.', 'success');
+      applyRoleNav(); // refresh navigasi user yang sedang login
+      // Kembali ke mode view setelah simpan berhasil
+      const btnEdit = document.getElementById('btn_edit_role_perms');
+      const btnSave = document.getElementById('btn_save_role_perms');
+      if (btnEdit) { btnEdit.classList.remove('active'); btnEdit.textContent = '✏️ Edit'; }
+      if (btnSave) { btnSave.disabled = true; btnSave.style.opacity = '.45'; btnSave.style.cursor = 'not-allowed'; }
+      renderRolePermissions(); // re-render dalam mode view (dropdown disabled)
+    });
   });
 }
 
@@ -6786,15 +6801,11 @@ function openRoleForm(editSlug) {
   if (isEdit) {
     const rc = (DB.rolesConfig || []).find(function(r) { return r.role === editSlug; }) || {};
     document.getElementById('rf_label').value = rc.label || '';
-    document.getElementById('rf_can_edit').checked   = !!rc.can_edit;
-    document.getElementById('rf_can_delete').checked = !!rc.can_delete;
     // Tampilkan tombol hapus hanya untuk role custom (is_system=0)
     const delBtn = document.getElementById('role_form_del_btn');
     if (delBtn) delBtn.style.display = rc.is_system ? 'none' : '';
   } else {
     document.getElementById('rf_label').value = '';
-    document.getElementById('rf_can_edit').checked   = false;
-    document.getElementById('rf_can_delete').checked = false;
     // Sembunyikan tombol hapus saat mode tambah
     const delBtn = document.getElementById('role_form_del_btn');
     if (delBtn) delBtn.style.display = 'none';
@@ -6810,10 +6821,13 @@ function saveRoleForm() {
   if (!slug || !label) { toast('Role slug dan label wajib diisi.', 'error'); return; }
 
   const isEdit = !!editSlug;
-  const can_edit   = document.getElementById('rf_can_edit').checked   ? 1 : 0;
-  const can_delete = document.getElementById('rf_can_delete').checked ? 1 : 0;
+  // Hitung can_edit/can_delete dari level akses per halaman:
+  // level>=2 (Edit) → can_edit, level>=3 (Delete) → can_delete juga
+  const pagePerms = FORM_PERMISSIONS[slug] || {};
+  const permLevels = Object.values(pagePerms);
+  const can_edit   = permLevels.some(function(l){ return l >= 2; }) ? 1 : 0;
+  const can_delete = permLevels.some(function(l){ return l >= 3; }) ? 1 : 0;
   const rolePayload = {label, can_approve: 0, can_edit, can_delete};
-  // Belum ada UI permission halaman di form ini, kirim array kosong
   const permPayload = [];
 
   const afterSave = function() {
