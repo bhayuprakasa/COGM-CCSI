@@ -842,16 +842,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <input type="hidden" id="dlfoh_edit_id">
       <div class="form-grid fg-2">
         <div class="form-group">
-          <div class="flabel">Category ID</div>
+          <div class="flabel req">Category ID</div>
           <input class="finput" id="dlfoh_catid" placeholder="Contoh: DL-001">
         </div>
         <div class="form-group">
           <div class="flabel">Created Date Time</div>
           <input class="finput" id="dlfoh_created" readonly>
-        </div>
-        <div class="form-group">
-          <div class="flabel req">Description</div>
-          <input class="finput" id="dlfoh_desc" placeholder="Deskripsi kategori">
         </div>
         <div class="form-group">
           <div class="flabel req">Type</div>
@@ -2832,7 +2828,7 @@ function openDlfohForm(id){try{
   setVal('dlfoh_edit_id','');
   setVal('dlfoh_catid','');
   (function(){const _e=ge('dlfoh_catid');if(_e)_e.disabled=false;})();
-  setVal('dlfoh_desc','');
+  // desc field removed
   setVal('dlfoh_type','');
   setVal('dlfoh_rate_process','');
   setVal('dlfoh_machine_line','');
@@ -2844,7 +2840,7 @@ function openDlfohForm(id){try{
       (function(){const _e=ge('dlfoh_edit_id');if(_e)_e.value=id;})();
       (function(){const _e=ge('dlfoh_catid');if(_e)_e.value=rec.catid;})();
       (function(){const _e=ge('dlfoh_catid');if(_e)_e.disabled=true;})();
-      (function(){const _e=ge('dlfoh_desc');if(_e)_e.value=rec.desc;})();
+      // desc field removed
       (function(){const _e=ge('dlfoh_type');if(_e)_e.value=rec.type;})();
       (function(){const _e=ge('dlfoh_rate_process');if(_e)_e.value=rec.rate_process||rec.rate||0;})();
       (function(){const _e=ge('dlfoh_machine_line');if(_e)_e.value=rec.machine_line||'';})();
@@ -2865,7 +2861,7 @@ function closeDlfohForm(){try{setDisp('dlfoh_form_card','none');setDisp('dlfoh_l
 function saveDlfoh(){try{
   const editId=document.getElementById('dlfoh_edit_id').value;
   const catid=document.getElementById('dlfoh_catid').value.trim();
-  const desc=document.getElementById('dlfoh_desc').value.trim();
+  const desc=''; // desc field removed
   const type=document.getElementById('dlfoh_type').value;
   const rate_process=parseFloat(document.getElementById('dlfoh_rate_process').value)||0;
   const rate_setup=rate_process; // sama dengan rate_process (1 rate)
@@ -2879,7 +2875,7 @@ function saveDlfoh(){try{
     return;
   }
   const created=document.getElementById('dlfoh_created').value;
-  if(!catid||!desc||!type){toast('Category ID, Description, dan Type wajib diisi.','error');return;}
+  if(!catid||!type){toast('Category ID dan Type wajib diisi.','error');return;}
   if(editId){
     const rec=DB.dlfoh.find(d=>d.id===editId);
     if(rec){
