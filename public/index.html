@@ -3919,7 +3919,7 @@ function renderBomGroups(){
             <!-- Total Material per line group di dalam tabel — kolom kanan -->
             <tfoot>
               <tr style="background:rgba(0,0,0,.18)">
-                <td colspan="10" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material</td>
+                <td colspan="10" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
                 <td style="text-align:right;padding:.35rem .6rem;color:var(--amber);font-family:var(--fm);font-size:.8rem;font-weight:700" id="grp_subtotal_idr_${gIdx}">0</td>
                 <td></td>
               </tr>
@@ -3946,7 +3946,7 @@ function renderBomGroups(){
           <!-- Total DL-FOH dan Sub Total machine line — semua di kanan -->
           <div style="display:flex;align-items:center;justify-content:flex-end;margin-top:.4rem;flex-wrap:wrap;gap:.4rem">
             ${g.fromMaster?'':(`<button class="btn btn-ghost btn-sm" style="margin-right:auto" onclick="addDlfohLineToGroup(${gIdx})">+ Tambah Category</button>`)}
-            <div class="stat-pill" style="border-color:var(--amber)"><span class="sp-label">Total DL-FOH (IDR)</span><span class="sp-val" style="color:var(--amber)" id="grp_dlfoh_idr_${gIdx}">0</span></div>
+            <div class="stat-pill"><span class="sp-label">Total DL-FOH (IDR)</span><span class="sp-val" id="grp_dlfoh_idr_${gIdx}">0</span></div>
           </div>
           <!-- Sub Total per machine line = Material + DL-FOH, di kanan -->
           <div style="display:flex;justify-content:flex-end;margin-top:.45rem;padding-top:.45rem;border-top:1px solid var(--b1)">
