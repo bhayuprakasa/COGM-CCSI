@@ -2875,6 +2875,10 @@ function saveDlfoh(){try{
   const machine_line=document.getElementById('dlfoh_machine_line').value;
   const setup_proses=document.getElementById('dlfoh_setup_proses').value;
   if(!catid||!type){toast('Category ID dan Type wajib.','error');return;}
+  // Cek duplikat catid saat tambah baru (berlaku untuk API dan local DB)
+  if(!editId && typeof DB!=='undefined' && DB.dlfoh && DB.dlfoh.find(d=>d.catid===catid)){
+    toast('Category ID sudah ada!','error');return;
+  }
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.dlfoh.update(editId,{desc,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH diupdate.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
     else{apiSave(API.dlfoh.create({catid,desc,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH disimpan.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
