@@ -3512,6 +3512,16 @@ function renderBomRouting() {
 
 function openBomForm(id){try{
   if(!canEditPage('bom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  // Reset read-only mode (bisa tersisa dari viewHistoryBomFull) agar semua input aktif kembali
+  if(bomFormReadOnlyMode){
+    bomFormReadOnlyMode=false;
+    var btns=ge('bom_form_btns');
+    if(btns)btns.innerHTML='<button class="btn btn-secondary btn-sm" onclick="closeBomForm()">Batal</button><button class="btn btn-primary btn-sm" onclick="saveBom()">Simpan BOM</button>';
+    var ib=ge('bom_info_block');if(ib)ib.style.display='';
+  }
+  // Pastikan semua input di form aktif (tidak disabled) sebelum mengisi data
+  var fs=ge('bom_form_section');
+  if(fs)fs.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(function(el){el.disabled=false;});
   bomGroups=[];
   bomRouting=[];
   setDisp('bom_form_section','');
