@@ -3649,6 +3649,23 @@ function openBomForm(id){try{
             });
           }
         });
+        // Setelah re-sync Master BOM, fallback ke kapasitas (Master Route) untuk
+        // group yang setupTime-nya masih 0 — data Master BOM lama mungkin menyimpan setup=0
+        {
+          var _mrId=(ge('bom_master_route_id')||{value:''}).value||'';
+          var _kapFbRec=_mrId
+            ? DB.kap.find(function(k){return k.kapid===_mrId;})
+            : (_itemCode?DB.kap.find(function(k){return k.item_code===_itemCode;}):null);
+          if(_kapFbRec){
+            var _kapFbLines=[];
+            try{_kapFbLines=JSON.parse(_kapFbRec.notes||'[]');}catch(e){_kapFbLines=[];}
+            bomGroups.forEach(function(g){
+              if(g.setupTime>0) return; // sudah punya setupTime yang valid, skip
+              var _kfl=_kapFbLines.find(function(l){return l.machine_line===g.machine_line;});
+              if(_kfl){var _kfst=parseFloat(_kfl.setup)||0;if(_kfst>0) g.setupTime=_kfst;}
+            });
+          }
+        }
       } else if(_itemCode){
         // Fallback: kapasitas.notes (jika ada)
         var _kapRec=DB.kap.find(function(k){return k.item_code===_itemCode;});
