@@ -2102,6 +2102,7 @@ window.loadAllData = async function() {
     const tokenSync = typeof getToken !== 'undefined' ? getToken() : (localStorage.getItem('cogs_token') || '');
     rolesConfig.forEach(function(rc) {
       if (!rc.label) return; // skip jika data tidak lengkap
+      if (rc.role === 'admin') return; // skip admin — backend menolak perubahan role ini
       const levels = Object.values(FORM_PERMISSIONS[rc.role] || {});
       const expectedEdit   = levels.some(function(l){ return l >= 2; }) ? 1 : 0;
       const expectedDelete = levels.some(function(l){ return l >= 3; }) ? 1 : 0;
