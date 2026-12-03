@@ -5864,15 +5864,16 @@ const UPLOAD_CONFIG={
   },
   kap:{
     title:'Upload Master Master Route',
-    columns:['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess'],
-    optionalColumns:['SetupTime'], // opsional agar kompatibel dengan CSV lama
-    info:'Satu <b>KapasitasID</b> dapat memiliki beberapa baris (lines).<br>'
-      +'Kolom wajib: <b>KapasitasID</b>, <b>ItemCode</b>, <b>ItemName</b>, <b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), <b>DurationProcess</b> (Jam). Kolom opsional: <b>SetupTime</b> (Jam).',
+    columns:['ItemCode','MachineLine','DurationProcess'],
+    optionalColumns:['SetupTime'], // opsional
+    info:'Satu <b>ItemCode</b> dapat memiliki beberapa baris (lines).<br>'
+      +'Kolom wajib: <b>ItemCode</b>, <b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), <b>DurationProcess</b> (Jam). Kolom opsional: <b>SetupTime</b> (Jam).<br>'
+      +'<i>ItemName otomatis diambil dari Master Item FG berdasarkan ItemCode.</i>',
     sample:[
-      ['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess','SetupTime'],
-      ['KAP-0010','RM-003','Serat Optik SM','Stranding','2.500','0.500'],
-      ['KAP-0010','RM-003','Serat Optik SM','Jacketing','1.000','0.250'],
-      ['KAP-0011','RM-004','HDPE Compound','Jacketing','3.250','0.000'],
+      ['ItemCode','MachineLine','DurationProcess','SetupTime'],
+      ['FG-003','Stranding','2.500','0.500'],
+      ['FG-003','Jacketing','1.000','0.250'],
+      ['FG-004','Jacketing','3.250','0.000'],
     ]
   },
   mesin:{
@@ -6314,43 +6315,37 @@ function confirmUpload(){
     return;
   }
   else if(uploadType==='kap'){
-    // Group rows by KapasitasID — satu KapasitasID bisa punya banyak baris line
+    // Group rows by ItemCode — satu ItemCode bisa punya banyak machine lines
     const kapMap={};
     uploadParsedData.forEach(r=>{
-      const kapid=(r['KapasitasID']||'').trim();
-      if(!kapid){skipped++;return;}
-      if(!kapMap[kapid]){
-        kapMap[kapid]={kapid,item_code:(r['ItemCode']||'').trim(),item_name:(r['ItemName']||'').trim(),lines:[]};
+      const item_code=(r['ItemCode']||'').trim();
+      if(!item_code){skipped++;return;}
+      if(!kapMap[item_code]){
+        kapMap[item_code]={item_code,lines:[]};
       }
       const ml=(r['MachineLine']||'').trim();
       const dur=parseFloat(r['DurationProcess'])||0;
-      const setup=parseFloat(r['SetupTime'])||0; // setup time per machine line (jam)
-      if(ml) kapMap[kapid].lines.push({machine_line:ml,duration:dur,setup:setup});
+      const setup=parseFloat(r['SetupTime'])||0;
+      if(ml) kapMap[item_code].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
 
-    // ── VALIDASI: ItemCode + ItemName + MachineLine harus sesuai Master Item FG ──
+    // ── VALIDASI: ItemCode + MachineLine harus sesuai Master Item FG ──
     const kapValidationErrors=[];
     Object.values(kapMap).forEach(k=>{
-      // Cari item FG berdasarkan item_code
       const fgItem=DB.itemfg.find(it=>it.code===k.item_code);
       if(!fgItem){
-        kapValidationErrors.push('KapasitasID "'+k.kapid+'": Item Code "'+k.item_code+'" tidak ditemukan di Master Item FG.');
+        kapValidationErrors.push('Item Code "'+k.item_code+'" tidak ditemukan di Master Item FG.');
         return;
       }
-      // Validasi item_name harus cocok (case-insensitive)
-      if(fgItem.name.trim().toLowerCase()!==k.item_name.toLowerCase()){
-        kapValidationErrors.push('KapasitasID "'+k.kapid+'": Item Name "'+k.item_name+'" tidak sesuai dengan Master Item FG (seharusnya "'+fgItem.name+'").');
-      }
-      // Kumpulkan machine lines yang valid untuk item ini
+      // Simpan item_name dari Master Item FG (auto-lookup)
+      k.item_name=fgItem.name;
       const validMachineLines=new Set((fgItem.machines||[]).map(m=>(m.machine_line||'').trim().toLowerCase()));
-      // Validasi setiap line
       k.lines.forEach(line=>{
         if(line.machine_line && !validMachineLines.has(line.machine_line.toLowerCase())){
-          kapValidationErrors.push('KapasitasID "'+k.kapid+'": Machine Line "'+line.machine_line+'" tidak terdaftar di Master Item FG untuk Item Code "'+k.item_code+'".');
+          kapValidationErrors.push('Item Code "'+k.item_code+'": Machine Line "'+line.machine_line+'" tidak terdaftar di Master Item FG.');
         }
       });
     });
-    // Tampilkan semua error validasi — batalkan import jika ada
     if(kapValidationErrors.length){
       const errEl=ge('upload_preview_err');
       if(errEl) errEl.innerHTML='<b>Validasi gagal:</b><br>'+kapValidationErrors.map(e=>'• '+escHtml(e)).join('<br>');
@@ -6359,19 +6354,21 @@ function confirmUpload(){
     }
     // ── END VALIDASI ──
 
-    const rows_kap=Object.values(kapMap).map(k=>({
-      kapid:k.kapid,
-      item_code:k.item_code,
-      item_name:k.item_name,
-      // Field lama dikirim 0/kosong agar kompatibel schema DB
-      proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,
-      notes:JSON.stringify(k.lines) // lines disimpan sebagai JSON di notes
-    }));
+    const rows_kap=Object.values(kapMap).map(k=>{
+      // Gunakan kapid yang sudah ada, atau generate baru dari item_code
+      const existing=DB.kap.find(x=>x.item_code===k.item_code);
+      const kapid=existing?existing.kapid:('KAP-'+k.item_code);
+      return {
+        kapid,item_code:k.item_code,item_name:k.item_name,
+        proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,
+        notes:JSON.stringify(k.lines)
+      };
+    });
     if(useAPI){
       const promises=[];
       rows_kap.forEach(k=>{
         const {kapid,...payload}=k;
-        const existing=DB.kap.find(x=>x.kapid===kapid);
+        const existing=DB.kap.find(x=>x.item_code===k.item_code);
         if(existing){promises.push(API.kapasitas.update(existing.id,payload).then(()=>{updated++;}).catch(()=>{skipped++;}));}
         else{promises.push(API.kapasitas.create({kapid,...payload}).then(()=>{added++;}).catch(()=>{skipped++;}));}
       });
@@ -6385,7 +6382,7 @@ function confirmUpload(){
     }
     rows_kap.forEach(k=>{
       const {kapid,...payload}=k;
-      const existing=DB.kap.find(x=>x.kapid===kapid);
+      const existing=DB.kap.find(x=>x.item_code===k.item_code);
       if(existing){Object.assign(existing,payload);existing.updated=nowStr();updated++;}
       else{DB.kap.push({id:'KAP-'+kapid,kapid,created:nowStr(),...payload});added++;}
     });
