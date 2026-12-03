@@ -87,8 +87,12 @@ async function run() {
     console.log(`📋 Migrasi ${data.dlfoh.length} DL-FOH...`);
     for (const d of data.dlfoh) {
       try {
-        await query("INSERT IGNORE INTO dlfoh (id,catid,`desc`,type,rate,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?)",
-          [safe(d.id), safe(d.catid), safe(d.desc), safe(d.type), num(d.rate), safe(d.created_by), safe(d.created_dt||now()), safe(d.modified_by), safe(d.modified_dt||now())]);
+        // `desc` sudah di-DROP dari MySQL; rate_process/rate_setup/machine_line/setup_proses adalah kolom baru
+        await query("INSERT IGNORE INTO dlfoh (id,catid,type,rate,rate_process,rate_setup,machine_line,setup_proses,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+          [safe(d.id), safe(d.catid), safe(d.type), num(d.rate),
+           num(d.rate_process||d.rate), num(d.rate_setup||d.rate),
+           safe(d.machine_line), safe(d.setup_proses),
+           safe(d.created_by), safe(d.created_dt||now()), safe(d.modified_by), safe(d.modified_dt||now())]);
       } catch(e) { console.warn(`  ⚠️  DL-FOH ${d.catid}: ${e.message}`); }
     }
     console.log(`  ✅ DL-FOH selesai`);
