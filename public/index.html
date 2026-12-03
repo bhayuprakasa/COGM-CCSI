@@ -9031,7 +9031,7 @@ function cogsRowSetField(k, field, val){
   // Refresh only the calculated cells in this row without full re-render
   var tr=document.querySelector('tr[data-cgk="'+k+'"]');
   if(tr){
-    var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+    var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
     var cell=function(cls){return tr.querySelector('.'+cls);};
     if(cell('cg-totalcogs')) cell('cg-totalcogs').textContent=idFmt(r.cogsIDR);
   }
@@ -9221,7 +9221,7 @@ function renderCogsFormRows(){
     return;
   }
 
-  var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+  var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
 
   tbody.innerHTML=cogsRows.map(function(r,idx){
     // Build COGS ID options: filtered approved + current row's selected bom (agar tidak hilang)
@@ -9264,7 +9264,7 @@ function escHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 
 function updateCogsTotals(){
   var sum=function(f){return cogsRows.reduce(function(s,r){return s+(r[f]||0);},0);};
-  var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+  var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
   var s={qty:sum('estQty'),fiber:sum('fiberIDR'),rm:sum('rmOthersIDR'),
          dl:sum('dlIDR'),fohf:sum('fohfIDR'),
          fohv:sum('fohvIDR'),cogsidr:sum('cogsIDR')};
@@ -9321,7 +9321,7 @@ var cogsDateTo='';
 function renderCogsList(){
   var tbody=document.getElementById('cogs_list_tbody');
   if(!tbody) return;
-  var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+  var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
   // Gunakan DB.cogs (dari API) jika tersedia, fallback ke localStorage
   var allDocs=(DB&&DB.cogs&&DB.cogs.length)?DB.cogs:cogsDocs;
   var rows=allDocs.filter(function(d){
@@ -9375,7 +9375,7 @@ function viewCogsDoc(id){
   var body=ge('detail_modal_body');
   if(!modal||!body) return;
   if(title) title.textContent='Detail COGS — '+doc.name;
-  var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+  var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
   // Normalisasi snake_case dari DB → camelCase untuk display
   var rows=(doc.rows||[]).map(function(r){return{
     bomId:     r.bomId     ||r.bom_id     ||'',
@@ -9782,7 +9782,7 @@ function viewItemPriceHistory(itemCode){
     headers:{'x-token':localStorage.getItem('cogs_token')||''},cache:'no-cache'
   }).then(function(r){return r.json();})
     .then(function(logs){
-      var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
+      var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
       var rows=logs.map(function(l,i){
         var priceChanged=parseFloat(l.old_price)!==parseFloat(l.new_price);
         var currChanged=l.old_currency!==l.new_currency;
