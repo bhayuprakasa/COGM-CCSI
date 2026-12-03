@@ -6377,6 +6377,8 @@ function confirmUpload(){
   }
   else if(uploadType==='masterbom'){
     const bomMap={};
+    // Track machine line terakhir per BOM agar MATERIAL/DLFOH bisa inherit RouteID dari HEADER sebelumnya
+    const lastMlPerBom={};
     uploadParsedData.forEach(function(r){
       // Support template baru (FGItemCode) dan format lama (BomID)
       const bomId=((r['FGItemCode']||r['BomID'])||'').trim();
@@ -6410,7 +6412,10 @@ function confirmUpload(){
       if((r['NoSpec']||'').trim()) bom.no_spec=(r['NoSpec']||'').trim();
 
       // Template baru: RouteID sebagai machine line; fallback ke MachineLine (format lama)
-      const ml=((r['RouteID']||r['MachineLine'])||'').trim();
+      // Jika kosong di baris MATERIAL/DLFOH, inherit dari machine line HEADER terakhir
+      var mlRaw=((r['RouteID']||r['MachineLine'])||'').trim();
+      if(!mlRaw && rowType!=='HEADER') mlRaw=lastMlPerBom[bomId]||'';
+      const ml=mlRaw;
       if(!ml){skipped++;return;}
 
       if(!bom.groups[ml]) bom.groups[ml]={
@@ -6428,6 +6433,8 @@ function confirmUpload(){
       };
       var grp=bom.groups[ml];
       if(rowType==='HEADER'){
+        // Simpan machine line terakhir agar MATERIAL/DLFOH bisa inherit jika RouteID kosong
+        lastMlPerBom[bomId]=ml;
         if((r['MachineID']||'').trim()) grp.machine_id=(r['MachineID']||'').trim();
         if((r['KapID']||'').trim()) grp.kap_id=(r['KapID']||'').trim();
         var capVal=r['CapacityPerHour']||r['Speed'];
@@ -6476,7 +6483,13 @@ function confirmUpload(){
         var ifgLookup=(DB.itemfg||[]).find(function(it){return (it.code||'').toUpperCase()===bomId.toUpperCase();});
         bom.product=ifgLookup?(ifgLookup.name||ifgLookup.code||bomId):bomId;
       }
-      var existing=DB.masterbom.find(function(b){return b.bomid===bomId;});
+      // Validasi: BOM tanpa machine line group tidak bisa disimpan
+      if(!groups.length){skipped++;return;}
+      // Cari existing: untuk template baru (FGItemCode=product_code), cek product_code ATAU bomid
+      var existing=DB.masterbom.find(function(b){
+        return b.bomid===bomId ||
+               ((b.product_code||'').toUpperCase()===bomId.toUpperCase());
+      });
       if(existing){updated++;}else{added++;}
       newRecords.push({
         bomid:bomId, product_code:bom.product_code||bomId,
@@ -6489,19 +6502,31 @@ function confirmUpload(){
     if(useAPI){
       closeUploadModal();
       var apiCalls=newRecords.map(function(mb){
-        var data={product_code:mb.product_code,product:mb.product,no_spec:mb.no_spec||'',customer:mb.customer,project:mb.project,
+        var data={product_code:mb.product_code,product:mb.product,no_spec:mb.no_spec||'',
           fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,groups:mb.groups};
         if(mb.existing){
-          return API.masterbom.update(mb.existing.id,data).catch(function(){return API.masterbom.create(data);});
+          // Update BOM yang sudah ada (gunakan id DB, bukan FGItemCode)
+          return API.masterbom.update(mb.existing.id,data)
+            .catch(function(e){
+              // Fallback create hanya jika record tidak ditemukan (404)
+              if(e&&e.message&&e.message.includes('404')) return API.masterbom.create(data);
+              return Promise.reject(e);
+            });
         } else {
           return API.masterbom.create(data);
         }
       });
       Promise.allSettled(apiCalls).then(function(results){
-        var failed=results.filter(function(r){return r.status==='rejected';}).length;
+        var failed=results.filter(function(r){return r.status==='rejected';});
+        // Kumpulkan pesan error dari server untuk ditampilkan
+        var errMsgs=failed.map(function(r){return r.reason&&r.reason.message?r.reason.message:'';}).filter(Boolean);
         loadAllData().then(function(){renderMBom();updateCounts();
-          if(failed>0) toast(failed+' Master BOM gagal disimpan.','error');
-          else showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          if(failed.length>0){
+            var detail=errMsgs.length?'\n'+errMsgs.slice(0,3).join('\n'):'';
+            toast(failed.length+' Master BOM gagal disimpan.'+detail,'error');
+          } else {
+            showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          }
         });
       });
       return;
