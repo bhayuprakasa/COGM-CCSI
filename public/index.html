@@ -6327,6 +6327,38 @@ function confirmUpload(){
       const setup=parseFloat(r['SetupTime'])||0; // setup time per machine line (jam)
       if(ml) kapMap[kapid].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
+
+    // ── VALIDASI: ItemCode + ItemName + MachineLine harus sesuai Master Item FG ──
+    const kapValidationErrors=[];
+    Object.values(kapMap).forEach(k=>{
+      // Cari item FG berdasarkan item_code
+      const fgItem=DB.itemfg.find(it=>it.code===k.item_code);
+      if(!fgItem){
+        kapValidationErrors.push('KapasitasID "'+k.kapid+'": Item Code "'+k.item_code+'" tidak ditemukan di Master Item FG.');
+        return;
+      }
+      // Validasi item_name harus cocok (case-insensitive)
+      if(fgItem.name.trim().toLowerCase()!==k.item_name.toLowerCase()){
+        kapValidationErrors.push('KapasitasID "'+k.kapid+'": Item Name "'+k.item_name+'" tidak sesuai dengan Master Item FG (seharusnya "'+fgItem.name+'").');
+      }
+      // Kumpulkan machine lines yang valid untuk item ini
+      const validMachineLines=new Set((fgItem.machines||[]).map(m=>(m.machine_line||'').trim().toLowerCase()));
+      // Validasi setiap line
+      k.lines.forEach(line=>{
+        if(line.machine_line && !validMachineLines.has(line.machine_line.toLowerCase())){
+          kapValidationErrors.push('KapasitasID "'+k.kapid+'": Machine Line "'+line.machine_line+'" tidak terdaftar di Master Item FG untuk Item Code "'+k.item_code+'".');
+        }
+      });
+    });
+    // Tampilkan semua error validasi — batalkan import jika ada
+    if(kapValidationErrors.length){
+      const errEl=ge('upload_preview_err');
+      if(errEl) errEl.innerHTML='<b>Validasi gagal:</b><br>'+kapValidationErrors.map(e=>'• '+escHtml(e)).join('<br>');
+      toast('Upload gagal: '+kapValidationErrors.length+' kesalahan validasi ditemukan.','error');
+      return;
+    }
+    // ── END VALIDASI ──
+
     const rows_kap=Object.values(kapMap).map(k=>({
       kapid:k.kapid,
       item_code:k.item_code,
