@@ -3027,6 +3027,8 @@ function renderMBomGroups(){
 
 // ── Material line row ──
 function renderMBomLineRow(gIdx,lIdx,l){
+  // Selalu hitung ulang total_qty dari qty*factor, abaikan nilai lama dari DB
+  l.total_qty=(l.qty||0)*(l.factor||1);
   return '<tr data-mg="'+gIdx+'" data-ml="'+lIdx+'">'
     +'<td><div style="display:flex;gap:.2rem;align-items:center">'
     +'<input class="li-input mbom-line-code" style="width:80px" value="'+(l.item_code||'')+'" placeholder="Code" oninput="onMBomItemCode('+gIdx+','+lIdx+',this.value)">'
@@ -3038,7 +3040,7 @@ function renderMBomLineRow(gIdx,lIdx,l){
     +'<td><input class="li-input mbom-line-qty" type="number" style="width:58px" value="'+(l.qty||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><input class="li-input mbom-line-scrap" type="number" style="width:50px" value="'+(l.scrap||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><input class="li-input mbom-line-factor" type="number" style="width:50px" value="'+(l.factor||1)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
-    +'<td><input class="li-input mbom-line-totalqty" style="width:75px" value="'+fmt_num(l.total_qty||0,4)+'" readonly></td>'
+    +'<td><input class="li-input mbom-line-totalqty" style="width:75px" value="'+fmt_num((l.qty||0)*(l.factor||1),4)+'" readonly></td>'
     +'<td><input class="li-input mbom-line-scrapfix" type="number" style="width:60px" value="'+(l.scrap_fix||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><button class="btn btn-danger btn-xs" onclick="deleteMBomLine('+gIdx+','+lIdx+')">&#10005;</button></td>'
     +'</tr>';
