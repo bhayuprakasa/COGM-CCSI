@@ -6018,8 +6018,8 @@ function processUploadFile(file){
 // Jika tidak ada koma → titik=desimal (format standar)
 function parseNumCSV(s){
   const str=(s||'').trim();
-  if(str.indexOf(',')>=0) return parseFloat(str.replace(/\./g,'').replace(',','.'))||0;
-  return parseFloat(str)||0;
+  const v=str.indexOf(',')>=0?parseFloat(str.replace(/\./g,'').replace(',','.'))||0:parseFloat(str)||0;
+  return Math.round(v*100)/100; // maksimal 2 desimal
 }
 
 function parseCSV(text){
