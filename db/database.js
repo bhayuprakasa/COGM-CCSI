@@ -189,10 +189,12 @@ async function initSchema() {
         id INT AUTO_INCREMENT PRIMARY KEY, group_id VARCHAR(100) NOT NULL,
         item_code VARCHAR(100), item_name VARCHAR(255), uom VARCHAR(50),
         qty DECIMAL(15,4) DEFAULT 0, scrap DECIMAL(10,4) DEFAULT 0,
+        scrap_fix DECIMAL(15,4) DEFAULT 0,
         factor DECIMAL(10,4) DEFAULT 1, total_qty DECIMAL(15,4) DEFAULT 0,
         currency VARCHAR(20) DEFAULT 'USD', price DECIMAL(20,6) DEFAULT 0,
         landed DECIMAL(10,4) DEFAULT 0, hedging DECIMAL(10,4) DEFAULT 0,
         total_amt DECIMAL(20,6) DEFAULT 0, total_idr DECIMAL(20,4) DEFAULT 0,
+        exchange_rate DECIMAL(20,6) DEFAULT 0,
         sort_order INT DEFAULT 0
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
@@ -360,8 +362,9 @@ async function initSchema() {
       { table:'dlfoh',           col:'rate_setup',        def:"DECIMAL(20,4) DEFAULT 0" },
       // No Spec di masterbom header
       { table:'masterbom',       col:'no_spec',           def:"VARCHAR(255) DEFAULT ''" },
-      // Scrap Fix (nilai tetap) di masterbom_lines
+      // Scrap Fix (nilai tetap) di masterbom_lines dan bom_lines
       { table:'masterbom_lines', col:'scrap_fix',         def:'DECIMAL(15,4) DEFAULT 0' },
+      { table:'bom_lines',       col:'scrap_fix',         def:'DECIMAL(15,4) DEFAULT 0' },
       // Keterangan/deskripsi tambahan untuk item price
       { table:'item_prices',     col:'keterangan',        def:"TEXT DEFAULT ''" },
       // Tipe material: 'fiber' untuk bahan serat optik, 'other' untuk material lainnya

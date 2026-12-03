@@ -3618,6 +3618,7 @@ function openBomForm(id){try{
           uom: l.uom||'',
           qty: parseFloat(l.qty)||0,
           scrap: parseFloat(l.scrap)||0,
+          scrap_fix: parseFloat(l.scrap_fix)||0,
           factor: parseFloat(l.factor)||1,
           total_qty: parseFloat(l.total_qty)||0,
           currency: l.currency||'USD',
@@ -3775,6 +3776,7 @@ function viewHistoryBomFull(id){try{
           item_code:l.item_code||'',item_name:l.item_name||'',uom:l.uom||'',
           currency:l.currency||'USD',fromMaster:!!l.fromMaster,
           qty:parseFloat(l.qty)||0,scrap:parseFloat(l.scrap)||0,
+          scrap_fix:parseFloat(l.scrap_fix)||0,
           factor:parseFloat(l.factor)||1,
           total_qty:parseFloat(l.total_qty)||0,
           price:parseFloat(l.price)||0,
@@ -3945,7 +3947,7 @@ function removeMachineLineGroup(gIdx){
 
 function addBomLine(gIdx){
   // exchange_rate default ke rate USD/IDR terkini dari master exchange rate (currency default USD)
-  bomGroups[gIdx].lines.push({item_code:'',item_name:'',uom:'',qty:0,scrap:0,factor:1,currency:'USD',price:0,landed:0,hedging:0,exchange_rate:getLatestRate('USD'),total_qty:0,total_amt:0,total_idr:0});
+  bomGroups[gIdx].lines.push({item_code:'',item_name:'',uom:'',qty:0,scrap:0,scrap_fix:0,factor:1,currency:'USD',price:0,landed:0,hedging:0,exchange_rate:getLatestRate('USD'),total_qty:0,total_amt:0,total_idr:0});
   renderBomGroups();
 }
 
@@ -3985,7 +3987,7 @@ function renderBomGroups(){
           <table class="line-tbl">
             <thead><tr>
               <th>Item Code</th><th>Item Name</th><th>UOM</th>
-              <th>Total Qty</th>
+              <th>Qty</th><th>Scrap (Fix)</th><th>Total Qty</th>
               <th>Currency</th><th>Price</th><th>Landed%</th><th>Hedging%</th>
               <th>Rate</th><th>Total</th><th>Total(IDR)</th><th></th>
             </tr></thead>
@@ -3995,7 +3997,7 @@ function renderBomGroups(){
             <!-- Total Material per line group di dalam tabel — kolom kanan -->
             <tfoot>
               <tr style="background:rgba(0,0,0,.18)">
-                <td colspan="10" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
+                <td colspan="12" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
                 <td style="text-align:right;padding:.35rem .6rem;color:var(--amber);font-family:var(--fm);font-size:.8rem;font-weight:700" id="grp_subtotal_idr_${gIdx}">0</td>
                 <td></td>
               </tr>
@@ -4092,7 +4094,9 @@ function renderBomLineRow(gIdx,lIdx,l){
       </td>
       <td><input class="li-input bom-line-name" style="width:105px" value="${l.item_name||''}" readonly></td>
       <td><input class="li-input bom-line-uom" style="width:44px" value="${l.uom||''}" readonly></td>
-      <td><input class="li-input bom-line-totalqty" style="width:70px" value="${fmt_num(l.total_qty||0,3)}" readonly></td>
+      <td><input class="li-input bom-line-qtybase" style="width:70px" value="${fmt_num((l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100),3)}" readonly></td>
+      <td><input class="li-input bom-line-scrapfix" type="number" step="0.01" style="width:60px" value="${l.scrap_fix||0}" oninput="recalcBomLine(${gIdx},${lIdx})" title="Scrap nilai tetap ditambahkan ke Qty"></td>
+      <td><input class="li-input bom-line-totalqty" style="width:70px" value="${fmt_num((l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100)+(l.scrap_fix||0),3)}" readonly></td>
       <td>
         <div style="display:flex;gap:.2rem;align-items:center">
           <input class="li-input bom-line-currency" style="width:48px" value="${l.currency||'USD'}"
@@ -4188,18 +4192,23 @@ function recalcBomLine(gIdx,lIdx){try{
   const currency=(row.querySelector('.bom-line-currency')?row.querySelector('.bom-line-currency').value:'USD').trim()||'USD';
   // lineRate: IDR per 1 unit currency — diambil dari input RATE, default dari master exchange rate
   const lineRate=parseFloat((row.querySelector('.bom-line-rate')||{}).value)||getRateForLine(currency)||1;
-  // totalQty = qty × factor × (1 + scrap%)
-  const totalQty=qty*factor*(1+scrap/100);
+  // qtyBase = qty × factor × (1 + scrap%) — ditampilkan di kolom "Qty"
+  const qtyBase=qty*factor*(1+scrap/100);
+  // scrap_fix: nilai tetap ditambahkan ke qtyBase → Total Qty
+  const scrap_fix=parseFloat((row.querySelector('.bom-line-scrapfix')||{value:l.scrap_fix||0}).value)||0;
+  // totalQty = qtyBase + scrap_fix — digunakan untuk perhitungan total_amt
+  const totalQty=qtyBase+scrap_fix;
   // lengthQty dari group (jumlah fiber/tube yang diproduksi)
   const lengthQty=bomGroups[gIdx].lengthQty||1;
   // total_amt = jumlah dalam mata uang asli (IDR→IDR, USD→USD)
   const totalAmt=(totalQty*price)*(1+(landed+hedging)/100)*lengthQty;
   // total_idr = total_amt × rate (formula: total * rate)
   const totalIdr=totalAmt*lineRate;
+  if(row.querySelector('.bom-line-qtybase')) row.querySelector('.bom-line-qtybase').value=fmt_num(qtyBase,3);
   if(row.querySelector('.bom-line-totalqty')) row.querySelector('.bom-line-totalqty').value=fmt_num(totalQty,3);
   if(row.querySelector('.bom-line-totalamt')) row.querySelector('.bom-line-totalamt').value=fmt_num(totalAmt,3);
   if(row.querySelector('.bom-line-totalidr')) row.querySelector('.bom-line-totalidr').value=Number(totalIdr.toFixed(0)).toLocaleString('id-ID');
-  Object.assign(l,{price,landed,hedging,currency,exchange_rate:lineRate,total_qty:totalQty,total_amt:totalAmt,total_idr:totalIdr});
+  Object.assign(l,{price,landed,hedging,currency,exchange_rate:lineRate,scrap_fix,total_qty:totalQty,total_amt:totalAmt,total_idr:totalIdr});
   recalcAllGroups();
 }catch(e){console.warn('recalcBomLine g='+gIdx+' l='+lIdx+':',e);}}
 
@@ -4321,7 +4330,11 @@ function recalcGroupMaterials(gIdx){
     const currency=(l.currency||'USD').trim()||'USD';
     // lineRate: IDR per 1 unit currency — dari data object (sudah sinkron dengan DOM via recalcBomLine)
     const lineRate=parseFloat(l.exchange_rate)||getRateForLine(currency)||1;
-    const totalQty=qty*factor*(1+scrap/100);
+    // qtyBase = qty × factor × (1 + scrap%) — kolom "Qty"
+    const qtyBase=qty*factor*(1+scrap/100);
+    const scrap_fix=parseFloat(l.scrap_fix)||0;
+    // totalQty = qtyBase + scrap_fix — kolom "Total Qty", digunakan untuk kalkulasi
+    const totalQty=qtyBase+scrap_fix;
     // total_amt = jumlah dalam mata uang asli (IDR→IDR, USD→USD)
     const totalAmt=(totalQty*price)*(1+(landed+hedging)/100)*lengthQty;
     // total_idr = total_amt × rate (formula: total * rate)
@@ -4329,9 +4342,11 @@ function recalcGroupMaterials(gIdx){
     l.total_qty=totalQty; l.total_amt=totalAmt; l.total_idr=totalIdr;
     const row=container.querySelector('tr[data-g="'+gIdx+'"][data-l="'+lIdx+'"]');
     if(!row) return;
+    const qbEl=row.querySelector('.bom-line-qtybase');
     const tqEl=row.querySelector('.bom-line-totalqty');
     const taEl=row.querySelector('.bom-line-totalamt');
     const tiEl=row.querySelector('.bom-line-totalidr');
+    if(qbEl) qbEl.value=fmt_num(qtyBase,3);
     if(tqEl) tqEl.value=fmt_num(totalQty,3);
     if(taEl) taEl.value=fmt_num(totalAmt,3);
     if(tiEl) tiEl.value=Number(totalIdr.toFixed(0)).toLocaleString('id-ID');
@@ -7620,6 +7635,7 @@ function viewBomDetail(id, src){try{
         lengthQty: parseFloat(g.lengthQty||g.length_qty)||1,
         lines: (g.lines||[]).map(function(l){return Object.assign({},l,{
           qty:parseFloat(l.qty)||0,scrap:parseFloat(l.scrap)||0,
+          scrap_fix:parseFloat(l.scrap_fix)||0,
           factor:parseFloat(l.factor)||1,total_qty:parseFloat(l.total_qty)||0,
           price:parseFloat(l.price)||0,landed:parseFloat(l.landed)||0,
           hedging:parseFloat(l.hedging)||0,total_amt:parseFloat(l.total_amt)||0,

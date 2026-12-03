@@ -503,15 +503,15 @@ async function insertBomGroups(bomId, groups) {
     // Bulk INSERT bom_lines — 1 query untuk semua baris dalam group ini
     const lineArr = g.lines || [];
     if (lineArr.length) {
-      const vals   = lineArr.map(() => '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').join(',');
+      const vals   = lineArr.map(() => '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').join(',');
       // exchange_rate = rate currency baris ini ke IDR (1 untuk IDR, rate master untuk USD/EUR/dll)
       const params = lineArr.flatMap((l, li) => [
         gid, l.item_code||'', l.item_name||'', l.uom||'',
-        l.qty||0, l.scrap||0, l.factor||1, l.total_qty||0,
+        l.qty||0, l.scrap||0, l.scrap_fix||0, l.factor||1, l.total_qty||0,
         l.currency||'USD', l.price||0, l.landed||0, l.hedging||0,
         l.total_amt||0, l.total_idr||0, parseFloat(l.exchange_rate||l.usd_rate)||0, li,
       ]);
-      await query(`INSERT INTO bom_lines (group_id,item_code,item_name,uom,qty,scrap,factor,total_qty,currency,price,landed,hedging,total_amt,total_idr,exchange_rate,sort_order) VALUES ${vals}`, params);
+      await query(`INSERT INTO bom_lines (group_id,item_code,item_name,uom,qty,scrap,scrap_fix,factor,total_qty,currency,price,landed,hedging,total_amt,total_idr,exchange_rate,sort_order) VALUES ${vals}`, params);
     }
 
     // Bulk INSERT bom_dlfoh — 1 query untuk semua baris dlfoh dalam group ini
