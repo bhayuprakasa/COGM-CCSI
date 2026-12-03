@@ -37,6 +37,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api', require('./routes/master'));
 app.use('/api', require('./routes/bom'));
 app.use('/api', require('./routes/item_prices'));
+app.use('/api', require('./routes/cogs'));
 
 // ── API 404 fallback — pastikan semua /api/* yang tidak match return JSON, bukan HTML ──
 app.use('/api', (req, res) => {
