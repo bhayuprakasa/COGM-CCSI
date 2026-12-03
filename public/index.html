@@ -6354,10 +6354,12 @@ function confirmUpload(){
     }
     // ── END VALIDASI ──
 
+    // Counter untuk auto-generate kapid baru: lanjutkan dari jumlah data saat ini
+    let kapAutoIdx=DB.kap.length+1;
     const rows_kap=Object.values(kapMap).map(k=>{
-      // Gunakan kapid yang sudah ada, atau generate baru dari item_code
       const existing=DB.kap.find(x=>x.item_code===k.item_code);
-      const kapid=existing?existing.kapid:('KAP-'+k.item_code);
+      // Gunakan kapid yang sudah ada; jika baru, generate otomatis seperti form manual
+      const kapid=existing?existing.kapid:('KAP-'+(kapAutoIdx++).toString().padStart(4,'0'));
       return {
         kapid,item_code:k.item_code,item_name:k.item_name,
         proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,
