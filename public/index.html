@@ -9380,6 +9380,18 @@ function delCogsDoc(id){
   saveCogsDocs(); renderCogsList(); toast('COGS Summary dihapus.','info');
 }
 
+// ── Navigasi dari COGS Summary ke halaman COGS Calculated ──
+// Menutup modal detail summary, pindah ke halaman COGS Calculated, lalu buka viewBomDetail
+function openCogsCalcFromSummary(rawBomId){
+  // Tutup modal detail COGS Summary
+  var modal=ge('detail_modal');
+  if(modal) modal.classList.remove('open');
+  // Navigasi ke halaman COGS Calculated
+  goPage('bom');
+  // Buka modal detail BOM setelah sedikit delay agar halaman sudah ter-render
+  setTimeout(function(){viewBomDetail(rawBomId,'bom');},300);
+}
+
 // ── View Detail ──
 function viewCogsDoc(id){
   var allDocs3=(DB&&DB.cogs&&DB.cogs.length)?DB.cogs:cogsDocs;
@@ -9408,6 +9420,7 @@ function viewCogsDoc(id){
     var bomRec=rawBomId?allBomForDetail.find(function(b){return b.id===rawBomId;}):null;
     return{
       bomId:      (bomRec&&bomRec.bomid)||rawBomId,
+      rawBomId:   rawBomId, // internal ID untuk navigasi ke halaman COGS Calculated
       product:    r.product   ||'',
       estQty:     parseFloat(r.estQty    ||r.est_qty)  ||0,
       fiberIDR:   fiberIDR,
@@ -9421,9 +9434,14 @@ function viewCogsDoc(id){
       note:       r.note||'',
     };
   });
-  var trs=rows.map(function(r,i){return '<tr style="border-bottom:1px solid rgba(255,255,255,.06)">'
+  var trs=rows.map(function(r,i){
+    // Buat COGS ID clickable: klik navigasi ke halaman COGS Calculated dan buka detail BOM
+    var cogsIdCell=r.rawBomId
+      ?'<span class="run-num" style="font-size:.7rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px" title="Buka di COGS Calculated" onclick="openCogsCalcFromSummary(\''+r.rawBomId+'\')">'+escHtml(r.bomId||'—')+'</span>'
+      :'<span class="run-num" style="font-size:.7rem">'+(r.bomId||'—')+'</span>';
+    return '<tr style="border-bottom:1px solid rgba(255,255,255,.06)">'
     +'<td style="padding:.4rem .5rem;text-align:center;color:var(--muted)">'+(i+1)+'</td>'
-    +'<td style="padding:.4rem .5rem"><span class="run-num" style="font-size:.7rem">'+(r.bomId||'—')+'</span></td>'
+    +'<td style="padding:.4rem .5rem">'+cogsIdCell+'</td>'
     +'<td style="padding:.4rem .5rem"><strong style="font-size:.8rem">'+(r.product||'—')+'</strong></td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm)">'+fmt_num(r.estQty||0,3)+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm);color:var(--cyan)">'+idFmt(r.fiberIDR)+'</td>'
