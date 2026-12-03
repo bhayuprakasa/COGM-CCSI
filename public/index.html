@@ -5889,20 +5889,20 @@ const UPLOAD_CONFIG={
                      'MachineLine','KapID','Speed','KapPct','DLLot','FOHLot',
                      'Scrap','ScrapFix','Factor','DLFOHCategory','Index','SetUp','DLFOHFactor'],
     info:'<b>Format CSV Master BOM (Template Baru)</b> — kolom <b>FGItemCode</b> + <b>RowType</b>:<br>'
-      +'&bull; <code>BOM</code> = header BOM (isi FiberPerTube, LooseTubes, FiberQty)<br>'
+      +'&bull; <code>BOM</code> = header BOM (isi NoSpec, FiberPerTube, LooseTubes, FiberQty)<br>'
       +'&bull; <code>HEADER</code> = Machine Line group (isi RouteID, MachineID, CapacityPerHour, OvenHeadPct)<br>'
       +'&bull; <code>MATERIAL</code> = item material (isi ItemCode, UOMQty, WasteNum, WasteDen, Pcs)<br>'
       +'&bull; <code>DLFOH</code> = DL-FOH category (isi DLFOHCode, DLFOHType, Seq)<br>'
       +'FGItemCode yang sudah ada akan di-update. Format lama (BomID) tetap didukung.',
     sample:[
-      ['FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
-      ['FG-001','BOM','','','','','24','24','','','','','','','','','288','24','','','',''],
-      ['FG-001','HEADER','M-COLOR-01','Colouring','15','85','','','','','','','','','','','','','','','',''],
-      ['FG-001','MATERIAL','','Colouring','','','','','2','0.5','288','','RM-001','Serat Optik SM','MTR','288','','','','','1',''],
-      ['FG-001','DLFOH','','Colouring','','','','','','','','','','','','','','','DL-001','DL','1','0'],
-      ['FG-001','HEADER','M-STRAND-01','Stranding','12','90','','','','','','','','','','','','','','','',''],
-      ['FG-001','MATERIAL','','Stranding','','','','','2','0','1','','RM-003','Jelly Tube','MTR','1','','','','','1',''],
-      ['FG-001','DLFOH','','Stranding','','','','','','','','','','','','','','','DL-002','DL','1','0'],
+      ['FGItemCode','RowType','NoSpec','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
+      ['FG-001','BOM','SPEC-001','','','','','24','24','','','','','','','','','288','24','','','',''],
+      ['FG-001','HEADER','','M-COLOR-01','Colouring','15','85','','','','','','','','','','','','','','','',''],
+      ['FG-001','MATERIAL','','','Colouring','','','','','2','0.5','288','','RM-001','Serat Optik SM','MTR','288','','','','','1',''],
+      ['FG-001','DLFOH','','','Colouring','','','','','','','','','','','','','','','DL-001','DL','1','0'],
+      ['FG-001','HEADER','','M-STRAND-01','Stranding','12','90','','','','','','','','','','','','','','','',''],
+      ['FG-001','MATERIAL','','','Stranding','','','','','2','0','1','','RM-003','Jelly Tube','MTR','1','','','','','1',''],
+      ['FG-001','DLFOH','','','Stranding','','','','','','','','','','','','','','','DL-002','DL','1','0'],
     ]
   },
   // Item FG: satu baris per item FG, machine lines dipisahkan "|"
