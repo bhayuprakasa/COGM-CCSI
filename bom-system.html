@@ -2968,7 +2968,7 @@ function renderMBomGroups(){
           <table class="line-tbl">
             <thead><tr>
               <th>Product Code</th><th>Product Name</th><th>UOM</th>
-              <th>Qty</th><th>Factor</th><th>Total Qty</th><th>Scrap%</th><th></th>
+              <th>Qty</th><th>Factor</th><th>Total Qty</th><th>Scrap%</th><th>Scrap Fix</th><th></th>
             </tr></thead>
             <tbody id="mbom_lines_${gIdx}">
               ${g.lines.map((l,lIdx)=>renderMBomLineRow(gIdx,lIdx,l)).join('')}
@@ -3039,6 +3039,7 @@ function renderMBomLineRow(gIdx,lIdx,l){
     +'<td><input class="li-input mbom-line-factor" type="number" style="width:50px" value="'+(l.factor||1)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><input class="li-input mbom-line-totalqty" style="width:75px" value="'+fmt_num(l.total_qty||0,4)+'" readonly></td>'
     +'<td><input class="li-input mbom-line-scrap" type="number" style="width:50px" value="'+(l.scrap||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
+    +'<td><input class="li-input mbom-line-scrapfix" type="number" style="width:60px" value="'+(l.scrap_fix||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><button class="btn btn-danger btn-xs" onclick="deleteMBomLine('+gIdx+','+lIdx+')">&#10005;</button></td>'
     +'</tr>';
 }
@@ -3049,7 +3050,7 @@ function wireMBomLineInputs(gIdx,lIdx){
 }
 
 function addMBomLine(gIdx){
-  mbomGroups[gIdx].lines.push({item_code:'',item_name:'',uom:'',qty:0,scrap:0,factor:1,total_qty:0});
+  mbomGroups[gIdx].lines.push({item_code:'',item_name:'',uom:'',qty:0,scrap:0,scrap_fix:0,factor:1,total_qty:0});
   renderMBomGroups();
 }
 
@@ -3086,10 +3087,12 @@ function recalcMBomLine(gIdx,lIdx){
   if(!row) return;
   const qty=parseFloat(row.querySelector('.mbom-line-qty').value)||0;
   const scrap=parseFloat(row.querySelector('.mbom-line-scrap').value)||0;
+  const scrap_fix=parseFloat(row.querySelector('.mbom-line-scrapfix').value)||0;
   const factor=parseFloat(row.querySelector('.mbom-line-factor').value)||1;
-  const totalQty=qty*factor; // scrap tidak mempengaruhi total qty di master BOM
+  // scrap% dan scrap fix tidak mempengaruhi total qty di master BOM
+  const totalQty=qty*factor;
   row.querySelector('.mbom-line-totalqty').value=fmt_num(totalQty,4);
-  Object.assign(mbomGroups[gIdx].lines[lIdx],{qty,scrap,factor,total_qty:totalQty});
+  Object.assign(mbomGroups[gIdx].lines[lIdx],{qty,scrap,scrap_fix,factor,total_qty:totalQty});
 }
 
 // ── DL-FOH row ──
@@ -3251,7 +3254,7 @@ function onMasterBomSelect(mbomId){
       dlLot:g.dlLot||1, fohLot:g.fohLot||1,
       lines:(g.lines||[]).map(l=>({
         item_code:l.item_code, item_name:l.item_name, uom:l.uom,
-        qty:l.qty, scrap:l.scrap, factor:l.factor, total_qty:l.total_qty,
+        qty:l.qty, scrap:l.scrap, scrap_fix:l.scrap_fix||0, factor:l.factor, total_qty:l.total_qty,
         currency:'USD', price:0, landed:0, hedging:0, total_amt:0, total_idr:0,
       })),
       dlfohLines:(g.dlfohLines||[]).map(dl=>({
@@ -3269,7 +3272,7 @@ function onMasterBomSelect(mbomId){
         speed:1, kapPct:100, dlLot:1, fohLot:1,
         lines:(rec.lines||[]).map(l=>({
           item_code:l.item_code, item_name:l.item_name, uom:l.uom,
-          qty:l.qty, scrap:l.scrap, factor:l.factor, total_qty:l.total_qty,
+          qty:l.qty, scrap:l.scrap, scrap_fix:l.scrap_fix||0, factor:l.factor, total_qty:l.total_qty,
           currency:'USD', price:0, landed:0, hedging:0, total_amt:0, total_idr:0,
         })),
         dlfohLines:[],
@@ -3677,7 +3680,7 @@ function confirmUpload(){
         const qty=parseFloat(r['Qty'])||0;
         const uom=(r['UOM']||itemRec?.uom||'').trim();
         const totalQty=qty;
-        g.lines.push({item_code:ic,item_name:itemRec?itemRec.name:ic,uom,qty,scrap:0,factor:1,total_qty:totalQty});
+        g.lines.push({item_code:ic,item_name:itemRec?itemRec.name:ic,uom,qty,scrap:0,scrap_fix:0,factor:1,total_qty:totalQty});
       } else if(lt==='dlfoh'){
         const catid=(r['DLCategoryID']||'').trim();
         if(!catid){skipped++;return;}
@@ -4026,9 +4029,10 @@ function viewBomDetail(id, src){try{
       <td style="white-space:nowrap">${l.item_name||'—'}</td>
       <td>${l.uom||'—'}</td>
       <td class="mono" style="text-align:right">${fmt_num(l.qty||0,2)}</td>
-      <td class="mono" style="text-align:right">${fmt_num(l.scrap||0,1)}%</td>
       <td class="mono" style="text-align:right">${fmt_num(l.factor||1,2)}</td>
       <td class="mono" style="text-align:right">${fmt_num(l.total_qty||0,4)}</td>
+      <td class="mono" style="text-align:right">${fmt_num(l.scrap||0,1)}%</td>
+      <td class="mono" style="text-align:right">${fmt_num(l.scrap_fix||0,4)}</td>
       <td style="text-align:center"><span class="badge badge-green">${l.currency||'USD'}</span></td>
       <td class="mono" style="text-align:right">${fmt_num(l.price||0,4)}</td>
       <td class="mono" style="text-align:right">${fmt_num(l.landed||0,2)}%</td>
@@ -4073,13 +4077,14 @@ function viewBomDetail(id, src){try{
           <table class="tbl" style="min-width:800px">
             <thead><tr>
               <th>Product Code</th><th>Product Name</th><th>UOM</th>
-              <th style="text-align:right">Qty</th><th style="text-align:right">Scrap%</th>
-              <th style="text-align:right">Factor</th><th style="text-align:right">Total Qty</th>
+              <th style="text-align:right">Qty</th><th style="text-align:right">Factor</th>
+              <th style="text-align:right">Total Qty</th><th style="text-align:right">Scrap%</th>
+              <th style="text-align:right">Scrap Fix</th>
               <th style="text-align:center">Currency</th><th style="text-align:right">Price</th>
               <th style="text-align:right">Landed%</th><th style="text-align:right">Hedging%</th>
               <th style="text-align:right">Total(USD)</th><th style="text-align:right">Total(IDR)</th>
             </tr></thead>
-            <tbody>${matRows||'<tr><td colspan="13" style="text-align:center;color:var(--t3)">Tidak ada material</td></tr>'}</tbody>
+            <tbody>${matRows||'<tr><td colspan="15" style="text-align:center;color:var(--t3)">Tidak ada material</td></tr>'}</tbody>
           </table>
         </div>
 
