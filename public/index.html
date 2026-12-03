@@ -3951,7 +3951,7 @@ function renderBomGroups(){
       <div style="padding:.85rem 1rem;background:var(--s1)">
         <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
           <span style="font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)">Material Lines</span>
-          ${g.fromMaster?`<span style="font-size:.6rem;color:var(--cyan);background:var(--cyan3);padding:.1rem .35rem;border-radius:3px;border:1px solid rgba(34,211,238,.2)">📋 dari Master BOM</span>`:''}
+          ${(g.fromMaster||(ge('bom_master_bom_id')||{}).value)?`<span style="font-size:.6rem;color:var(--cyan);background:var(--cyan3);padding:.1rem .35rem;border-radius:3px;border:1px solid rgba(34,211,238,.2)">📋 dari Master BOM</span>`:''}
         </div>
         <div class="line-tbl-wrap">
           <table class="line-tbl">
