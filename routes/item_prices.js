@@ -184,13 +184,14 @@ const TEMPLATES = {
   },
   kap: {
     filename: 'template_kap.csv',
-    delimiter: ';', // Titik koma agar Excel Indonesia tidak salah baca kolom sebagai satu kolom
+    delimiter: ';',
     rows: [
-      // Format: satu KapasitasID bisa punya banyak baris (per MachineLine); SetupTime opsional
-      ['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess','SetupTime'],
-      ['KAP-0001','RM-003','Serat Optik SM','Stranding','2.500','0.500'],
-      ['KAP-0001','RM-003','Serat Optik SM','Jacketing','1.000','0.250'],
-      ['KAP-0002','RM-004','HDPE Compound','Jacketing','3.250','0.000'],
+      // KapasitasID dan ItemName tidak perlu diisi — di-generate/lookup otomatis oleh sistem
+      // Satu ItemCode bisa punya banyak baris (per MachineLine); SetupTime opsional
+      ['ItemCode','MachineLine','DurationProcess','SetupTime'],
+      ['FG-003','Stranding','2.500','0.500'],
+      ['FG-003','Jacketing','1.000','0.250'],
+      ['FG-004','Jacketing','3.250','0.000'],
     ],
   },
   masterbom: {
