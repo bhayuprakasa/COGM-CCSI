@@ -8804,10 +8804,18 @@ function getCogsBomData(bomId){
   // groups bisa berupa array (dari API) atau object (dari CSV import)
   var groupsArr=Array.isArray(bom.groups)?bom.groups:Object.values(bom.groups||{});
   var allLines=groupsArr.reduce(function(a,g){return a.concat(g.lines||[]);}, []);
-  var allDlfoh=groupsArr.reduce(function(a,g){return a.concat(g.dlfohLines||[]);}, []);
+  // Simpan group context di setiap dlfoh line agar bisa pakai length_qty saat recalculate
+  var allDlfoh=groupsArr.reduce(function(a,g){
+    return a.concat((g.dlfohLines||[]).map(function(dl){
+      return Object.assign({_grp:g},dl);
+    }));
+  },[]);
 
-  // Fiber: items whose name/code matches fiber keywords
+  // Fiber: gunakan material_type dari DB_itemPrices sebagai sumber utama,
+  // fallback ke regex hanya jika item tidak ditemukan
+  var _ipMap=(typeof DB_itemPrices!=='undefined'?DB_itemPrices:[]).reduce(function(m,p){m[p.item_code]=p.material_type||'other';return m;},{});
   var fiberLines=allLines.filter(function(l){
+    if(l.item_code && _ipMap[l.item_code]!==undefined) return _ipMap[l.item_code]==='fiber';
     return /fiber|serat|optik|fo\b|sm\b|mm\b/i.test((l.item_name||'')+(l.item_code||''));
   });
   // Material cost: gunakan total_idr yang tersimpan (sudah termasuk landed+hedging)
@@ -8872,15 +8880,32 @@ function getCogsBomData(bomId){
   }
 
   // DL/FOH by type — look up type & rate from DB.dlfoh (source of truth)
-  // fallback: hitung total_cost dari total_hour × rate jika total_cost = 0
+  // Jika total_cost=0, coba hitung dari total_hour × rate.
+  // Jika keduanya 0 (terjadi jika length_qty=0 saat BOM disimpan),
+  // recalculate pakai: idx × length_qty × rate_process + setup × rate_setup
   function sumDlfohType(typeFilter){
     return allDlfoh.reduce(function(s,dl){
       var rec=DB.dlfoh.find(function(d){return d.catid===dl.cat;});
       var t=rec?rec.type:(dl.type||'');
       if(!typeFilter(t)) return s;
       var cost=parseFloat(dl.total_cost)||0;
-      if(cost===0 && rec && (parseFloat(dl.total_hour)||0)>0)
-        cost=(parseFloat(dl.total_hour)||0)*(parseFloat(rec.rate)||0);
+      if(cost===0 && rec){
+        var totalHour=parseFloat(dl.total_hour)||0;
+        if(totalHour>0){
+          cost=totalHour*(parseFloat(rec.rate)||0);
+        } else {
+          // Recalculate pakai group length_qty yang tersimpan di _grp
+          var grp=dl._grp||{};
+          var grpLQ=parseFloat(grp.lengthQty||grp.length_qty)||0;
+          if(grpLQ>0){
+            var idx=parseFloat(dl.idx!==undefined?dl.idx:(dl.index||0))||0;
+            var setup=parseFloat(dl.setup)||0;
+            var rp=parseFloat(rec.rate_process)||parseFloat(rec.rate)||0;
+            var rs=parseFloat(rec.rate_setup)||parseFloat(rec.rate)||0;
+            cost=idx*grpLQ*rp+setup*rs;
+          }
+        }
+      }
       return s+cost;
     },0);
   }
