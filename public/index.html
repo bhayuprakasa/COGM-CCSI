@@ -5319,8 +5319,8 @@ function renderMBomGroups(){
 
 // ── Material line row ──
 function renderMBomLineRow(gIdx,lIdx,l){
-  // Selalu hitung ulang total_qty dari qty*factor saja (scrap dan scrap_fix tidak mempengaruhi)
-  l.total_qty=(l.qty||0)*(l.factor||1);
+  // total_qty = qty * factor * (1 + scrap%) + scrap_fix
+  l.total_qty=(l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100)+(l.scrap_fix||0);
   return '<tr data-mg="'+gIdx+'" data-ml="'+lIdx+'">'
     +'<td><div style="display:flex;gap:.2rem;align-items:center">'
     +'<input class="li-input mbom-line-code" style="width:80px" value="'+(l.item_code||'')+'" placeholder="Code" oninput="onMBomItemCode('+gIdx+','+lIdx+',this.value)">'
@@ -5390,8 +5390,8 @@ function recalcMBomLine(gIdx,lIdx){
   // scrap_fix: nilai tetap ditambahkan ke total_qty berapapun qty-nya
   const scrap_fix=parseFloat(row.querySelector('.mbom-line-scrapfix').value)||0;
   const factor=parseFloat(row.querySelector('.mbom-line-factor').value)||1;
-  // Total Qty = qty * factor saja; scrap% dan scrap_fix tidak mempengaruhi
-  const totalQty=qty*factor;
+  // total_qty = qty * factor * (1 + scrap%) + scrap_fix
+  const totalQty=qty*factor*(1+scrap/100)+scrap_fix;
   row.querySelector('.mbom-line-totalqty').value=fmt_num(totalQty,3);
   Object.assign(mbomGroups[gIdx].lines[lIdx],{qty,scrap,scrap_fix,factor,total_qty:totalQty});
 }
