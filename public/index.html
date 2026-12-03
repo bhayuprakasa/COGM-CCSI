@@ -9083,17 +9083,34 @@ function _lkCogsProjects(q){
 }
 
 // ── Render dropdown untuk lookup ──
-function _lkRender(ddId, items, onSelect){
+// Registry fungsi callback per dropdown — menghindari inline function string di HTML attribute
+var _lkRegistry={};
+
+// Render item ke dropdown; callback disimpan di registry bukan di atribut HTML
+function _lkRender(ddId, items, onSelectFn){
+  _lkRegistry[ddId]={items:items, fn:onSelectFn};
   var dd=document.getElementById(ddId);
   if(!dd) return;
   if(!items.length){
     dd.innerHTML='<div class="lk-opt-empty">Tidak ada data</div>';
   } else {
-    dd.innerHTML=items.map(function(v){
-      return '<div class="lk-opt" onmousedown="event.preventDefault()" onclick="('+onSelect+')(\''+escHtml(v)+'\')">'+escHtml(v)+'</div>';
+    // Gunakan data-idx + onmousedown agar tidak perlu string fungsi di atribut onclick
+    dd.innerHTML=items.map(function(v,i){
+      return '<div class="lk-opt" data-lkdd="'+ddId+'" data-lki="'+i+'"'
+        +' onmousedown="_lkPick(\''+ddId+'\','+i+',event)">'+escHtml(v)+'</div>';
     }).join('');
   }
   dd.classList.add('open');
+}
+
+// Dipanggil onmousedown item — preventDefault agar input tidak blur, lalu jalankan callback
+function _lkPick(ddId, idx, e){
+  if(e) e.preventDefault();
+  var reg=_lkRegistry[ddId];
+  if(!reg||!reg.items) return;
+  var v=reg.items[idx];
+  _lkClose(ddId);
+  if(reg.fn) reg.fn(v);
 }
 
 function _lkClose(ddId){
@@ -9101,7 +9118,7 @@ function _lkClose(ddId){
   if(dd) dd.classList.remove('open');
 }
 
-// Tutup semua lookup dropdown saat klik di luar
+// Tutup semua lookup dropdown saat klik di luar area wrapper-nya
 document.addEventListener('click',function(e){
   if(!e.target.closest('#lk_cogs_cust_wrap')) _lkClose('lk_cogs_cust_dd');
   if(!e.target.closest('#lk_cogs_proj_wrap')) _lkClose('lk_cogs_proj_dd');
@@ -9110,13 +9127,17 @@ document.addEventListener('click',function(e){
 // ── Customer Name lookup ──
 function lkCogsCustomerOpen(){
   var q=document.getElementById('cogs_doc_name').value;
-  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),
-    'function(v){document.getElementById("cogs_doc_name").value=v;_lkClose("lk_cogs_cust_dd");onCogsCustomerSelect();}');
+  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),function(v){
+    document.getElementById('cogs_doc_name').value=v;
+    onCogsCustomerSelect();
+  });
 }
 function lkCogsCustomerInput(){
   var q=document.getElementById('cogs_doc_name').value;
-  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),
-    'function(v){document.getElementById("cogs_doc_name").value=v;_lkClose("lk_cogs_cust_dd");onCogsCustomerSelect();}');
+  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),function(v){
+    document.getElementById('cogs_doc_name').value=v;
+    onCogsCustomerSelect();
+  });
   onCogsCustomerInput();
 }
 function lkCogsCustomerKey(e){
@@ -9127,13 +9148,17 @@ function lkCogsCustomerKey(e){
 // ── Project Name lookup ──
 function lkCogsProjOpen(){
   var q=document.getElementById('cogs_doc_note').value;
-  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),
-    'function(v){document.getElementById("cogs_doc_note").value=v;_lkClose("lk_cogs_proj_dd");updateCogsIdOpts();}');
+  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),function(v){
+    document.getElementById('cogs_doc_note').value=v;
+    updateCogsIdOpts();
+  });
 }
 function lkCogsProjInput(){
   var q=document.getElementById('cogs_doc_note').value;
-  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),
-    'function(v){document.getElementById("cogs_doc_note").value=v;_lkClose("lk_cogs_proj_dd");updateCogsIdOpts();}');
+  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),function(v){
+    document.getElementById('cogs_doc_note').value=v;
+    updateCogsIdOpts();
+  });
   updateCogsIdOpts();
 }
 function lkCogsProjKey(e){
