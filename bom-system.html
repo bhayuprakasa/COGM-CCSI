@@ -887,6 +887,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
         <label class="sa-lbl" for="sa_cb_masterbom">Pilih Semua</label>
         <button class="btn btn-danger btn-xs sa-del" id="sa_del_masterbom" onclick="deleteSelected('masterbom',deleteSelectedMBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_masterbom">0</span>)</button>
       </div>
+    <button class="btn btn-ghost" onclick="openUploadModal('masterbom')">⬆ Upload CSV</button>
     <button class="btn btn-primary" onclick="openMBomForm()">+ Tambah Master BOM</button>
   </div>
 
@@ -3370,6 +3371,25 @@ const UPLOAD_CONFIG={
       ['M-BUFFER-03','Mesin Buffering Line 3','Buffering'],
       ['M-STRAND-02','Mesin Stranding Line 2','Stranding'],
     ]
+  },
+  // Format flat: satu baris = satu material line atau satu DL-FOH line
+  // Header BOM (ProductName, ProductCode, dll) diulang tiap baris dengan MachineLine/MachineID yang sama
+  masterbom:{
+    title:'Upload Master BOM',
+    columns:['ProductName','ProductCode','FiberCnt','BufferQty','LengthQty','MachineLine','MachineID','KapasitasID','LineType','ItemCode','Qty','UOM','DLCategoryID','DLJam'],
+    info:'Format flat: satu baris = satu line material atau DL-FOH.<br>'
+      +'<b>ProductName</b>+<b>ProductCode</b> = identitas BOM (digroup otomatis).<br>'
+      +'<b>MachineLine</b>: Colouring/Buffering/Stranding/Jacketing/Armouring.<br>'
+      +'<b>LineType</b>: <code>material</code> atau <code>dlfoh</code>.<br>'
+      +'Material: isi <b>ItemCode</b>, <b>Qty</b>, <b>UOM</b> — kosongkan DLCategoryID & DLJam.<br>'
+      +'DL-FOH: isi <b>DLCategoryID</b>, <b>DLJam</b> (jam/lot) — kosongkan ItemCode, Qty, UOM.',
+    sample:[
+      ['ProductName','ProductCode','FiberCnt','BufferQty','LengthQty','MachineLine','MachineID','KapasitasID','LineType','ItemCode','Qty','UOM','DLCategoryID','DLJam'],
+      ['Kabel Fiber 6C SM','FG-001','6','6','1000','Stranding','M-STRAND-01','KAP-0010','material','RM-003','6','MTR','',''],
+      ['Kabel Fiber 6C SM','FG-001','6','6','1000','Stranding','M-STRAND-01','KAP-0010','dlfoh','','','','DL-010','1.5'],
+      ['Kabel Fiber 6C SM','FG-001','6','6','1000','Jacketing','M-JACKET-01','','material','RM-004','1','KG','',''],
+      ['Kabel Fiber 6C SM','FG-001','6','6','1000','Jacketing','M-JACKET-01','','dlfoh','','','','FOH-010','2'],
+    ]
   }
 };
 
@@ -3398,7 +3418,8 @@ function closeUploadModal(){try{
 
 function downloadTemplate(){
   const cfg=UPLOAD_CONFIG[uploadType];
-  const csvRows=cfg.sample.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(','));
+  // Gunakan semicolon (;) agar Excel Indonesia bisa buka per kolom tanpa perlu konversi
+  const csvRows=cfg.sample.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';'));
   const csv=csvRows.join('\r\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -3441,12 +3462,14 @@ function parseCSV(text){
   text=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
   const lines=text.trim().split('\n').filter(l=>l.trim());
   if(lines.length<2){showUploadError('File kosong atau hanya ada header.');return;}
+  // Auto-detect delimiter: semicolon (Excel Indonesia) atau comma
+  const delim=lines[0].includes(';')?';':',';
   const parseRow=line=>{
     const cols=[]; let cur=''; let inQ=false;
     for(let i=0;i<line.length;i++){
       const c=line[i];
       if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}
-      else if(c===','&&!inQ){cols.push(cur.trim());cur='';}
+      else if(c===delim&&!inQ){cols.push(cur.trim());cur='';}
       else cur+=c;
     }
     cols.push(cur.trim()); return cols;
@@ -3616,6 +3639,77 @@ function confirmUpload(){
       }
     });
     renderMesin(); updateCounts();
+  }
+  else if(uploadType==='masterbom'){
+    // Group rows by ProductName+ProductCode (identitas BOM)
+    const bomMap={};
+    uploadParsedData.forEach(r=>{
+      const pname=(r['ProductName']||'').trim();
+      const pcode=(r['ProductCode']||'').trim();
+      if(!pname){skipped++;return;}
+      const key=pname+'||'+pcode;
+      if(!bomMap[key]) bomMap[key]={pname,pcode,fiberCnt:r['FiberCnt']||0,bufferQty:r['BufferQty']||0,lengthQty:r['LengthQty']||0,groupMap:{}};
+      const ml=(r['MachineLine']||'').trim();
+      const mid=(r['MachineID']||'').trim();
+      const kid=(r['KapasitasID']||'').trim();
+      if(!ml){skipped++;return;}
+      const gkey=ml+'||'+mid;
+      if(!bomMap[key].groupMap[gkey]){
+        // Cari data mesin untuk machine_name
+        const mesinRec=DB.mesin.find(m=>m.machine_id===mid);
+        // Cari kap untuk speed & kapPct
+        const kapRec=kid?DB.kap.find(k=>k.kapid===kid||k.id===kid):null;
+        bomMap[key].groupMap[gkey]={
+          machine_line:ml, machine_id:mid, kap_id:kid,
+          machine_name:mesinRec?mesinRec.machine_name:'',
+          speed:kapRec?parseFloat(kapRec.kecepatan)||1:1,
+          kapPct:kapRec?parseFloat(kapRec.efisiensi)||100:100,
+          dlLot:1, fohLot:1,
+          lines:[], dlfohLines:[]
+        };
+      }
+      const g=bomMap[key].groupMap[gkey];
+      const lt=(r['LineType']||'').toLowerCase().trim();
+      if(lt==='material'){
+        const ic=(r['ItemCode']||'').trim();
+        if(!ic){skipped++;return;}
+        const itemRec=DB.items.find(i=>i.code===ic);
+        const qty=parseFloat(r['Qty'])||0;
+        const uom=(r['UOM']||itemRec?.uom||'').trim();
+        const totalQty=qty;
+        g.lines.push({item_code:ic,item_name:itemRec?itemRec.name:ic,uom,qty,scrap:0,factor:1,total_qty:totalQty});
+      } else if(lt==='dlfoh'){
+        const catid=(r['DLCategoryID']||'').trim();
+        if(!catid){skipped++;return;}
+        const dlRec=DB.dlfoh.find(d=>d.catid===catid);
+        const jam=parseFloat(r['DLJam'])||0;
+        g.dlfohLines.push({cat:catid,type:dlRec?dlRec.type:'DL',index:jam,index_manual:true,setup:0,factor:1,total_hour:jam});
+      } else {
+        skipped++; return;
+      }
+    });
+    // Simpan ke DB.masterbom
+    Object.values(bomMap).forEach(bom=>{
+      const groups=Object.values(bom.groupMap);
+      if(!groups.length){skipped++;return;}
+      const machine_lines=groups.map(g=>g.machine_line);
+      const existing=DB.masterbom.find(b=>b.product===bom.pname&&b.product_code===bom.pcode);
+      const newBomId='MBOM-'+(++mbomSeq).toString().padStart(4,'0');
+      const data={
+        id:existing?existing.id:('MBOMDOC-'+newBomId),
+        bomid:existing?existing.bomid:newBomId,
+        product:bom.pname, product_code:bom.pcode,
+        machine_lines, fiber_cnt:bom.fiberCnt,
+        buffer_qty:bom.bufferQty, fiber_qty:bom.lengthQty,
+        groups, lines:groups.flatMap(g=>g.lines),
+        created:existing?existing.created:nowStr(),
+        created_by:existing?existing.created_by:(currentUser?currentUser.nama:'Import'),
+        updated:nowStr(), modified_by:currentUser?currentUser.nama:'Import',
+      };
+      if(existing){Object.assign(existing,data);updated++;}
+      else{DB.masterbom.push(data);added++;}
+    });
+    renderMBom(); updateCounts();
   }
   const msg=`Import selesai: ${added} ditambah, ${updated} diupdate${skipped?', '+skipped+' dilewati':''}.`;
   showUploadResult(msg, added, updated, skipped);
