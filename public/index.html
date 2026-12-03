@@ -5856,13 +5856,14 @@ const UPLOAD_CONFIG={
   kap:{
     title:'Upload Master Master Route',
     columns:['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess'],
+    optionalColumns:['SetupTime'], // opsional agar kompatibel dengan CSV lama
     info:'Satu <b>KapasitasID</b> dapat memiliki beberapa baris (lines).<br>'
-      +'Kolom: <b>KapasitasID</b>, <b>ItemCode</b>, <b>ItemName</b>, <b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), <b>DurationProcess</b> (Jam, maks 3 desimal)',
+      +'Kolom wajib: <b>KapasitasID</b>, <b>ItemCode</b>, <b>ItemName</b>, <b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), <b>DurationProcess</b> (Jam). Kolom opsional: <b>SetupTime</b> (Jam).',
     sample:[
-      ['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess'],
-      ['KAP-0010','RM-003','Serat Optik SM','Stranding','2.500'],
-      ['KAP-0010','RM-003','Serat Optik SM','Jacketing','1.000'],
-      ['KAP-0011','RM-004','HDPE Compound','Jacketing','3.250'],
+      ['KapasitasID','ItemCode','ItemName','MachineLine','DurationProcess','SetupTime'],
+      ['KAP-0010','RM-003','Serat Optik SM','Stranding','2.500','0.500'],
+      ['KAP-0010','RM-003','Serat Optik SM','Jacketing','1.000','0.250'],
+      ['KAP-0011','RM-004','HDPE Compound','Jacketing','3.250','0.000'],
     ]
   },
   mesin:{
@@ -6313,7 +6314,8 @@ function confirmUpload(){
       }
       const ml=(r['MachineLine']||'').trim();
       const dur=parseFloat(r['DurationProcess'])||0;
-      if(ml) kapMap[kapid].lines.push({machine_line:ml,duration:dur});
+      const setup=parseFloat(r['SetupTime'])||0; // setup time per machine line (jam)
+      if(ml) kapMap[kapid].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
     const rows_kap=Object.values(kapMap).map(k=>({
       kapid:k.kapid,
