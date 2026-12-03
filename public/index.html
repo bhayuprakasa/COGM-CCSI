@@ -2385,13 +2385,14 @@ function buildSearchData(type){
   else if(type==='dlfoh') sm_data=DB.dlfoh.map(d=>({code:d.catid,name:d.desc,sub:d.type+' | Rate: Rp '+Number(d.rate_process||d.rate||0).toLocaleString('id-ID')}));
   else if(type==='kap') sm_data=DB.kap.map(k=>({code:k.id,name:k.item_name,sub:k.proses+' | '+(DB.mesin.find(m=>m.machine_id===k.mesin)||{machine_name:k.mesin}).machine_name}));
   else if(type==='masterbom') {
-    // Filter berdasarkan product_code yang dipilih di BOM form agar hanya tampil Master BOM yang relevan
-    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
-    var _selProdCode = (ge('bom_product_code')||{value:''}).value;
+    // Hanya tampilkan Master BOM yang sesuai dengan product FG yang dipilih.
+    // Jika belum ada produk dipilih (bom_product_code kosong), tampilkan semua.
+    var _selProdCode = (ge('bom_product_code')||{value:''}).value.trim();
     var _mbomFiltered = _selProdCode
       ? DB.masterbom.filter(b => b.product_code === _selProdCode)
       : DB.masterbom;
-    if (!_mbomFiltered.length) _mbomFiltered = DB.masterbom; // fallback: tampilkan semua
+    // Tidak ada fallback ke semua — jika produk sudah dipilih tapi tidak ada BOM yang cocok,
+    // list tetap kosong agar user tahu belum ada Master BOM untuk produk ini.
     sm_data = _mbomFiltered.map(b=>({
       code: b.bomid,
       name: b.product,
@@ -2401,13 +2402,14 @@ function buildSearchData(type){
   }
   // Kapasitas sebagai Master Route — ditampilkan per kapid untuk dropdown BOM form
   else if(type==='masterkap') {
-    // Filter berdasarkan item_code yang cocok dengan produk yang dipilih di BOM form
-    // Jika tidak ada yang cocok, tampilkan semua agar user tetap bisa memilih
-    var _selKapCode = (ge('bom_product_code')||{value:''}).value;
+    // Hanya tampilkan Master Route yang sesuai dengan product FG yang dipilih.
+    // Jika belum ada produk dipilih (bom_product_code kosong), tampilkan semua.
+    var _selKapCode = (ge('bom_product_code')||{value:''}).value.trim();
     var _kapFiltered = _selKapCode
       ? DB.kap.filter(k => k.item_code === _selKapCode)
       : DB.kap;
-    if (!_kapFiltered.length) _kapFiltered = DB.kap; // fallback: tampilkan semua
+    // Tidak ada fallback ke semua — jika produk sudah dipilih tapi tidak ada Route yang cocok,
+    // list tetap kosong agar user tahu belum ada Master Route untuk produk ini.
     sm_data = _kapFiltered.map(k=>({code:k.kapid,name:k.item_name||k.item_code,sub:k.item_code+' | '+k.proses}));
   }
   else if(type==='fgrl') {
