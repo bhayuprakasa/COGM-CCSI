@@ -1835,21 +1835,18 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah COGS</button>
       </div>
       <div style="overflow-x:auto">
-        <table class="tbl" style="min-width:1200px;font-size:.77rem">
+        <table class="tbl" style="min-width:1050px;font-size:.77rem">
           <thead><tr>
             <th style="width:36px;text-align:center">No</th>
             <th style="min-width:130px">COGS ID</th>
             <th style="min-width:155px">Product Name</th>
             <th style="min-width:80px;text-align:right">Est Qty</th>
-            <th style="min-width:105px;text-align:right">Length Qty<br><span style="font-size:.65rem;color:var(--muted)">(USD)</span></th>
-            <th style="min-width:105px;text-align:right">RM Others<br><span style="font-size:.65rem;color:var(--muted)">(USD)</span></th>
-            <th style="min-width:100px;text-align:right">Rate<br><span style="font-size:.65rem;color:var(--muted)">(IDR/USD)</span></th>
-            <th style="min-width:120px;text-align:right">Total IDR</th>
+            <th style="min-width:120px;text-align:right">RM Fiber<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
+            <th style="min-width:120px;text-align:right">RM Other<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:110px;text-align:right">DL<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:110px;text-align:right">FOH Fixed<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:120px;text-align:right">FOH Variable<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
-            <th style="min-width:120px;text-align:right">COGS IDR</th>
-            <th style="min-width:95px;text-align:right">COGS USD</th>
+            <th style="min-width:130px;text-align:right">Total COGS<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:130px">Keterangan</th>
             <th style="width:34px"></th>
           </tr></thead>
@@ -1857,16 +1854,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <tfoot id="cogs_form_tfoot" style="display:none">
             <tr style="background:rgba(99,102,241,.08);font-weight:700;font-size:.77rem">
               <td colspan="3" style="padding:.45rem .5rem;text-align:right;color:var(--muted)">TOTAL</td>
-              <td id="cft_qty"   style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
-              <td id="cft_fiber" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
-              <td id="cft_rm"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
-              <td></td>
-              <td id="cft_idr"   style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--amber)"></td>
-              <td id="cft_dl"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
-              <td id="cft_fohf"  style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
-              <td id="cft_fohv"  style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
+              <td id="cft_qty"     style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
+              <td id="cft_fiber"   style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
+              <td id="cft_rm"      style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan)"></td>
+              <td id="cft_dl"      style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
+              <td id="cft_fohf"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
+              <td id="cft_fohv"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
               <td id="cft_cogsidr" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--green);font-size:.85rem"></td>
-              <td id="cft_cogsusd" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan);font-size:.85rem"></td>
               <td colspan="2"></td>
             </tr>
           </tfoot>
@@ -8899,12 +8893,13 @@ function getCogsBomData(bomId){
 }
 
 function calcCogsRow(r){
-  // Material IDR = (fiberUSD + rmOthers) × usdRate = Σ(Qty × item price × exchange rate) dari Master BOM
-  r.totalIDR = (r.fiberUSD + r.rmOthers) * r.usdRate;
-  // Route IDR = Σ(durasi × rate DL-FOH) dari Master Route (Labour + Machine + Overhead)
-  var routeIDR = (r.dlIDR || 0) + (r.fohfIDR || 0) + (r.fohvIDR || 0);
-  r.cogsIDR = r.totalIDR + routeIDR;
-  r.cogsUSD = r.usdRate > 0 ? r.cogsIDR / r.usdRate : 0;
+  // RM dalam IDR: fiber dan other masing-masing
+  r.fiberIDR    = (r.fiberUSD  || 0) * (r.usdRate || 0);
+  r.rmOthersIDR = (r.rmOthers  || 0) * (r.usdRate || 0);
+  r.totalIDR    = r.fiberIDR + r.rmOthersIDR;
+  var routeIDR  = (r.dlIDR || 0) + (r.fohfIDR || 0) + (r.fohvIDR || 0);
+  r.cogsIDR     = r.totalIDR + routeIDR;
+  r.cogsUSD     = r.usdRate > 0 ? r.cogsIDR / r.usdRate : 0;
 }
 
 // ── Open / Close form ──
@@ -8935,6 +8930,9 @@ function openCogsForm(docId){
         rmOthers:  parseFloat(r.rmOthers  || r.rm_others) || 0,
         usdRate:   parseFloat(r.usdRate   || r.usd_rate)  || 0,
         totalIDR:  parseFloat(r.totalIDR  || r.total_idr) || 0,
+        // fiberIDR & rmOthersIDR: gunakan nilai tersimpan jika ada, fallback hitung dari USD × rate
+        fiberIDR:    parseFloat(r.fiberIDR    || r.fiber_idr)     || (parseFloat(r.fiberUSD  || r.fiber_usd  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
+        rmOthersIDR: parseFloat(r.rmOthersIDR || r.rm_others_idr) || (parseFloat(r.rmOthers  || r.rm_others  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
         dlIDR:     parseFloat(r.dlIDR     || r.dl_idr)    || 0,
         fohfIDR:   parseFloat(r.fohfIDR   || r.fohf_idr)  || 0,
         fohvIDR:   parseFloat(r.fohvIDR   || r.fohv_idr)  || 0,
@@ -8967,7 +8965,7 @@ function addCogsRow(){
   cogsRowSeq++;
   cogsRows.push({_k:cogsRowSeq,bomId:'',product:'',customer:'',project:'',
     estQty:0,jenisFiber:'',fiberUSD:0,rmOthers:0,usdRate:0,
-    totalIDR:0,dlIDR:0,fohfIDR:0,fohvIDR:0,cogsIDR:0,cogsUSD:0,note:''});
+    fiberIDR:0,rmOthersIDR:0,totalIDR:0,dlIDR:0,fohfIDR:0,fohvIDR:0,cogsIDR:0,cogsUSD:0,note:''});
   renderCogsFormRows();
 }
 
@@ -9006,9 +9004,7 @@ function cogsRowSetField(k, field, val){
   if(tr){
     var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
     var cell=function(cls){return tr.querySelector('.'+cls);};
-    if(cell('cg-totalidr')) cell('cg-totalidr').textContent=idFmt(r.totalIDR);
-    if(cell('cg-cogsidr'))  cell('cg-cogsidr').textContent=idFmt(r.cogsIDR);
-    if(cell('cg-cogsusd'))  cell('cg-cogsusd').textContent=fmt_num(r.cogsUSD,3);
+    if(cell('cg-totalcogs')) cell('cg-totalcogs').textContent=idFmt(r.cogsIDR);
   }
 }
 
@@ -9191,7 +9187,7 @@ function renderCogsFormRows(){
   if(!tbody) return;
 
   if(!cogsRows.length){
-    tbody.innerHTML='<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah COGS" untuk menambahkan baris</td></tr>';
+    tbody.innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:1.5rem">Klik "+ Tambah COGS" untuk menambahkan baris</td></tr>';
     if(tfoot) tfoot.style.display='none';
     return;
   }
@@ -9216,15 +9212,15 @@ function renderCogsFormRows(){
       +'<td><input class="li-input" style="width:140px" value="'+escHtml(r.product)+'" readonly placeholder="Auto"></td>'
       +'<td><input class="li-input" type="number" step="0.01" style="width:70px;text-align:right" value="'+(r.estQty||0)+'"'
       +' oninput="cogsRowSetField('+r._k+',\'estQty\',parseFloat(this.value)||0)"></td>'
-      +'<td style="text-align:right;font-family:var(--fm);color:var(--cyan);font-size:.77rem">'+fmt_num(r.fiberUSD,3)+'</td>'
-      +'<td style="text-align:right;font-family:var(--fm);color:var(--cyan);font-size:.77rem">'+fmt_num(r.rmOthers,3)+'</td>'
-      +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem">'+idFmt(r.usdRate)+'</td>'
-      +'<td class="cg-totalidr" style="text-align:right;font-family:var(--fm);color:var(--amber);font-size:.77rem">'+idFmt(r.totalIDR)+'</td>'
+      // RM Fiber IDR = fiberUSD × usdRate (RM jenis fiber dalam rupiah)
+      +'<td style="text-align:right;font-family:var(--fm);color:var(--cyan);font-size:.77rem">'+idFmt(r.fiberIDR)+'</td>'
+      // RM Other IDR = rmOthers × usdRate (RM jenis other dalam rupiah)
+      +'<td style="text-align:right;font-family:var(--fm);color:var(--cyan);font-size:.77rem">'+idFmt(r.rmOthersIDR)+'</td>'
       +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem">'+idFmt(r.dlIDR)+'</td>'
       +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem">'+idFmt(r.fohfIDR)+'</td>'
       +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem">'+idFmt(r.fohvIDR)+'</td>'
-      +'<td class="cg-cogsidr" style="text-align:right;font-family:var(--fm);font-weight:700;color:var(--green);font-size:.77rem">'+idFmt(r.cogsIDR)+'</td>'
-      +'<td class="cg-cogsusd" style="text-align:right;font-family:var(--fm);color:var(--cyan);font-size:.77rem">'+fmt_num(r.cogsUSD,3)+'</td>'
+      // Total COGS = RM Fiber + RM Other + DL + FOH Fixed + FOH Variable
+      +'<td class="cg-totalcogs" style="text-align:right;font-family:var(--fm);font-weight:700;color:var(--green);font-size:.77rem">'+idFmt(r.cogsIDR)+'</td>'
       +'<td><input class="li-input" style="width:115px" value="'+escHtml(r.note)+'" placeholder="Keterangan"'
       +' oninput="cogsRowSetField('+r._k+',\'note\',this.value)"></td>'
       +'<td><button class="btn btn-danger btn-xs" onclick="delCogsRow('+r._k+')">✕</button></td>'
@@ -9240,19 +9236,17 @@ function escHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 function updateCogsTotals(){
   var sum=function(f){return cogsRows.reduce(function(s,r){return s+(r[f]||0);},0);};
   var idFmt=function(v){return Number((v||0).toFixed(0)).toLocaleString('id-ID');};
-  var s={qty:sum('estQty'),fiber:sum('fiberUSD'),rm:sum('rmOthers'),
-         idr:sum('totalIDR'),dl:sum('dlIDR'),fohf:sum('fohfIDR'),
-         fohv:sum('fohvIDR'),cogsidr:sum('cogsIDR'),cogsusd:sum('cogsUSD')};
+  var s={qty:sum('estQty'),fiber:sum('fiberIDR'),rm:sum('rmOthersIDR'),
+         dl:sum('dlIDR'),fohf:sum('fohfIDR'),
+         fohv:sum('fohvIDR'),cogsidr:sum('cogsIDR')};
   var g=function(id){return document.getElementById(id);};
-  if(g('cft_qty'))    g('cft_qty').textContent=fmt_num(s.qty,3);
-  if(g('cft_fiber'))  g('cft_fiber').textContent=fmt_num(s.fiber,3);
-  if(g('cft_rm'))     g('cft_rm').textContent=fmt_num(s.rm,3);
-  if(g('cft_idr'))    g('cft_idr').textContent=idFmt(s.idr);
-  if(g('cft_dl'))     g('cft_dl').textContent=idFmt(s.dl);
-  if(g('cft_fohf'))   g('cft_fohf').textContent=idFmt(s.fohf);
-  if(g('cft_fohv'))   g('cft_fohv').textContent=idFmt(s.fohv);
-  if(g('cft_cogsidr'))g('cft_cogsidr').textContent=idFmt(s.cogsidr);
-  if(g('cft_cogsusd'))g('cft_cogsusd').textContent=fmt_num(s.cogsusd,3);
+  if(g('cft_qty'))     g('cft_qty').textContent=fmt_num(s.qty,3);
+  if(g('cft_fiber'))   g('cft_fiber').textContent=idFmt(s.fiber);
+  if(g('cft_rm'))      g('cft_rm').textContent=idFmt(s.rm);
+  if(g('cft_dl'))      g('cft_dl').textContent=idFmt(s.dl);
+  if(g('cft_fohf'))    g('cft_fohf').textContent=idFmt(s.fohf);
+  if(g('cft_fohv'))    g('cft_fohv').textContent=idFmt(s.fohv);
+  if(g('cft_cogsidr')) g('cft_cogsidr').textContent=idFmt(s.cogsidr);
 }
 
 // ── Save document ──
