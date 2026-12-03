@@ -9383,6 +9383,8 @@ function viewCogsDoc(id){
   if(!modal||!body) return;
   if(title) title.textContent='Detail COGS — '+doc.name;
   var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
+  // Lookup BOM records untuk resolve internal id → bomid (display ID)
+  var allBomForDetail=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
   // Normalisasi snake_case dari DB → camelCase untuk display
   var rows=(doc.rows||[]).map(function(r){
     var usdRate=parseFloat(r.usdRate||r.usd_rate)||0;
@@ -9393,8 +9395,11 @@ function viewCogsDoc(id){
     var rmOthersIDR=parseFloat(r.rmOthersIDR||r.rm_others_idr)||(rmOthers*usdRate);
     var cogsIDR=parseFloat(r.cogsIDR||r.cogs_idr)||0;
     var cogsUSD=parseFloat(r.cogsUSD||r.cogs_usd)||(usdRate>0?cogsIDR/usdRate:0);
+    // Resolve bomid (display ID seperti "COGS-0007") dari internal id ("COGSREC-COGS-0007")
+    var rawBomId=r.bomId||r.bom_id||'';
+    var bomRec=rawBomId?allBomForDetail.find(function(b){return b.id===rawBomId;}):null;
     return{
-      bomId:      r.bomId     ||r.bom_id     ||'',
+      bomId:      (bomRec&&bomRec.bomid)||rawBomId,
       product:    r.product   ||'',
       estQty:     parseFloat(r.estQty    ||r.est_qty)  ||0,
       fiberIDR:   fiberIDR,
