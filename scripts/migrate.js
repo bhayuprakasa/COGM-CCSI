@@ -123,24 +123,23 @@ async function run() {
     console.log(`📋 Migrasi ${data.masterbom.length} Master BOM...`);
     for (const mb of data.masterbom) {
       try {
-        await query(`INSERT IGNORE INTO masterbom (id,bomid,product,customer,project,fiber_cnt,buffer_qty,fiber_qty,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [safe(mb.id), safe(mb.bomid), safe(mb.product), safe(mb.customer), safe(mb.project), safe(mb.fiber_cnt), safe(mb.buffer_qty), safe(mb.fiber_qty), safe(mb.created_by), safe(mb.created_dt||mb.created||now()), safe(mb.modified_by), safe(mb.modified_dt||mb.updated||now())]);
+        // customer sudah di-DROP dari masterbom; product_code & no_spec ditambahkan via migration
+        await query(`INSERT IGNORE INTO masterbom (id,bomid,product,product_code,project,fiber_cnt,buffer_qty,fiber_qty,no_spec,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [safe(mb.id), safe(mb.bomid), safe(mb.product), safe(mb.product_code), safe(mb.project), safe(mb.fiber_cnt), safe(mb.buffer_qty), safe(mb.fiber_qty), safe(mb.no_spec), safe(mb.created_by), safe(mb.created_dt||mb.created||now()), safe(mb.modified_by), safe(mb.modified_dt||mb.updated||now())]);
 
         for (let gi=0; gi<(mb.groups||[]).length; gi++) {
           const g = mb.groups[gi];
           const gid = 'MG'+uid();
+          // JSON pakai camelCase (kapPct/dlLot/fohLot), fallback ke snake_case
           await query(`INSERT INTO masterbom_groups (id,masterbom_id,machine_line,machine_id,kap_id,speed,kap_pct,dl_lot,foh_lot,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)`,
             [gid, mb.id, safe(g.machine_line), safe(g.machine_id), safe(g.kap_id), num(g.speed||1), num(g.kapPct||g.kap_pct||100), num(g.dlLot||g.dl_lot||1), num(g.fohLot||g.foh_lot||1), gi]);
           for (let li=0; li<(g.lines||[]).length; li++) {
             const l = g.lines[li];
-            await query(`INSERT INTO masterbom_lines (group_id,item_code,item_name,uom,qty,scrap,factor,total_qty,sort_order,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-              [gid, safe(l.item_code), safe(l.item_name), safe(l.uom), num(l.qty), num(l.scrap), num(l.factor||1), num(l.total_qty), li, safe(l.modified_by), safe(l.modified_dt||'')]);
+            // modified_by & modified_dt sudah di-DROP; scrap_fix ditambahkan via migration
+            await query(`INSERT INTO masterbom_lines (group_id,item_code,item_name,uom,qty,scrap,scrap_fix,factor,total_qty,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+              [gid, safe(l.item_code), safe(l.item_name), safe(l.uom), num(l.qty), num(l.scrap), num(l.scrap_fix), num(l.factor||1), num(l.total_qty), li]);
           }
-          for (let di=0; di<(g.dlfohLines||[]).length; di++) {
-            const d = g.dlfohLines[di];
-            await query(`INSERT INTO masterbom_dlfoh (group_id,cat,type,idx,index_manual,setup,factor,total_hour,sort_order) VALUES (?,?,?,?,?,?,?,?,?)`,
-              [gid, safe(d.cat), safe(d.type), num(d.index||d.idx), d.index_manual?1:0, num(d.setup), num(d.factor||1), num(d.total_hour), di]);
-          }
+          // masterbom_dlfoh sudah di-DROP — DL-FOH berasal dari Master Route saat BOM dibuat
         }
       } catch(e) { console.warn(`  ⚠️  MasterBOM ${mb.bomid}: ${e.message}`); }
     }
@@ -153,18 +152,21 @@ async function run() {
     console.log(`📋 Migrasi ${allBom.length} BOM...`);
     for (const b of allBom) {
       try {
-        await query(`INSERT IGNORE INTO bom (id,bomid,product,customer,project,fiber_cnt,buffer_qty,fiber_qty,price_id,master_bom_id,status,submitted_by,submitted_dt,approved_by,approval_date,approval_note,approved_by_l1,approval_date_l1,approval_note_l1,approved_by_l2,approval_date_l2,approval_note_l2,approved_by_l3,approval_date_l3,approval_note_l3,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [safe(b.id), safe(b.bomid), safe(b.product), safe(b.customer), safe(b.project), safe(b.fiber_cnt), safe(b.buffer_qty), safe(b.fiber_qty), safe(b.price_id), safe(b.master_bom_id), safe(b.status||'draft'), safe(b.submitted_by), safe(b.submitted_dt), safe(b.approved_by), safe(b.approval_date), safe(b.approval_note), safe(b.approved_by_l1), safe(b.approval_date_l1), safe(b.approval_note_l1), safe(b.approved_by_l2), safe(b.approval_date_l2), safe(b.approval_note_l2), safe(b.approved_by_l3), safe(b.approval_date_l3), safe(b.approval_note_l3), safe(b.created_by), safe(b.created_dt||b.created||now()), safe(b.modified_by), safe(b.modified_dt||b.updated||now())]);
+        // product_code, item_code, master_route_id ditambahkan via migration di database.js
+        await query(`INSERT IGNORE INTO bom (id,bomid,product,product_code,customer,project,fiber_cnt,buffer_qty,fiber_qty,price_id,master_bom_id,master_route_id,item_code,usd_rate_snapshot,status,submitted_by,submitted_dt,approved_by,approval_date,approval_note,approved_by_l1,approval_date_l1,approval_note_l1,approved_by_l2,approval_date_l2,approval_note_l2,approved_by_l3,approval_date_l3,approval_note_l3,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [safe(b.id), safe(b.bomid), safe(b.product), safe(b.product_code), safe(b.customer), safe(b.project), safe(b.fiber_cnt), safe(b.buffer_qty), safe(b.fiber_qty), safe(b.price_id), safe(b.master_bom_id), safe(b.master_route_id), safe(b.item_code), num(b.usd_rate_snapshot), safe(b.status||'draft'), safe(b.submitted_by), safe(b.submitted_dt), safe(b.approved_by), safe(b.approval_date), safe(b.approval_note), safe(b.approved_by_l1), safe(b.approval_date_l1), safe(b.approval_note_l1), safe(b.approved_by_l2), safe(b.approval_date_l2), safe(b.approval_note_l2), safe(b.approved_by_l3), safe(b.approval_date_l3), safe(b.approval_note_l3), safe(b.created_by), safe(b.created_dt||b.created||now()), safe(b.modified_by), safe(b.modified_dt||b.updated||now())]);
 
         for (let gi=0; gi<(b.groups||[]).length; gi++) {
           const g = b.groups[gi];
           const gid = 'BG'+uid();
+          // JSON pakai camelCase (kapPct/dlLot/fohLot), fallback ke snake_case
           await query(`INSERT INTO bom_groups (id,bom_id,machine_line,machine_id,kap_id,speed,kap_pct,dl_lot,foh_lot,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)`,
             [gid, b.id, safe(g.machine_line), safe(g.machine_id), safe(g.kap_id), num(g.speed||1), num(g.kapPct||g.kap_pct||100), num(g.dlLot||g.dl_lot||1), num(g.fohLot||g.foh_lot||1), gi]);
           for (let li=0; li<(g.lines||[]).length; li++) {
             const l = g.lines[li];
-            await query(`INSERT INTO bom_lines (group_id,item_code,item_name,uom,qty,scrap,factor,total_qty,currency,price,landed,hedging,total_amt,total_idr,sort_order,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-              [gid, safe(l.item_code), safe(l.item_name), safe(l.uom), num(l.qty), num(l.scrap), num(l.factor||1), num(l.total_qty), safe(l.currency||'USD'), num(l.price), num(l.landed), num(l.hedging), num(l.total_amt), num(l.total_idr), li, safe(l.modified_by), safe(l.modified_dt||'')]);
+            // modified_by & modified_dt sudah di-DROP dari bom_lines
+            await query(`INSERT INTO bom_lines (group_id,item_code,item_name,uom,qty,scrap,factor,total_qty,currency,price,landed,hedging,total_amt,total_idr,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              [gid, safe(l.item_code), safe(l.item_name), safe(l.uom), num(l.qty), num(l.scrap), num(l.factor||1), num(l.total_qty), safe(l.currency||'USD'), num(l.price), num(l.landed), num(l.hedging), num(l.total_amt), num(l.total_idr), li]);
           }
           for (let di=0; di<(g.dlfohLines||[]).length; di++) {
             const d = g.dlfohLines[di];
