@@ -1835,7 +1835,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah COGS</button>
       </div>
       <div style="overflow-x:auto">
-        <table class="tbl" style="min-width:1050px;font-size:.77rem">
+        <table class="tbl" style="min-width:1200px;font-size:.77rem">
           <thead><tr>
             <th style="width:36px;text-align:center">No</th>
             <th style="min-width:130px">COGS ID</th>
@@ -1847,6 +1847,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <th style="min-width:110px;text-align:right">FOH Fixed<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:120px;text-align:right">FOH Variable<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
             <th style="min-width:130px;text-align:right">Total COGS<br><span style="font-size:.65rem;color:var(--muted)">(IDR)</span></th>
+            <th style="min-width:90px;text-align:right">Rate</th>
+            <th style="min-width:110px;text-align:right">Total COGS<br><span style="font-size:.65rem;color:var(--muted)">(USD)</span></th>
             <th style="min-width:130px">Keterangan</th>
             <th style="width:34px"></th>
           </tr></thead>
@@ -1861,6 +1863,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <td id="cft_fohf"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
               <td id="cft_fohv"    style="text-align:right;padding:.4rem .5rem;font-family:var(--fm)"></td>
               <td id="cft_cogsidr" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--green);font-size:.85rem"></td>
+              <td></td>
+              <td id="cft_cogsusd" style="text-align:right;padding:.4rem .5rem;font-family:var(--fm);color:var(--cyan);font-size:.85rem"></td>
               <td colspan="2"></td>
             </tr>
           </tfoot>
@@ -9250,6 +9254,8 @@ function renderCogsFormRows(){
       +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem">'+idFmt(r.fohvIDR)+'</td>'
       // Total COGS = RM Fiber + RM Other + DL + FOH Fixed + FOH Variable
       +'<td class="cg-totalcogs" style="text-align:right;font-family:var(--fm);font-weight:700;color:var(--green);font-size:.77rem">'+idFmt(r.cogsIDR)+'</td>'
+      +'<td style="text-align:right;font-family:var(--fm);font-size:.77rem;color:var(--muted)">'+idFmt(r.usdRate||0)+'</td>'
+      +'<td class="cg-cogsusd" style="text-align:right;font-family:var(--fm);font-weight:700;color:var(--cyan);font-size:.77rem">'+fmt_num(r.cogsUSD||0,3)+'</td>'
       +'<td><input class="li-input" style="width:115px" value="'+escHtml(r.note)+'" placeholder="Keterangan"'
       +' oninput="cogsRowSetField('+r._k+',\'note\',this.value)"></td>'
       +'<td><button class="btn btn-danger btn-xs" onclick="delCogsRow('+r._k+')">✕</button></td>'
@@ -9267,7 +9273,7 @@ function updateCogsTotals(){
   var idFmt=function(v){return Number(Number(v||0).toFixed(0)).toLocaleString('id-ID');};
   var s={qty:sum('estQty'),fiber:sum('fiberIDR'),rm:sum('rmOthersIDR'),
          dl:sum('dlIDR'),fohf:sum('fohfIDR'),
-         fohv:sum('fohvIDR'),cogsidr:sum('cogsIDR')};
+         fohv:sum('fohvIDR'),cogsidr:sum('cogsIDR'),cogsusd:sum('cogsUSD')};
   var g=function(id){return document.getElementById(id);};
   if(g('cft_qty'))     g('cft_qty').textContent=fmt_num(s.qty,3);
   if(g('cft_fiber'))   g('cft_fiber').textContent=idFmt(s.fiber);
@@ -9276,6 +9282,7 @@ function updateCogsTotals(){
   if(g('cft_fohf'))    g('cft_fohf').textContent=idFmt(s.fohf);
   if(g('cft_fohv'))    g('cft_fohv').textContent=idFmt(s.fohv);
   if(g('cft_cogsidr')) g('cft_cogsidr').textContent=idFmt(s.cogsidr);
+  if(g('cft_cogsusd')) g('cft_cogsusd').textContent=fmt_num(s.cogsusd,3);
 }
 
 // ── Save document ──
@@ -9384,6 +9391,8 @@ function viewCogsDoc(id){
     // fiberIDR & rmOthersIDR: gunakan nilai tersimpan jika ada, fallback hitung dari USD × rate
     var fiberIDR=parseFloat(r.fiberIDR||r.fiber_idr)||(fiberUSD*usdRate);
     var rmOthersIDR=parseFloat(r.rmOthersIDR||r.rm_others_idr)||(rmOthers*usdRate);
+    var cogsIDR=parseFloat(r.cogsIDR||r.cogs_idr)||0;
+    var cogsUSD=parseFloat(r.cogsUSD||r.cogs_usd)||(usdRate>0?cogsIDR/usdRate:0);
     return{
       bomId:      r.bomId     ||r.bom_id     ||'',
       product:    r.product   ||'',
@@ -9393,7 +9402,9 @@ function viewCogsDoc(id){
       dlIDR:      parseFloat(r.dlIDR     ||r.dl_idr)   ||0,
       fohfIDR:    parseFloat(r.fohfIDR   ||r.fohf_idr) ||0,
       fohvIDR:    parseFloat(r.fohvIDR   ||r.fohv_idr) ||0,
-      cogsIDR:    parseFloat(r.cogsIDR   ||r.cogs_idr) ||0,
+      cogsIDR:    cogsIDR,
+      usdRate:    usdRate,
+      cogsUSD:    cogsUSD,
       note:       r.note||'',
     };
   });
@@ -9408,6 +9419,8 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm)">'+idFmt(r.fohfIDR)+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm)">'+idFmt(r.fohvIDR)+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm);font-weight:700;color:var(--green)">'+idFmt(r.cogsIDR)+'</td>'
+    +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm);color:var(--muted)">'+idFmt(r.usdRate)+'</td>'
+    +'<td style="padding:.4rem .5rem;text-align:right;font-family:var(--fm);font-weight:700;color:var(--cyan)">'+fmt_num(r.cogsUSD,3)+'</td>'
     +'<td style="padding:.4rem .5rem;font-size:.72rem;color:var(--muted)">'+(r.note||'—')+'</td>'
     +'</tr>';}).join('');
   var totRow='<tr style="background:rgba(99,102,241,.1);font-weight:700;font-size:.76rem">'
@@ -9419,12 +9432,14 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;text-align:right">'+idFmt(rows.reduce(function(s,r){return s+(r.fohfIDR||0);},0))+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right">'+idFmt(rows.reduce(function(s,r){return s+(r.fohvIDR||0);},0))+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right;color:var(--green);font-size:.85rem">'+idFmt(doc.total_cogs_idr||doc.totalCogsIDR||0)+'</td>'
+    +'<td></td>'
+    +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan);font-size:.85rem">'+fmt_num(doc.total_cogs_usd||doc.totalCogsUSD||0,3)+'</td>'
     +'<td></td></tr>';
   body.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-bottom:1rem;padding:.75rem;background:var(--s2);border-radius:var(--r)">'
     +'<div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase">Customer Name</div><div style="font-weight:700">'+escHtml(doc.name)+'</div></div>'
     +'<div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase">Tanggal</div><div>'+(doc.date||'—')+'</div></div>'
     +'<div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase">Project Name</div><div>'+(doc.note||'—')+'</div></div>'
-    +'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:900px">'
+    +'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:1100px">'
     +'<thead><tr style="background:rgba(0,0,0,.3)">'
     +'<th style="padding:.35rem .5rem;text-align:center">No</th>'
     +'<th style="padding:.35rem .5rem">COGS ID</th>'
@@ -9436,6 +9451,8 @@ function viewCogsDoc(id){
     +'<th style="padding:.35rem .5rem;text-align:right">FOH Fixed<br><span style="font-size:.65rem;font-weight:400">(IDR)</span></th>'
     +'<th style="padding:.35rem .5rem;text-align:right">FOH Variable<br><span style="font-size:.65rem;font-weight:400">(IDR)</span></th>'
     +'<th style="padding:.35rem .5rem;text-align:right">Total COGS<br><span style="font-size:.65rem;font-weight:400">(IDR)</span></th>'
+    +'<th style="padding:.35rem .5rem;text-align:right">Rate</th>'
+    +'<th style="padding:.35rem .5rem;text-align:right">Total COGS<br><span style="font-size:.65rem;font-weight:400">(USD)</span></th>'
     +'<th style="padding:.35rem .5rem">Keterangan</th>'
     +'</tr></thead><tbody>'+trs+'</tbody><tfoot>'+totRow+'</tfoot></table></div>';
   modal.style.display='flex';
