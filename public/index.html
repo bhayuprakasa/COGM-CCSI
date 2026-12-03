@@ -5822,11 +5822,12 @@ const UPLOAD_CONFIG={
     // CategoryID wajib; kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
     columns:['CategoryID'],
     optionalColumns:['Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
-    info:'Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional (hanya yg ada di file yg diupdate): '
+    delimiter:';', // Titik koma — sama seperti itemprice, untuk Excel Indonesia
+    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional (hanya yg ada di file yg diupdate): '
       +'<b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>Rate</b> (IDR/Jam), '
       +'<b>RateProcess</b> (IDR/Jam proses), <b>RateSetup</b> (IDR/Jam setup), '
       +'<b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), '
-      +'<b>SetupProses</b> (Y/N atau kosong).',
+      +'<b>SetupProses</b> (Setup/Proses atau kosong).',
     sample:[
       ['CategoryID','Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
       ['DL-010','Direct Labour Coloring','DL','95000','95000','47500','Colouring',''],
