@@ -394,18 +394,20 @@ async function initSchema() {
       { table: 'bom_lines',       col: 'modified_dt'     },
       { table: 'price_lines',     col: 'uom'             },
       { table: 'item_prices',     col: 'effective_date'  }, // dihapus: auto-fill now(), tidak dipakai
+      { table: 'dlfoh',           col: 'desc'            }, // dihapus: kolom description dihilangkan
     ];
     const [dropCols] = await conn.execute(
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = ?
-         AND TABLE_NAME   IN ('masterbom','masterbom_lines','bom_lines','price_lines','item_prices')
-         AND COLUMN_NAME  IN ('customer','modified_by','modified_dt','uom','effective_date')`,
+         AND TABLE_NAME   IN ('masterbom','masterbom_lines','bom_lines','price_lines','item_prices','dlfoh')
+         AND COLUMN_NAME  IN ('customer','modified_by','modified_dt','uom','effective_date','desc')`,
       [cfg.database]
     );
     const dropSet = new Set(dropCols.map(r => `${r.TABLE_NAME.toLowerCase()}.${r.COLUMN_NAME.toLowerCase()}`));
     for (const { table, col } of colsToDrop) {
       if (dropSet.has(`${table}.${col}`)) {
-        await conn.execute(`ALTER TABLE ${table} DROP COLUMN ${col}`);
+        // Backtick untuk kolom reserved word seperti `desc`
+        await conn.execute(`ALTER TABLE ${table} DROP COLUMN \`${col}\``);
         console.log(`   - Dropped unused column: ${table}.${col}`);
       }
     }

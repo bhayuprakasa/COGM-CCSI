@@ -950,7 +950,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th style="width:32px"></th><th>Category ID</th><th>Description</th><th>Type</th><th>Rate Proses</th><th>Type Proses/Setup</th><th>Machine Line</th><th>Modified Date</th><th>Created</th><th>Aksi</th></tr></thead>
+          <thead><tr><th style="width:32px"></th><th>Category ID</th><th>Type</th><th>Rate Proses</th><th>Type Proses/Setup</th><th>Machine Line</th><th>Modified Date</th><th>Created</th><th>Aksi</th></tr></thead>
           <tbody id="dlfoh_tbody"></tbody>
         </table>
       </div>
@@ -2926,8 +2926,8 @@ function saveDlfoh(){try{
     toast('Category ID sudah ada!','error');return;
   }
   if(typeof API!=='undefined'){
-    if(editId){apiSave(API.dlfoh.update(editId,{desc,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH diupdate.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
-    else{apiSave(API.dlfoh.create({catid,desc,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH disimpan.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
+    if(editId){apiSave(API.dlfoh.update(editId,{type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH diupdate.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
+    else{apiSave(API.dlfoh.create({catid,type,rate,rate_process,rate_setup,machine_line,setup_proses}),function(){toast('DL-FOH disimpan.','success');closeDlfohForm();loadAllData().then(function(){renderDlfoh();updateCounts();});});}
     return;
   }
   const created=nowStr(); // created date from system time (field removed)
@@ -2935,16 +2935,15 @@ function saveDlfoh(){try{
   if(editId){
     const rec=DB.dlfoh.find(d=>d.id===editId);
     if(rec){
-      if(rec.desc!==desc) recordHistory('dlfoh',editId,'Description',rec.desc,desc);
       if(rec.rate_process!==rate_process) recordHistory('dlfoh',editId,'Rate',rec.rate_process||0,rate_process);
       if(rec.machine_line!==machine_line) recordHistory('dlfoh',editId,'Machine Line',rec.machine_line||'',machine_line);
       if(rec.setup_proses!==setup_proses) recordHistory('dlfoh',editId,'Setup/Proses',rec.setup_proses||'',setup_proses);
-      rec.desc=desc;rec.type=type;rec.rate=rate;rec.rate_process=rate_process;rec.rate_setup=rate_setup;rec.machine_line=machine_line;rec.setup_proses=setup_proses;rec.updated_dt=nowStr();rec.updated=nowStr();
+      rec.type=type;rec.rate=rate;rec.rate_process=rate_process;rec.rate_setup=rate_setup;rec.machine_line=machine_line;rec.setup_proses=setup_proses;rec.updated_dt=nowStr();rec.updated=nowStr();
     }
     toast('DL-FOH diupdate.','success');
   } else {
     if(DB.dlfoh.find(d=>d.catid===catid)){toast('Category ID sudah ada!','error');return;}
-    DB.dlfoh.push({id:'DLFOH-'+catid,catid,desc,type,rate,rate_process,rate_setup,machine_line,setup_proses,created,updated:nowStr()});
+    DB.dlfoh.push({id:'DLFOH-'+catid,catid,type,rate,rate_process,rate_setup,machine_line,setup_proses,created,updated:nowStr()});
     toast('DL-FOH disimpan.','success');
   }
   closeDlfohForm(); renderDlfoh(); updateCounts();
@@ -2959,19 +2958,18 @@ function filterDlfoh(v){dlfohFilter=v.toLowerCase();renderDlfoh();}
 function renderDlfoh(){try{
   const tbody=document.getElementById('dlfoh_tbody');
   const rows=DB.dlfoh.filter(d=>{
-    if(dlfohFilter && !(d.catid.toLowerCase().includes(dlfohFilter)||d.desc.toLowerCase().includes(dlfohFilter))) return false;
+    if(dlfohFilter && !d.catid.toLowerCase().includes(dlfohFilter)) return false;
     if(dlfohTypeFilter.length && !dlfohTypeFilter.includes(d.type)) return false;
     if(dlfohSpFilter.length   && !dlfohSpFilter.includes(d.setup_proses||'')) return false;
     if(dlfohMlFilter.length   && !dlfohMlFilter.includes(d.machine_line||'')) return false;
     return true;
   });
   setText('dlfoh_count',DB.dlfoh.length);
-  if(!rows.length){tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>';return;}
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>';return;}
   const _mlOpts=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing 2','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
   tbody.innerHTML=rows.map(d=>{const _ge=GE.dlfoh==='__all__'||GE.dlfoh===d.id;return`
     <tr${_ge?' class="ge-row"':''}><td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('dlfoh',d.id)?'checked':''} onchange="toggleRowSelect('dlfoh','${d.id}',this.checked)"></td>
       <td><span class="run-num">${d.catid}</span></td>
-      ${_ge?`<td><input class="ge-input" id="ge_dl_desc_${d.id}" value="${geEsc(d.desc)}"></td>`:`<td>${d.desc}</td>`}
       ${_ge?`<td><select class="ge-select" id="ge_dl_type_${d.id}" style="width:90px"><option value="DL" ${d.type==='DL'?'selected':''}>DL</option><option value="FFOH" ${d.type==='FFOH'?'selected':''}>FFOH</option><option value="VFOH" ${d.type==='VFOH'?'selected':''}>VFOH</option></select></td>`:`<td>${dlTypeBadge(d.type)}</td>`}
       ${_ge?`<td><input class="ge-input" type="number" step="0.01" id="ge_dl_rate_${d.id}" value="${d.rate}" style="width:120px"></td>`:`<td class="mono">${Number(d.rate).toLocaleString('id-ID')}</td>`}
       ${_ge?`<td><select class="ge-select" id="ge_dl_sp_${d.id}" style="width:100px"><option value="">—</option><option value="Setup" ${(d.setup_proses||'')==='Setup'?'selected':''}>Setup</option><option value="Proses" ${(d.setup_proses||'')==='Proses'?'selected':''}>Proses</option></select></td>`:`<td>${spBadge(d.setup_proses)}</td>`}
@@ -5838,19 +5836,18 @@ const UPLOAD_CONFIG={
   dlfoh:{
     title:'Upload Master DL-FOH',
     // CategoryID wajib; kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
-    // Kolom disesuaikan dengan tabel web: Category ID, Description, Type, Rate Proses, Type Proses/Setup, Machine Line
     columns:['CategoryID'],
-    optionalColumns:['Description','Type','RateProses','SetupProses','MachineLine'],
+    optionalColumns:['Type','RateProses','SetupProses','MachineLine'],
     delimiter:';', // Titik koma — sama seperti itemprice, untuk Excel Indonesia
     info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional: '
-      +'<b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>RateProses</b> (IDR/Jam), '
+      +'<b>Type</b> (DL/FFOH/VFOH), <b>RateProses</b> (IDR/Jam), '
       +'<b>SetupProses</b> (Proses/Setup), '
       +'<b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armouring/Pipe Line).',
     sample:[
-      ['CategoryID','Description','Type','RateProses','SetupProses','MachineLine'],
-      ['DL-010','Direct Labour Coloring','DL','95000','Proses','Colouring'],
-      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000','Proses','Stranding'],
-      ['FOH-011','Variable FOH Jacketing','VFOH','75000','Setup','Jacketing'],
+      ['CategoryID','Type','RateProses','SetupProses','MachineLine'],
+      ['DL-010','DL','95000','Proses','Colouring'],
+      ['FOH-010','FFOH','185000','Proses','Stranding'],
+      ['FOH-011','VFOH','75000','Setup','Jacketing'],
     ]
   },
   kap:{
@@ -6277,7 +6274,6 @@ function confirmUpload(){
       if(!catid){skipped++;return;}
       // Bangun payload hanya dari kolom yang ada di row (per-kolom update)
       const data={catid};
-      if(r['Description']!==undefined)  data.desc         =(r['Description']||'').trim();
       if(r['Type']!==undefined)         data.type         =(r['Type']||'').trim();
       // Kolom baru RateProses (tunggal, sesuai tabel) → set semua field rate sekaligus
       if(r['RateProses']!==undefined){const v=parseFloat(r['RateProses'])||0;data.rate=v;data.rate_process=v;data.rate_setup=v;}
@@ -10006,20 +10002,18 @@ function geSaveExrate(id) {
 }
 
 // ── Save: DLFOH ──────────────────────────────────────────────────
-// PUT /dlfoh/:id  →  { desc, type, rate }
+// PUT /dlfoh/:id  →  { type, rate }
 function geSaveDlfoh(id) {
-  var desc = (document.getElementById('ge_dl_desc_'+id)||{}).value||'';
   var type = (document.getElementById('ge_dl_type_'+id)||{}).value||'';
   var rate_process = parseFloat((document.getElementById('ge_dl_rate_'+id)||{}).value)||0;
-  var rate_setup = rate_process; // sama dengan rate_process (1 rate)
+  var rate_setup = rate_process;
   var rate = rate_process;
   var machine_line = (document.getElementById('ge_dl_ml_'+id)||{}).value||'';
   var setup_proses = (document.getElementById('ge_dl_sp_'+id)||{}).value||'';
-  if(!desc.trim()){toast('Deskripsi tidak boleh kosong','error');return;}
-  apiSave(API.dlfoh.update(id,{desc:desc.trim(),type,rate,rate_process,rate_setup,machine_line,setup_proses}), function(){
+  apiSave(API.dlfoh.update(id,{type,rate,rate_process,rate_setup,machine_line,setup_proses}), function(){
     if(GE.dlfoh!=='__all__') GE.dlfoh=null;
     var rec=DB.dlfoh.find(function(r){return r.id==id||r.id===id;});
-    if(rec){rec.desc=desc.trim();rec.type=type;rec.rate=rate;rec.rate_process=rate_process;rec.rate_setup=rate_setup;rec.machine_line=machine_line;rec.setup_proses=setup_proses;}
+    if(rec){rec.type=type;rec.rate=rate;rec.rate_process=rate_process;rec.rate_setup=rate_setup;rec.machine_line=machine_line;rec.setup_proses=setup_proses;}
     renderDlfoh();
     toast('DLFOH berhasil disimpan','success');
   });
@@ -10188,13 +10182,12 @@ function geSaveAll(page) {
         .catch(function(){errors++;});
 
     } else if(page==='dlfoh'){
-      var descEl=document.getElementById('ge_dl_desc_'+id);
-      if(!descEl) return;
-      var desc=descEl.value.trim()||rec.desc||'';
-      var type=(document.getElementById('ge_dl_type_'+id)||{}).value||rec.type||'';
+      var typeEl=document.getElementById('ge_dl_type_'+id);
+      if(!typeEl) return;
+      var type=typeEl.value||rec.type||'';
       var rate=parseFloat((document.getElementById('ge_dl_rate_'+id)||{}).value)||rec.rate||0;
-      p=Promise.resolve(API.dlfoh.update(id,{desc,type,rate}))
-        .then(function(){rec.desc=desc;rec.type=type;rec.rate=rate;saved++;})
+      p=Promise.resolve(API.dlfoh.update(id,{type,rate}))
+        .then(function(){rec.type=type;rec.rate=rate;saved++;})
         .catch(function(){errors++;});
 
     } else if(page==='kap'){
