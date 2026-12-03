@@ -5878,24 +5878,31 @@ const UPLOAD_CONFIG={
   },
   masterbom:{
     title:'Upload Master BOM',
-    columns:['BomID','NoSpec','Product','Customer','Project','FiberCnt','BufferQty','FiberQty',
-             'MachineLine','MachineID','KapID','Speed','KapPct','DLLot','FOHLot',
-             'RowType','ItemCode','ItemName','UOM','Qty','Scrap','ScrapFix','Factor',
-             'DLFOHCategory','DLFOHType','Index','SetUp','DLFOHFactor'],
-    info:'<b>Format CSV Master BOM</b> — gunakan kolom <b>RowType</b>:<br>'
-      +'&bull; <code>HEADER</code> = definisi Machine Line group<br>'
-      +'&bull; <code>MATERIAL</code> = satu baris item material<br>'
-      +'&bull; <code>DLFOH</code> = satu baris DL-FOH category<br>'
-      +'BomID yang sudah ada akan di-update. BomID baru akan ditambahkan.',
+    // Kolom wajib minimal — format baru (FGItemCode) dan format lama (BomID) keduanya diterima
+    columns:['RowType'],
+    optionalColumns:['FGItemCode','MachineID','RouteID','CapacityPerHour','OvenHeadPct',
+                     'FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty',
+                     'ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty',
+                     'DLFOHCode','DLFOHType','Pcs','Seq',
+                     // Kolom format lama (backward compatible)
+                     'BomID','NoSpec','Product','Customer','Project','FiberCnt','BufferQty',
+                     'MachineLine','KapID','Speed','KapPct','DLLot','FOHLot',
+                     'Scrap','ScrapFix','Factor','DLFOHCategory','Index','SetUp','DLFOHFactor'],
+    info:'<b>Format CSV Master BOM (Template Baru)</b> — kolom <b>FGItemCode</b> + <b>RowType</b>:<br>'
+      +'&bull; <code>BOM</code> = header BOM (isi FiberPerTube, LooseTubes, FiberQty)<br>'
+      +'&bull; <code>HEADER</code> = Machine Line group (isi RouteID, MachineID, CapacityPerHour, OvenHeadPct)<br>'
+      +'&bull; <code>MATERIAL</code> = item material (isi ItemCode, UOMQty, WasteNum, WasteDen, Pcs)<br>'
+      +'&bull; <code>DLFOH</code> = DL-FOH category (isi DLFOHCode, DLFOHType, Seq)<br>'
+      +'FGItemCode yang sudah ada akan di-update. Format lama (BomID) tetap didukung.',
     sample:[
-      ['BomID','NoSpec','Product','Customer','Project','FiberCnt','BufferQty','FiberQty','MachineLine','MachineID','KapID','Speed','KapPct','DLLot','FOHLot','RowType','ItemCode','ItemName','UOM','Qty','Scrap','ScrapFix','Factor','DLFOHCategory','DLFOHType','Index','SetUp','DLFOHFactor'],
-      ['MBOM-0010','SPC-001','Kabel Fiber SM 24Core','PT Telkom','Proyek A','24','24','288','Colouring','M-COLOR-01','KAP-0001','15','85','1','1','HEADER','','','','','','','','','','','',''],
-      ['MBOM-0010','','','','','','','','Colouring','','','','','','','MATERIAL','RM-001','Serat Optik SM','MTR','288','2','0.5','1','','','','',''],
-      ['MBOM-0010','','','','','','','','Colouring','','','','','','','MATERIAL','RM-002','UV Ink','LTR','0.5','1','0','1','','','','',''],
-      ['MBOM-0010','','','','','','','','Colouring','','','','','','','DLFOH','','','','','','','','DL-001','DL','','0','1'],
-      ['MBOM-0010','','','','','','','Stranding','M-STRAND-01','KAP-0010','12','90','1','1','HEADER','','','','','','','','','','',''],
-      ['MBOM-0010','','','','','','','Stranding','','','','','','','MATERIAL','RM-003','Jelly Tube','MTR','1','2','24','','','','',''],
-      ['MBOM-0010','','','','','','','Stranding','','','','','','','DLFOH','','','','','','','DL-002','DL','','0','1'],
+      ['FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
+      ['FG-001','BOM','','','','','24','24','','','','','','','','','288','24','','','',''],
+      ['FG-001','HEADER','M-COLOR-01','Colouring','15','85','','','','','','','','','','','','','','','',''],
+      ['FG-001','MATERIAL','','Colouring','','','','','2','0.5','288','','RM-001','Serat Optik SM','MTR','288','','','','','1',''],
+      ['FG-001','DLFOH','','Colouring','','','','','','','','','','','','','','','DL-001','DL','1','0'],
+      ['FG-001','HEADER','M-STRAND-01','Stranding','12','90','','','','','','','','','','','','','','','',''],
+      ['FG-001','MATERIAL','','Stranding','','','','','2','0','1','','RM-003','Jelly Tube','MTR','1','','','','','1',''],
+      ['FG-001','DLFOH','','Stranding','','','','','','','','','','','','','','','DL-002','DL','1','0'],
     ]
   },
   // Item FG: satu baris per item FG, machine lines dipisahkan "|"
@@ -6374,31 +6381,49 @@ function confirmUpload(){
   else if(uploadType==='masterbom'){
     const bomMap={};
     uploadParsedData.forEach(function(r){
-      const bomId=(r['BomID']||'').trim();
+      // Support template baru (FGItemCode) dan format lama (BomID)
+      const bomId=((r['FGItemCode']||r['BomID'])||'').trim();
       if(!bomId){skipped++;return;}
+      const rowType=(r['RowType']||'HEADER').trim().toUpperCase();
+
       if(!bomMap[bomId]) bomMap[bomId]={
         bomid:bomId,
-        product:(r['Product']||'').trim(),
+        product_code:bomId, // FGItemCode sebagai product_code
+        product:(r['Product']||'').trim(), // akan diisi dari item master jika kosong
         no_spec:(r['NoSpec']||'').trim(),
         customer:(r['Customer']||'').trim(),
         project:(r['Project']||'').trim(),
-        fiber_cnt:(r['FiberCnt']||'').trim(),
-        buffer_qty:(r['BufferQty']||'').trim(),
+        // Template baru: FiberPerTube/LooseTubes; fallback ke lama: FiberCnt/BufferQty
+        fiber_cnt:(r['FiberPerTube']||r['FiberCnt']||'').trim(),
+        buffer_qty:(r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim(),
         fiber_qty:(r['FiberQty']||'').trim(),
         groups:{},
       };
       const bom=bomMap[bomId];
+
+      // RowType=BOM → header BOM (level produk), update field-level BOM saja
+      if(rowType==='BOM'){
+        if((r['FiberPerTube']||r['FiberCnt']||'').trim()) bom.fiber_cnt=(r['FiberPerTube']||r['FiberCnt']||'').trim();
+        if((r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim()) bom.buffer_qty=(r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim();
+        if((r['FiberQty']||'').trim()) bom.fiber_qty=(r['FiberQty']||'').trim();
+        return; // tidak ada machine line group di baris ini
+      }
+
       if((r['Product']||'').trim()) bom.product=(r['Product']||'').trim();
       if((r['NoSpec']||'').trim()) bom.no_spec=(r['NoSpec']||'').trim();
-      const ml=(r['MachineLine']||'').trim();
-      const rowType=(r['RowType']||'HEADER').trim().toUpperCase();
+
+      // Template baru: RouteID sebagai machine line; fallback ke MachineLine (format lama)
+      const ml=((r['RouteID']||r['MachineLine'])||'').trim();
       if(!ml){skipped++;return;}
+
       if(!bom.groups[ml]) bom.groups[ml]={
         machine_line:ml,
         machine_id:(r['MachineID']||'').trim(),
         kap_id:(r['KapID']||'').trim(),
-        speed:parseFloat(r['Speed'])||1,
-        kapPct:parseFloat(r['KapPct'])||100,
+        // Template baru: CapacityPerHour; fallback ke Speed
+        speed:parseFloat(r['CapacityPerHour']||r['Speed'])||1,
+        // Template baru: OvenHeadPct; fallback ke KapPct
+        kapPct:parseFloat(r['OvenHeadPct']||r['KapPct'])||100,
         dlLot:parseFloat(r['DLLot'])||1,
         fohLot:parseFloat(r['FOHLot'])||1,
         lines:[],
@@ -6408,25 +6433,38 @@ function confirmUpload(){
       if(rowType==='HEADER'){
         if((r['MachineID']||'').trim()) grp.machine_id=(r['MachineID']||'').trim();
         if((r['KapID']||'').trim()) grp.kap_id=(r['KapID']||'').trim();
-        if(r['Speed']) grp.speed=parseFloat(r['Speed'])||1;
-        if(r['KapPct']) grp.kapPct=parseFloat(r['KapPct'])||100;
+        var capVal=r['CapacityPerHour']||r['Speed'];
+        if(capVal) grp.speed=parseFloat(capVal)||1;
+        var ovhVal=r['OvenHeadPct']||r['KapPct'];
+        if(ovhVal) grp.kapPct=parseFloat(ovhVal)||100;
         if(r['DLLot']) grp.dlLot=parseFloat(r['DLLot'])||1;
         if(r['FOHLot']) grp.fohLot=parseFloat(r['FOHLot'])||1;
       } else if(rowType==='MATERIAL'){
         var ic=(r['ItemCode']||'').trim();
         if(!ic){skipped++;return;}
-        var qty=parseFloat(r['Qty'])||0, scrap=parseFloat(r['Scrap'])||0, scrap_fix=parseFloat(r['ScrapFix'])||0, factor=parseFloat(r['Factor'])||1;
+        // Template baru: UOMQty; fallback ke Qty
+        var qty=parseFloat(r['UOMQty']||r['Qty'])||0;
+        // Template baru: WasteNum=Scrap(%), WasteDen=ScrapFix; fallback ke kolom lama
+        var scrap=parseFloat(r['WasteNum']||r['Scrap'])||0;
+        var scrap_fix=parseFloat(r['WasteDen']||r['ScrapFix'])||0;
+        // Template baru: Pcs=Factor; fallback ke Factor
+        var factor=parseFloat(r['Pcs']||r['Factor'])||1;
         grp.lines.push({item_code:ic,item_name:(r['ItemName']||'').trim(),uom:(r['UOM']||'').trim(),qty:qty,scrap:scrap,scrap_fix:scrap_fix,factor:factor,total_qty:qty*factor*(1+scrap/100)+scrap_fix});
       } else if(rowType==='DLFOH'){
-        var cat=(r['DLFOHCategory']||'').trim();
+        // Template baru: DLFOHCode; fallback ke DLFOHCategory
+        var cat=((r['DLFOHCode']||r['DLFOHCategory'])||'').trim();
         if(!cat){skipped++;return;}
         var kap2=(grp.kapPct||100)/100, spd2=grp.speed||1;
         var autoIdx2=spd2*60*kap2>0?1000/(spd2*60*kap2):0;
-        var manIdx=r['Index']&&(r['Index']||'').trim()!==''?parseFloat(r['Index'])||0:autoIdx2;
-        var isMan=!!(r['Index']&&(r['Index']||'').trim()!=='');
-        var setup=parseFloat(r['SetUp'])||0, dfactor=parseFloat(r['DLFOHFactor'])||1;
+        // Template baru: Seq=Index; fallback ke Index
+        var idxRaw=(r['Seq']||r['Index']||'').trim();
+        var manIdx=idxRaw!==''?parseFloat(idxRaw)||0:autoIdx2;
+        var isMan=idxRaw!=='';
+        var setup=parseFloat(r['SetUp'])||0;
+        // Template baru: Pcs=DLFOHFactor; fallback ke DLFOHFactor
+        var dfactor=parseFloat(r['Pcs']||r['DLFOHFactor'])||1;
         var dlfohRec2=DB.dlfoh.find(function(d){return d.catid===cat;});
-        var type2=(r['DLFOHType']||(dlfohRec2?dlfohRec2.type:'')||'').trim();
+        var type2=((r['DLFOHType'])||(dlfohRec2?dlfohRec2.type:'')||'').trim();
         grp.dlfohLines.push({cat:cat,type:type2,index:manIdx,index_manual:isMan,setup:setup,factor:dfactor,total_hour:manIdx*dfactor+setup});
       }
     });
@@ -6436,11 +6474,16 @@ function confirmUpload(){
     Object.entries(bomMap).forEach(function(pair){
       var bomId=pair[0], bom=pair[1];
       var groups=Object.values(bom.groups);
-      if(!bom.product){skipped++;return;}
+      // Jika product kosong (template baru tanpa kolom Product), cari dari DB.itemfg
+      if(!bom.product){
+        var ifgLookup=(DB.itemfg||[]).find(function(it){return (it.code||'').toUpperCase()===bomId.toUpperCase();});
+        bom.product=ifgLookup?(ifgLookup.name||ifgLookup.code||bomId):bomId;
+      }
       var existing=DB.masterbom.find(function(b){return b.bomid===bomId;});
       if(existing){updated++;}else{added++;}
       newRecords.push({
-        bomid:bomId, product:bom.product, no_spec:bom.no_spec||'', customer:bom.customer, project:bom.project,
+        bomid:bomId, product_code:bom.product_code||bomId,
+        product:bom.product, no_spec:bom.no_spec||'', customer:bom.customer, project:bom.project,
         fiber_cnt:bom.fiber_cnt, buffer_qty:bom.buffer_qty, fiber_qty:bom.fiber_qty,
         groups:groups, existing:existing||null,
       });
@@ -6449,7 +6492,7 @@ function confirmUpload(){
     if(useAPI){
       closeUploadModal();
       var apiCalls=newRecords.map(function(mb){
-        var data={product:mb.product,no_spec:mb.no_spec||'',customer:mb.customer,project:mb.project,
+        var data={product_code:mb.product_code,product:mb.product,no_spec:mb.no_spec||'',customer:mb.customer,project:mb.project,
           fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,groups:mb.groups};
         if(mb.existing){
           return API.masterbom.update(mb.existing.id,data).catch(function(){return API.masterbom.create(data);});
@@ -6470,7 +6513,7 @@ function confirmUpload(){
     // Offline fallback
     newRecords.forEach(function(mb){
       var allLines=mb.groups.reduce(function(a,g){return a.concat(g.lines||[]);}, []);
-      var payload={id:'MBOMDOC-'+mb.bomid,bomid:mb.bomid,product:mb.product,customer:mb.customer,project:mb.project,fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,machine_lines:mb.groups.map(function(g){return g.machine_line;}),groups:mb.groups,lines:allLines,created:nowStr(),updated:nowStr()};
+      var payload={id:'MBOMDOC-'+mb.bomid,bomid:mb.bomid,product_code:mb.product_code,product:mb.product,customer:mb.customer,project:mb.project,fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,machine_lines:mb.groups.map(function(g){return g.machine_line;}),groups:mb.groups,lines:allLines,created:nowStr(),updated:nowStr()};
       if(mb.existing){Object.assign(mb.existing,payload,{created:mb.existing.created});}
       else{DB.masterbom.push(payload);}
     });
