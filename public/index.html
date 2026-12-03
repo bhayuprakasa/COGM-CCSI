@@ -5838,19 +5838,19 @@ const UPLOAD_CONFIG={
   dlfoh:{
     title:'Upload Master DL-FOH',
     // CategoryID wajib; kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
+    // Kolom disesuaikan dengan tabel web: Category ID, Description, Type, Rate Proses, Type Proses/Setup, Machine Line
     columns:['CategoryID'],
-    optionalColumns:['Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
+    optionalColumns:['Description','Type','RateProses','SetupProses','MachineLine'],
     delimiter:';', // Titik koma — sama seperti itemprice, untuk Excel Indonesia
-    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional (hanya yg ada di file yg diupdate): '
-      +'<b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>Rate</b> (IDR/Jam), '
-      +'<b>RateProcess</b> (IDR/Jam proses), <b>RateSetup</b> (IDR/Jam setup), '
-      +'<b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), '
-      +'<b>SetupProses</b> (Setup/Proses atau kosong).',
+    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>CategoryID</b> (unik). Kolom opsional: '
+      +'<b>Description</b>, <b>Type</b> (DL/FFOH/VFOH), <b>RateProses</b> (IDR/Jam), '
+      +'<b>SetupProses</b> (Proses/Setup), '
+      +'<b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armouring/Pipe Line).',
     sample:[
-      ['CategoryID','Description','Type','Rate','RateProcess','RateSetup','MachineLine','SetupProses'],
-      ['DL-010','Direct Labour Coloring','DL','95000','95000','47500','Colouring',''],
-      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000','185000','92500','Stranding',''],
-      ['FOH-011','Variable FOH Jacketing','VFOH','75000','75000','37500','Jacketing',''],
+      ['CategoryID','Description','Type','RateProses','SetupProses','MachineLine'],
+      ['DL-010','Direct Labour Coloring','DL','95000','Proses','Colouring'],
+      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000','Proses','Stranding'],
+      ['FOH-011','Variable FOH Jacketing','VFOH','75000','Setup','Jacketing'],
     ]
   },
   kap:{
@@ -6272,9 +6272,12 @@ function confirmUpload(){
       const data={catid};
       if(r['Description']!==undefined)  data.desc         =(r['Description']||'').trim();
       if(r['Type']!==undefined)         data.type         =(r['Type']||'').trim();
-      if(r['Rate']!==undefined)         data.rate         =parseFloat(r['Rate'])||0;
-      if(r['RateProcess']!==undefined)  data.rate_process =parseFloat(r['RateProcess'])||0;
-      if(r['RateSetup']!==undefined)    data.rate_setup   =parseFloat(r['RateSetup'])||0;
+      // Kolom baru RateProses (tunggal, sesuai tabel) → set semua field rate sekaligus
+      if(r['RateProses']!==undefined){const v=parseFloat(r['RateProses'])||0;data.rate=v;data.rate_process=v;data.rate_setup=v;}
+      // Backward compat: kolom lama Rate/RateProcess/RateSetup tetap didukung
+      if(r['Rate']!==undefined && r['RateProses']===undefined)        data.rate        =parseFloat(r['Rate'])||0;
+      if(r['RateProcess']!==undefined && r['RateProses']===undefined) data.rate_process=parseFloat(r['RateProcess'])||0;
+      if(r['RateSetup']!==undefined && r['RateProses']===undefined)   data.rate_setup  =parseFloat(r['RateSetup'])||0;
       if(r['MachineLine']!==undefined)  data.machine_line =(r['MachineLine']||'').trim();
       if(r['SetupProses']!==undefined)  data.setup_proses =(r['SetupProses']||'').trim();
       const existing=DB.dlfoh&&DB.dlfoh.find(x=>x.catid===catid);
