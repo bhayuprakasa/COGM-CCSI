@@ -174,13 +174,12 @@ const TEMPLATES = {
   },
   dlfoh: {
     filename: 'template_dlfoh.csv',
-    delimiter: ';', // Sama seperti itemprice — titik koma agar Excel Indonesia tidak salah baca
+    delimiter: ';', // Titik koma agar Excel Indonesia tidak salah baca
     rows: [
-      // Kolom disesuaikan dengan kolom tabel web: Category ID, Description, Type, Rate Proses, Type Proses/Setup, Machine Line
-      ['CategoryID','Description','Type','RateProses','SetupProses','MachineLine'],
-      ['DL-010','Direct Labour Coloring','DL','95000','Proses','Colouring'],
-      ['FOH-010','Fixed FOH Mesin Stranding','FFOH','185000','Proses','Stranding'],
-      ['FOH-011','Variable FOH Jacketing','VFOH','75000','Setup','Jacketing'],
+      ['CategoryID','Type','RateProses','SetupProses','MachineLine'],
+      ['DL-010','DL','95000','Proses','Colouring'],
+      ['FOH-010','FFOH','185000','Proses','Stranding'],
+      ['FOH-011','VFOH','75000','Setup','Jacketing'],
     ],
   },
   kap: {
