@@ -1327,7 +1327,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <input type="hidden" id="bom_product_code">
             </div>
             <div class="form-group">
-              <div class="flabel">Customer Name</div>
+              <div class="flabel req">Customer Name</div>
               <input class="finput" id="bom_customer" placeholder="Nama customer">
             </div>
             <div class="form-group">
@@ -4523,6 +4523,8 @@ function saveBom(){try{
   const editId=(ge('bom_edit_id')||{value:''}).value;
   const product=(ge('bom_product')||{value:''}).value.trim();
   if(!product){toast('Product Name wajib.','error');return;}
+  const customer=(ge('bom_customer')||{value:''}).value.trim();
+  if(!customer){toast('Customer Name wajib diisi.','error');return;}
   if(!bomGroups.length){toast('Pilih Master BOM ID untuk memuat Machine Line.','error');return;}
   // Validate each group has machine_line
   const validGroups=bomGroups.filter(function(g){return g.machine_line;});

@@ -1025,7 +1025,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
               <input class="finput" id="bom_product" placeholder="Nama produk">
             </div>
             <div class="form-group">
-              <div class="flabel">Customer Name</div>
+              <div class="flabel req">Customer Name</div>
               <input class="finput" id="bom_customer" placeholder="Nama customer">
             </div>
             <div class="form-group">
@@ -2644,6 +2644,8 @@ function saveBom(){try{
   const bomid=document.getElementById('bom_id_disp').value;
   const product=document.getElementById('bom_product').value.trim();
   if(!product){toast('Product Name wajib diisi.','error');return;}
+  const customer=document.getElementById('bom_customer').value.trim();
+  if(!customer){toast('Customer Name wajib diisi.','error');return;}
   // Groups come from Master BOM - empty groups means no master BOM selected yet
   if(!bomGroups.length){toast('Pilih Master BOM ID di header untuk memuat Machine Line dan material.','error');return;}
   const now=nowStr();
