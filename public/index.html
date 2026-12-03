@@ -8810,12 +8810,16 @@ function getCogsBomData(bomId){
   var fiberLines=allLines.filter(function(l){
     return /fiber|serat|optik|fo\b|sm\b|mm\b/i.test((l.item_name||'')+(l.item_code||''));
   });
-  // Material cost: Σ(Qty × item price × Exchange rate) dari Master BOM
-  // Formula baru: tidak termasuk landed/hedging — harga dasar item × kurs saja
+  // Material cost: gunakan total_idr yang tersimpan (sudah termasuk landed+hedging)
+  // agar sesuai dengan perhitungan BOM detail / COGS approved
   var usdRate = getLatestRate('USD') || 1;
 
-  // Hitung IDR per line = total_qty × price × exchange_rate (tanpa landed/hedging)
+  // Hitung IDR per line: prioritaskan total_idr tersimpan (mencakup landed+hedging),
+  // fallback ke total_qty × price × rate jika total_idr belum ada
   function calcLineIDR(l) {
+    var stored = parseFloat(l.total_idr) || 0;
+    if (stored > 0) return stored;
+    // Fallback untuk data lama yang belum punya total_idr
     var qty   = parseFloat(l.total_qty) || 0;
     var price = parseFloat(l.price) || 0;
     // exchange_rate: 1 untuk IDR, rate USD/EUR dari DB untuk mata uang lain
