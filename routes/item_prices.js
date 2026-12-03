@@ -184,6 +184,7 @@ const TEMPLATES = {
   },
   kap: {
     filename: 'template_kap.csv',
+    delimiter: ';', // Titik koma agar Excel Indonesia tidak salah baca kolom sebagai satu kolom
     rows: [
       ['MachineID','MachineName','MachineLine','CapacityPerHour','UOM'],
       ['M-001','Mesin Stranding','Stranding','100','MTR'],
@@ -191,6 +192,7 @@ const TEMPLATES = {
   },
   masterbom: {
     filename: 'template_masterbom.csv',
+    delimiter: ';', // Titik koma agar Excel Indonesia tidak salah baca kolom sebagai satu kolom
     rows: [
       ['BOMCode','BOMName','FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
       ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','',''],
