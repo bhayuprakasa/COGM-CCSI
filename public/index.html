@@ -2382,7 +2382,7 @@ function buildSearchData(type){
   }
   else if(type==='price') sm_data=DB.prices.map(p=>({code:p.id,name:p.created_dt||p.created||'',sub:p.lines.length+' lines'}));
   else if(type==='exrate') sm_data=DB.exrates.map(e=>({code:e.currency_id,name:e.currency_id,sub:latestRate(e)}));
-  else if(type==='dlfoh') sm_data=DB.dlfoh.map(d=>({code:d.catid,name:d.desc,sub:d.type+' | Rate: Rp '+Number(d.rate_process||d.rate||0).toLocaleString('id-ID')}));
+  else if(type==='dlfoh') sm_data=DB.dlfoh.map(d=>({code:d.catid,name:d.catid,sub:d.type+' | Rate: Rp '+Number(d.rate_process||d.rate||0).toLocaleString('id-ID')}));
   else if(type==='kap') sm_data=DB.kap.map(k=>({code:k.id,name:k.item_name,sub:k.proses+' | '+(DB.mesin.find(m=>m.machine_id===k.mesin)||{machine_name:k.mesin}).machine_name}));
   else if(type==='masterbom') {
     // Filter berdasarkan product_code yang dipilih di BOM form agar hanya tampil Master BOM yang relevan
@@ -3003,7 +3003,7 @@ function buildDlfohOpts(selected, machineLine){
     ? cats.filter(c => !c.machine_line || c.machine_line === machineLine)
     : cats;
   const base='<option value="">— Pilih DL-FOH —</option>';
-  return base+filtered.map(c=>`<option value="${c.catid}" ${c.catid===selected?'selected':''}>[${c.type}] ${c.catid} – ${c.desc} (Rp ${Number(c.rate).toLocaleString('id-ID')}/jam)</option>`).join('');
+  return base+filtered.map(c=>`<option value="${c.catid}" ${c.catid===selected?'selected':''}>[${c.type}] ${c.catid} (Rp ${Number(c.rate).toLocaleString('id-ID')}/jam)</option>`).join('');
 }
 
 // Dipanggil saat Machine Line berubah — reset dan filter ulang dropdown DL-FOH di baris yang sama
@@ -3476,7 +3476,7 @@ function autoLoadBomRouting(itemCode) {
       const totalHour   = processTime + setupTime;
       const dlfohForLine = DB.dlfoh.filter(d => d.machine_line === l.machine_line);
       return dlfohForLine.map(d => ({
-        cat: d.catid, cat_desc: d.desc || '', type: d.type || '',
+        cat: d.catid, type: d.type || '',
         process_time: processTime, setup_time: setupTime, factor: 1,
         total_hour: totalHour,
         total_cost: totalHour * (parseFloat(d.rate) || 0),
@@ -5793,7 +5793,7 @@ function autoLoadBomRoutingFromKap(kap) {
     return DB.dlfoh
       .filter(d => d.machine_line === l.machine_line)
       .map(d => ({
-        cat: d.catid, cat_desc: d.desc || '', type: d.type || '',
+        cat: d.catid, type: d.type || '',
         process_time: processTime, setup_time: setupTime, factor: 1,
         total_hour: totalHour,
         total_cost: totalHour * (parseFloat(d.rate) || 0),
@@ -6538,7 +6538,7 @@ function confirmUpload(){
     // Offline fallback
     newRecords.forEach(function(mb){
       var allLines=mb.groups.reduce(function(a,g){return a.concat(g.lines||[]);}, []);
-      var payload={id:'MBOMDOC-'+mb.bomid,bomid:mb.bomid,product_code:mb.product_code,product:mb.product,customer:mb.customer,project:mb.project,fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,machine_lines:mb.groups.map(function(g){return g.machine_line;}),groups:mb.groups,lines:allLines,created:nowStr(),updated:nowStr()};
+      var payload={id:'MBOMDOC-'+mb.bomid,bomid:mb.bomid,product_code:mb.product_code,product:mb.product,project:mb.project,fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,machine_lines:mb.groups.map(function(g){return g.machine_line;}),groups:mb.groups,lines:allLines,created:nowStr(),updated:nowStr()};
       if(mb.existing){Object.assign(mb.existing,payload,{created:mb.existing.created});}
       else{DB.masterbom.push(payload);}
     });
@@ -7622,7 +7622,7 @@ function viewBomDetail(id, src){try{
       const t=catRec?catRec.type:'—';
       return `<tr>
         <td class="mono">${dl.cat||'—'}</td>
-        <td>${catRec?catRec.desc:'—'}</td>
+        <td>${catRec?catRec.catid:'—'}</td>
         <td><span class="badge ${dlTypeBadgeClass(t)}" style="font-size:.6rem">${t}</span></td>
         <td class="mono" style="text-align:right">${fmt_num(dl.index||0,3)}</td>
         <td class="mono" style="text-align:right">${fmt_num(dl.setup||0,3)}</td>
@@ -10123,23 +10123,22 @@ function geSaveItemFgGE(id) {
 }
 
 // ── Save: Master BOM ──────────────────────────────────────────────
-// PUT /masterbom/:id  →  { product, customer, project, fiber_cnt, buffer_qty, fiber_qty, groups }
+// PUT /masterbom/:id  →  { product, project, fiber_cnt, buffer_qty, fiber_qty, groups }
 // groups harus disertakan agar server tidak menghapus baris grup yang ada
 function geSaveMBom(id) {
   var product =(document.getElementById('ge_mb_prod_'+id)||{}).value||'';
-  var customer=(document.getElementById('ge_mb_cust_'+id)||{}).value||'';
   var project =(document.getElementById('ge_mb_proj_'+id)||{}).value||'';
   if(!product.trim()){toast('Product tidak boleh kosong','error');return;}
   var rec=DB.masterbom.find(function(r){return r.id==id||r.id===id;});
   if(!rec){toast('Data tidak ditemukan','error');return;}
   var payload={
-    product:product.trim(), customer:customer.trim(), project:project.trim(),
+    product:product.trim(), project:project.trim(),
     fiber_cnt:rec.fiber_cnt, buffer_qty:rec.buffer_qty, fiber_qty:rec.fiber_qty,
-    groups:rec.groups||[]  // preserve existing machine line groups
+    groups:rec.groups||[]
   };
   apiSave(API.masterbom.update(id,payload), function(){
     if(GE.mbom!=='__all__') GE.mbom=null;
-    rec.product=product.trim();rec.customer=customer.trim();rec.project=project.trim();
+    rec.product=product.trim();rec.project=project.trim();
     renderMBom();
     toast('Master BOM berhasil disimpan','success');
   });
@@ -10236,13 +10235,12 @@ function geSaveAll(page) {
       var prodEl=document.getElementById('ge_mb_prod_'+id);
       if(!prodEl) return;
       var product=prodEl.value.trim()||rec.product||'';
-      var customer=(document.getElementById('ge_mb_cust_'+id)||{}).value||rec.customer||'';
       var project=(document.getElementById('ge_mb_proj_'+id)||{}).value||rec.project||'';
-      var payload={product,customer:customer.trim(),project:project.trim(),
+      var payload={product,project:project.trim(),
         fiber_cnt:rec.fiber_cnt,buffer_qty:rec.buffer_qty,fiber_qty:rec.fiber_qty,
         groups:rec.groups||[]};
       p=Promise.resolve(API.masterbom.update(id,payload))
-        .then(function(){rec.product=product;rec.customer=customer.trim();rec.project=project.trim();saved++;})
+        .then(function(){rec.product=product;rec.project=project.trim();saved++;})
         .catch(function(){errors++;});
 
     } else if(page==='bom'){
