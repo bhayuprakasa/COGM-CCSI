@@ -6065,11 +6065,31 @@ function parseCSV(text){
     const idx=headerLower.indexOf(c.toLowerCase());
     if(idx>=0) colIdx[c]=idx; // hanya kolom yang benar-benar ada di file CSV
   });
+  const expectedColCount=header.length;
+  // Jika delimiter koma dan data punya lebih banyak kolom dari header,
+  // berarti koma juga dipakai sebagai desimal (Excel locale Indonesia).
+  // Merge pasangan field all-digit berurutan dari kiri ke kanan.
+  const fixDecimalCommas=function(cols){
+    if(cols.length<=expectedColCount||delim!==',') return cols;
+    const result=cols.slice();
+    let j=0;
+    while(j<result.length-1&&result.length>expectedColCount){
+      // Merge jika kedua field berurutan adalah angka murni (integer part + decimal part)
+      if(/^-?\d+$/.test(result[j])&&/^\d+$/.test(result[j+1])){
+        result.splice(j,2,result[j]+'.'+result[j+1]);
+        // j tidak diincrement agar hasil merge dicek lagi
+      } else {
+        j++;
+      }
+    }
+    return result;
+  };
   const rows=[];
   for(let i=1;i<lines.length;i++){
     let cols=parseRow(lines[i]);
     if(cols.length===1&&cols[0].includes(delim)) cols=parseRow(cols[0]);
     if(cols.every(c=>!c.trim())) continue; // skip empty rows
+    cols=fixDecimalCommas(cols); // perbaiki split akibat koma desimal pada CSV comma-delimited
     const row={};
     // Hanya isi key untuk kolom yang hadir di file — per kolom, bukan semua kolom
     Object.entries(colIdx).forEach(([col,idx])=>{
