@@ -249,6 +249,23 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .dl-item .dl-name{flex:1;}
 .dl-empty{padding:.65rem .7rem;color:var(--t4);font-size:.78rem;font-style:italic;}
 
+/* LOOKUP WRAPPER — input + dropdown terintegrasi */
+.lk-wrap{position:relative;}
+.lk-wrap .lk-dropdown{
+  position:absolute;top:calc(100% + 2px);left:0;right:0;z-index:300;
+  background:var(--s3);border:1px solid var(--cyan);border-radius:var(--r);
+  max-height:200px;overflow-y:auto;display:none;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+}
+.lk-wrap .lk-dropdown.open{display:block;}
+.lk-wrap .lk-opt{
+  padding:.42rem .7rem;cursor:pointer;color:var(--t2);font-size:.8rem;
+  transition:background .1s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lk-wrap .lk-opt:hover,.lk-wrap .lk-opt.active{background:var(--s4);color:var(--t1);}
+.lk-wrap .lk-opt-empty{padding:.6rem .7rem;color:var(--t4);font-size:.78rem;font-style:italic;}
+.lk-wrap .finput{width:100%;}
+
 /* BUTTONS */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
@@ -1788,8 +1805,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
         <div class="form-group">
           <div class="flabel req">Customer Name</div>
-          <input class="finput" id="cogs_doc_name" list="cogs_customer_list" placeholder="Ketik customer untuk filter COGS ID" oninput="onCogsCustomerInput()" autocomplete="off">
-          <datalist id="cogs_customer_list"></datalist>
+          <!-- Lookup customer dari COGS Approved -->
+          <div class="lk-wrap" id="lk_cogs_cust_wrap">
+            <input class="finput" id="cogs_doc_name" placeholder="Ketik atau pilih customer..." autocomplete="off"
+              oninput="lkCogsCustomerInput()"
+              onfocus="lkCogsCustomerOpen()"
+              onkeydown="lkCogsCustomerKey(event)">
+            <div class="lk-dropdown" id="lk_cogs_cust_dd"></div>
+          </div>
         </div>
         <div class="form-group">
           <div class="flabel">Tanggal</div>
@@ -1797,8 +1820,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
         <div class="form-group">
           <div class="flabel">Project Name</div>
-          <input class="finput" id="cogs_doc_note" list="cogs_project_list" placeholder="Ketik project untuk filter lebih spesifik" oninput="updateCogsIdOpts()" autocomplete="off">
-          <datalist id="cogs_project_list"></datalist>
+          <!-- Lookup project dari COGS Approved, difilter setelah customer dipilih -->
+          <div class="lk-wrap" id="lk_cogs_proj_wrap">
+            <input class="finput" id="cogs_doc_note" placeholder="Ketik atau pilih project..." autocomplete="off"
+              oninput="lkCogsProjInput()"
+              onfocus="lkCogsProjOpen()"
+              onkeydown="lkCogsProjKey(event)">
+            <div class="lk-dropdown" id="lk_cogs_proj_dd"></div>
+          </div>
         </div>
       </div>
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
@@ -9020,38 +9049,108 @@ function getFilteredApprovedBoms(excludeRowKey){
   });
 }
 
-// ── Populate datalist customer dari BOM approved ──
-function populateCogsCustomerList(){
-  var dl=document.getElementById('cogs_customer_list');
-  if(!dl) return;
+// ══════════════════════════════════════════════════════
+// LOOKUP HELPER — Customer Name & Project Name di COGS Summary
+// Source: COGS Approved (DB.bomHistory status=approved)
+// ══════════════════════════════════════════════════════
+
+// Ambil daftar customer unik dari COGS Approved
+function _lkCogsCustomers(q){
+  q=(q||'').trim().toLowerCase();
   var allBoms=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
-  // Ambil unique customer dari bom yang approved
-  var customers=[...new Set(
+  var list=[...new Set(
     allBoms.filter(function(b){return b.status==='approved' && b.customer;})
            .map(function(b){return b.customer;})
   )].sort();
-  dl.innerHTML=customers.map(function(c){return '<option value="'+escHtml(c)+'">';}).join('');
+  if(q) list=list.filter(function(c){return c.toLowerCase().indexOf(q)!==-1;});
+  return list;
 }
 
-// ── Populate datalist project berdasarkan customer yang dipilih ──
-function populateCogsProjectList(){
-  var dl=document.getElementById('cogs_project_list');
-  if(!dl) return;
+// Ambil daftar project unik dari COGS Approved, difilter by customer
+function _lkCogsProjects(q){
+  q=(q||'').trim().toLowerCase();
   var custVal=(document.getElementById('cogs_doc_name')||{value:''}).value.trim().toLowerCase();
   var allBoms=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
-  var projects=[...new Set(
+  var list=[...new Set(
     allBoms.filter(function(b){
       if(b.status!=='approved') return false;
-      if(custVal && (b.customer||'').toLowerCase().indexOf(custVal)===-1) return false;
+      if(custVal && (b.customer||'').toLowerCase()!==custVal) return false;
       return b.project;
     }).map(function(b){return b.project;})
   )].sort();
-  dl.innerHTML=projects.map(function(p){return '<option value="'+escHtml(p)+'">';}).join('');
+  if(q) list=list.filter(function(p){return p.toLowerCase().indexOf(q)!==-1;});
+  return list;
 }
 
-// ── Dipanggil saat customer berubah ──
+// ── Render dropdown untuk lookup ──
+function _lkRender(ddId, items, onSelect){
+  var dd=document.getElementById(ddId);
+  if(!dd) return;
+  if(!items.length){
+    dd.innerHTML='<div class="lk-opt-empty">Tidak ada data</div>';
+  } else {
+    dd.innerHTML=items.map(function(v){
+      return '<div class="lk-opt" onmousedown="event.preventDefault()" onclick="('+onSelect+')(\''+escHtml(v)+'\')">'+escHtml(v)+'</div>';
+    }).join('');
+  }
+  dd.classList.add('open');
+}
+
+function _lkClose(ddId){
+  var dd=document.getElementById(ddId);
+  if(dd) dd.classList.remove('open');
+}
+
+// Tutup semua lookup dropdown saat klik di luar
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#lk_cogs_cust_wrap')) _lkClose('lk_cogs_cust_dd');
+  if(!e.target.closest('#lk_cogs_proj_wrap')) _lkClose('lk_cogs_proj_dd');
+});
+
+// ── Customer Name lookup ──
+function lkCogsCustomerOpen(){
+  var q=document.getElementById('cogs_doc_name').value;
+  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),
+    'function(v){document.getElementById("cogs_doc_name").value=v;_lkClose("lk_cogs_cust_dd");onCogsCustomerSelect();}');
+}
+function lkCogsCustomerInput(){
+  var q=document.getElementById('cogs_doc_name').value;
+  _lkRender('lk_cogs_cust_dd',_lkCogsCustomers(q),
+    'function(v){document.getElementById("cogs_doc_name").value=v;_lkClose("lk_cogs_cust_dd");onCogsCustomerSelect();}');
+  onCogsCustomerInput();
+}
+function lkCogsCustomerKey(e){
+  if(e.key==='Escape') _lkClose('lk_cogs_cust_dd');
+  if(e.key==='Enter') _lkClose('lk_cogs_cust_dd');
+}
+
+// ── Project Name lookup ──
+function lkCogsProjOpen(){
+  var q=document.getElementById('cogs_doc_note').value;
+  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),
+    'function(v){document.getElementById("cogs_doc_note").value=v;_lkClose("lk_cogs_proj_dd");updateCogsIdOpts();}');
+}
+function lkCogsProjInput(){
+  var q=document.getElementById('cogs_doc_note').value;
+  _lkRender('lk_cogs_proj_dd',_lkCogsProjects(q),
+    'function(v){document.getElementById("cogs_doc_note").value=v;_lkClose("lk_cogs_proj_dd");updateCogsIdOpts();}');
+  updateCogsIdOpts();
+}
+function lkCogsProjKey(e){
+  if(e.key==='Escape') _lkClose('lk_cogs_proj_dd');
+  if(e.key==='Enter') _lkClose('lk_cogs_proj_dd');
+}
+
+// ── Dipanggil saat customer berubah (input manual) ──
 function onCogsCustomerInput(){
-  populateCogsProjectList(); // refresh project list sesuai customer
+  _lkClose('lk_cogs_proj_dd'); // tutup dropdown project
+  updateCogsIdOpts();
+}
+
+// ── Dipanggil saat customer dipilih dari lookup (clear project agar relevan) ──
+function onCogsCustomerSelect(){
+  document.getElementById('cogs_doc_note').value='';
+  _lkClose('lk_cogs_proj_dd');
   updateCogsIdOpts();
 }
 
@@ -9059,6 +9158,10 @@ function onCogsCustomerInput(){
 function updateCogsIdOpts(){
   renderCogsFormRows();
 }
+
+// populateCogsCustomerList & populateCogsProjectList tidak lagi digunakan (diganti lookup)
+function populateCogsCustomerList(){}
+function populateCogsProjectList(){}
 
 // ── Render form rows ──
 function renderCogsFormRows(){
