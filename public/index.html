@@ -1787,7 +1787,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
         <div class="form-group">
           <div class="flabel req">Customer Name</div>
-          <input class="finput" id="cogs_doc_name" placeholder="Ketik customer untuk filter COGS ID" oninput="updateCogsIdOpts()">
+          <input class="finput" id="cogs_doc_name" list="cogs_customer_list" placeholder="Ketik customer untuk filter COGS ID" oninput="onCogsCustomerInput()" autocomplete="off">
+          <datalist id="cogs_customer_list"></datalist>
         </div>
         <div class="form-group">
           <div class="flabel">Tanggal</div>
@@ -1795,7 +1796,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
         <div class="form-group">
           <div class="flabel">Project Name</div>
-          <input class="finput" id="cogs_doc_note" placeholder="Ketik project untuk filter lebih spesifik" oninput="updateCogsIdOpts()">
+          <input class="finput" id="cogs_doc_note" list="cogs_project_list" placeholder="Ketik project untuk filter lebih spesifik" oninput="updateCogsIdOpts()" autocomplete="off">
+          <datalist id="cogs_project_list"></datalist>
         </div>
       </div>
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
@@ -8668,6 +8670,9 @@ function openCogsForm(docId){
     setVal('cogs_doc_date',new Date().toISOString().slice(0,10));
     setVal('cogs_doc_note','');
   }
+  // Populate dropdown customer & project dari data approved
+  populateCogsCustomerList();
+  populateCogsProjectList();
   renderCogsFormRows();
 }
 
@@ -8758,6 +8763,41 @@ function getFilteredApprovedBoms(excludeRowKey){
     if(projFilter && (b.project||'').toLowerCase().indexOf(projFilter)===-1) return false;
     return true;
   });
+}
+
+// ── Populate datalist customer dari BOM approved ──
+function populateCogsCustomerList(){
+  var dl=document.getElementById('cogs_customer_list');
+  if(!dl) return;
+  var allBoms=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
+  // Ambil unique customer dari bom yang approved
+  var customers=[...new Set(
+    allBoms.filter(function(b){return b.status==='approved' && b.customer;})
+           .map(function(b){return b.customer;})
+  )].sort();
+  dl.innerHTML=customers.map(function(c){return '<option value="'+escHtml(c)+'">';}).join('');
+}
+
+// ── Populate datalist project berdasarkan customer yang dipilih ──
+function populateCogsProjectList(){
+  var dl=document.getElementById('cogs_project_list');
+  if(!dl) return;
+  var custVal=(document.getElementById('cogs_doc_name')||{value:''}).value.trim().toLowerCase();
+  var allBoms=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
+  var projects=[...new Set(
+    allBoms.filter(function(b){
+      if(b.status!=='approved') return false;
+      if(custVal && (b.customer||'').toLowerCase().indexOf(custVal)===-1) return false;
+      return b.project;
+    }).map(function(b){return b.project;})
+  )].sort();
+  dl.innerHTML=projects.map(function(p){return '<option value="'+escHtml(p)+'">';}).join('');
+}
+
+// ── Dipanggil saat customer berubah ──
+function onCogsCustomerInput(){
+  populateCogsProjectList(); // refresh project list sesuai customer
+  updateCogsIdOpts();
 }
 
 // ── Dipanggil saat header Customer Name / Project Name berubah ──
