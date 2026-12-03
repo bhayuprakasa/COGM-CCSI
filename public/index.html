@@ -6009,8 +6009,10 @@ function parseCSV(text){
   // Auto-detect delimiter dari isi baris pertama — preferredDelim di config hanya untuk template download,
   // bukan untuk parsing upload (Excel bisa save dengan delimiter berbeda dari sistem)
   const detectDelim=line=>{
+    const tabs=(line.match(/\t/g)||[]).length;
     const semicolons=(line.match(/;/g)||[]).length;
     const commas=(line.match(/,/g)||[]).length;
+    if(tabs>=semicolons&&tabs>=commas&&tabs>0) return '\t';
     return semicolons>=commas?';':',';
   };
   const delim=detectDelim(lines[0]);
