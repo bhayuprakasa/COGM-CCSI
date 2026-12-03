@@ -6013,6 +6013,15 @@ function processUploadFile(file){
   }
 }
 
+// Helper: parse angka dari CSV yang bisa pakai koma (locale Indonesia/Eropa) atau titik sebagai desimal
+// Jika ada koma → koma=desimal, titik=ribuan (format Indonesia/Eropa)
+// Jika tidak ada koma → titik=desimal (format standar)
+function parseNumCSV(s){
+  const str=(s||'').trim();
+  if(str.indexOf(',')>=0) return parseFloat(str.replace(/\./g,'').replace(',','.'))||0;
+  return parseFloat(str)||0;
+}
+
 function parseCSV(text){
   // Handle BOM, CRLF, LF
   text=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
@@ -6165,8 +6174,8 @@ function confirmUpload(){
     Object.entries(groups).forEach(([pid,rows])=>{
       lines_map[pid]=rows.map(r=>({
         item_code:(r['ItemCode']||'').trim(),item_name:(r['ItemName']||'').trim(),
-        qty:parseFloat(r['Qty'])||0,currency:(r['Currency']||'USD').trim(),
-        price:parseFloat(r['PricePerUnit'])||0,hedging:parseFloat(r['Hedging'])||0,landed:parseFloat(r['Landed'])||0,
+        qty:parseNumCSV(r['Qty']),currency:(r['Currency']||'USD').trim(),
+        price:parseNumCSV(r['PricePerUnit']),hedging:parseNumCSV(r['Hedging']),landed:parseNumCSV(r['Landed']),
       }));
     });
     if(useAPI){
@@ -6261,9 +6270,9 @@ function confirmUpload(){
       if(r['ItemName']!==undefined)  data.item_name =(r['ItemName']||'').trim();
       if(r['UOM']!==undefined)       data.uom       =(r['UOM']||'').trim();
       if(r['Currency']!==undefined)  data.currency  =(r['Currency']||'USD').trim();
-      if(r['Price']!==undefined)     data.price     =parseFloat(r['Price'])||0;
-      if(r['Hedging']!==undefined)   data.hedging   =parseFloat(r['Hedging'])||0;
-      if(r['Landed']!==undefined)    data.landed    =parseFloat(r['Landed'])||0;
+      if(r['Price']!==undefined)     data.price     =parseNumCSV(r['Price']);
+      if(r['Hedging']!==undefined)   data.hedging   =parseNumCSV(r['Hedging']);
+      if(r['Landed']!==undefined)    data.landed    =parseNumCSV(r['Landed']);
       if(r['Keterangan']!==undefined)   data.keterangan    =(r['Keterangan']||'').trim();
       if(r['MaterialType']!==undefined)  data.material_type =(r['MaterialType']||'other').trim().toLowerCase();
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
@@ -6292,11 +6301,11 @@ function confirmUpload(){
       const data={catid};
       if(r['Type']!==undefined)         data.type         =(r['Type']||'').trim();
       // Kolom baru RateProses (tunggal, sesuai tabel) → set semua field rate sekaligus
-      if(r['RateProses']!==undefined){const v=parseFloat(r['RateProses'])||0;data.rate=v;data.rate_process=v;data.rate_setup=v;}
+      if(r['RateProses']!==undefined){const v=parseNumCSV(r['RateProses']);data.rate=v;data.rate_process=v;data.rate_setup=v;}
       // Backward compat: kolom lama Rate/RateProcess/RateSetup tetap didukung
-      if(r['Rate']!==undefined && r['RateProses']===undefined)        data.rate        =parseFloat(r['Rate'])||0;
-      if(r['RateProcess']!==undefined && r['RateProses']===undefined) data.rate_process=parseFloat(r['RateProcess'])||0;
-      if(r['RateSetup']!==undefined && r['RateProses']===undefined)   data.rate_setup  =parseFloat(r['RateSetup'])||0;
+      if(r['Rate']!==undefined && r['RateProses']===undefined)        data.rate        =parseNumCSV(r['Rate']);
+      if(r['RateProcess']!==undefined && r['RateProses']===undefined) data.rate_process=parseNumCSV(r['RateProcess']);
+      if(r['RateSetup']!==undefined && r['RateProses']===undefined)   data.rate_setup  =parseNumCSV(r['RateSetup']);
       if(r['MachineLine']!==undefined)  data.machine_line =(r['MachineLine']||'').trim();
       if(r['SetupProses']!==undefined)  data.setup_proses =(r['SetupProses']||'').trim();
       const existing=DB.dlfoh&&DB.dlfoh.find(x=>x.catid===catid);
@@ -6324,8 +6333,8 @@ function confirmUpload(){
         kapMap[item_code]={item_code,lines:[]};
       }
       const ml=(r['MachineLine']||'').trim();
-      const dur=parseFloat(r['DurationProcess'])||0;
-      const setup=parseFloat(r['SetupTime'])||0;
+      const dur=parseNumCSV(r['DurationProcess']);
+      const setup=parseNumCSV(r['SetupTime']);
       if(ml) kapMap[item_code].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
 
@@ -6469,11 +6478,11 @@ function confirmUpload(){
         machine_id:(r['MachineID']||'').trim(),
         kap_id:(r['KapID']||'').trim(),
         // Template baru: CapacityPerHour; fallback ke Speed
-        speed:parseFloat(r['CapacityPerHour']||r['Speed'])||1,
+        speed:parseNumCSV(r['CapacityPerHour']||r['Speed'])||1,
         // Template baru: OvenHeadPct; fallback ke KapPct
-        kapPct:parseFloat(r['OvenHeadPct']||r['KapPct'])||100,
-        dlLot:parseFloat(r['DLLot'])||1,
-        fohLot:parseFloat(r['FOHLot'])||1,
+        kapPct:parseNumCSV(r['OvenHeadPct']||r['KapPct'])||100,
+        dlLot:parseNumCSV(r['DLLot'])||1,
+        fohLot:parseNumCSV(r['FOHLot'])||1,
         lines:[],
         dlfohLines:[],
       };
@@ -6487,18 +6496,18 @@ function confirmUpload(){
         if(capVal) grp.speed=parseFloat(capVal)||1;
         var ovhVal=r['OvenHeadPct']||r['KapPct'];
         if(ovhVal) grp.kapPct=parseFloat(ovhVal)||100;
-        if(r['DLLot']) grp.dlLot=parseFloat(r['DLLot'])||1;
-        if(r['FOHLot']) grp.fohLot=parseFloat(r['FOHLot'])||1;
+        if(r['DLLot']) grp.dlLot=parseNumCSV(r['DLLot'])||1;
+        if(r['FOHLot']) grp.fohLot=parseNumCSV(r['FOHLot'])||1;
       } else if(rowType==='MATERIAL'){
         var ic=(r['ItemCode']||'').trim();
         if(!ic){skipped++;return;}
         // Template baru: UOMQty; fallback ke Qty
-        var qty=parseFloat(r['UOMQty']||r['Qty'])||0;
+        var qty=parseNumCSV(r['UOMQty']||r['Qty']);
         // Template baru: WasteNum=Scrap(%), WasteDen=ScrapFix; fallback ke kolom lama
-        var scrap=parseFloat(r['WasteNum']||r['Scrap'])||0;
-        var scrap_fix=parseFloat(r['WasteDen']||r['ScrapFix'])||0;
+        var scrap=parseNumCSV(r['WasteNum']||r['Scrap']);
+        var scrap_fix=parseNumCSV(r['WasteDen']||r['ScrapFix']);
         // Template baru: Pcs=Factor; fallback ke Factor
-        var factor=parseFloat(r['Pcs']||r['Factor'])||1;
+        var factor=parseNumCSV(r['Pcs']||r['Factor'])||1;
         grp.lines.push({item_code:ic,item_name:(r['ItemName']||'').trim(),uom:(r['UOM']||'').trim(),qty:qty,scrap:scrap,scrap_fix:scrap_fix,factor:factor,total_qty:qty*factor*(1+scrap/100)+scrap_fix});
       } else if(rowType==='DLFOH'){
         // Template baru: DLFOHCode; fallback ke DLFOHCategory
@@ -6510,9 +6519,9 @@ function confirmUpload(){
         var idxRaw=(r['Seq']||r['Index']||'').trim();
         var manIdx=idxRaw!==''?parseFloat(idxRaw)||0:autoIdx2;
         var isMan=idxRaw!=='';
-        var setup=parseFloat(r['SetUp'])||0;
+        var setup=parseNumCSV(r['SetUp']);
         // Template baru: Pcs=DLFOHFactor; fallback ke DLFOHFactor
-        var dfactor=parseFloat(r['Pcs']||r['DLFOHFactor'])||1;
+        var dfactor=parseNumCSV(r['Pcs']||r['DLFOHFactor'])||1;
         var dlfohRec2=DB.dlfoh.find(function(d){return d.catid===cat;});
         var type2=((r['DLFOHType'])||(dlfohRec2?dlfohRec2.type:'')||'').trim();
         grp.dlfohLines.push({cat:cat,type:type2,index:manIdx,index_manual:isMan,setup:setup,factor:dfactor,total_hour:manIdx*dfactor+setup});
