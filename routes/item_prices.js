@@ -198,6 +198,16 @@ const TEMPLATES = {
       ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','',''],
     ],
   },
+  // Template Item FG: satu baris per item, machine lines dipisahkan "|"
+  itemfg: {
+    filename: 'template_itemfg.csv',
+    delimiter: ';', // titik koma agar Excel Indonesia tidak salah baca
+    rows: [
+      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine'],
+      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing'],
+      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing'],
+    ],
+  },
 };
 
 router.get('/template/:type', requireAuth, (req,res) => {

@@ -974,6 +974,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_itemfg" onclick="geToggleAll('itemfg')" title="Edit item code langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemfg" onclick="geSaveAll('itemfg')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="itemfg" data-action="add" onclick="openUploadModal('itemfg')">⬆ Upload CSV</button>
       <button class="btn btn-primary" data-page="itemfg" data-action="add" onclick="openItemFgForm()">+ Tambah Item FG</button>
     </div>
   </div>
@@ -5897,6 +5898,23 @@ const UPLOAD_CONFIG={
       ['MBOM-0010','','','','','','','Stranding','','','','','','','DLFOH','','','','','','','DL-002','DL','','0','1'],
     ]
   },
+  // Item FG: satu baris per item FG, machine lines dipisahkan "|"
+  itemfg:{
+    title:'Upload Master Item FG',
+    // ItemCode, ItemName, UOM wajib; LooseTubeQty, FiberQty, MachineLine opsional
+    columns:['ItemCode','ItemName','UOM'],
+    optionalColumns:['LooseTubeQty','FiberQty','MachineLine'],
+    delimiter:';', // titik koma — sama seperti itemprice
+    info:'Delimiter: <b>titik koma (;)</b>. Kolom wajib: <b>ItemCode</b>, <b>ItemName</b>, <b>UOM</b>. '
+      +'Kolom opsional: <b>LooseTubeQty</b> (integer), <b>FiberQty</b> (integer/tube), '
+      +'<b>MachineLine</b> (pisahkan dengan <code>|</code> untuk beberapa line, cth: <code>Colouring|Stranding|Jacketing</code>). '
+      +'Item yang sudah ada akan diupdate; item baru akan ditambahkan.',
+    sample:[
+      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine'],
+      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing'],
+      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing'],
+    ]
+  },
   // Item Price: satu harga per item_code
   itemprice:{
     title:'Upload Item Price',
@@ -5916,7 +5934,7 @@ const UPLOAD_CONFIG={
 
 function openUploadModal(type){try{
   // Mapping upload type → page name untuk permission check
-  const UPLOAD_PAGE_MAP={itemprice:'price',dlfoh:'dlfoh',kap:'kapasitas',masterbom:'masterbom'};
+  const UPLOAD_PAGE_MAP={itemprice:'price',dlfoh:'dlfoh',kap:'kapasitas',masterbom:'masterbom',itemfg:'itemfg'};
   const permPage=UPLOAD_PAGE_MAP[type]||type;
   if(!canEditPage(permPage)){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   uploadType=type;
@@ -6152,6 +6170,63 @@ function confirmUpload(){
       else{const seqMatch=pid.match(/PRC-(\d+)/);if(seqMatch&&parseInt(seqMatch[1])>priceSeq)priceSeq=parseInt(seqMatch[1]);DB.prices.push({id:pid,created:nowStr(),updated:nowStr(),lines});added++;}
     });
     renderPrices(); updateCounts();
+  }
+  else if(uploadType==='itemfg'){
+    // Upload Master Item FG — ItemCode wajib; item ada → PUT update, baru → POST create
+    if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
+    if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+    const promises=[];
+    uploadParsedData.forEach(r=>{
+      const code=(r['ItemCode']||'').trim();
+      const name=(r['ItemName']||'').trim();
+      const uom =(r['UOM']||'').trim();
+      if(!code||!name||!uom){skipped++;return;}
+
+      // Parse machine lines: dipisahkan "|", order sesuai urutan di CSV
+      const mlRaw=(r['MachineLine']||'').trim();
+      const machines=mlRaw
+        ? mlRaw.split('|').map((ml,i)=>({machine_line:ml.trim(),sort_order:i})).filter(m=>m.machine_line)
+        : undefined; // undefined = tidak update machine lines jika kolom tidak ada
+
+      const payload={
+        code,
+        name,
+        uom,
+        loose_tube_qty: r['LooseTubeQty']!==undefined ? (parseInt(r['LooseTubeQty'])||0) : undefined,
+        fiber_qty:      r['FiberQty']!==undefined      ? (parseInt(r['FiberQty'])||0)      : undefined,
+      };
+      // Hapus key undefined agar tidak menimpa nilai lama saat update
+      Object.keys(payload).forEach(k=>{ if(payload[k]===undefined) delete payload[k]; });
+      if(machines!==undefined) payload.machines=machines;
+
+      const existing=(DB.itemfg||[]).find(x=>(x.code||'').toUpperCase()===code.toUpperCase());
+      if(existing){
+        // PUT — kirim code agar rename terdeteksi (code bisa berubah dari grid edit)
+        promises.push(
+          fetch('/api/item-fg/'+encodeURIComponent(existing.id),{method:'PUT',
+            headers:{'Content-Type':'application/json','x-token':getToken()},
+            body:JSON.stringify(payload)})
+          .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update');}))
+          .then(()=>{updated++;}).catch(()=>{skipped++;})
+        );
+      } else {
+        // POST — buat item baru; machines wajib (kirim array kosong jika tidak ada di CSV)
+        if(!payload.machines) payload.machines=[];
+        promises.push(
+          fetch('/api/item-fg',{method:'POST',
+            headers:{'Content-Type':'application/json','x-token':getToken()},
+            body:JSON.stringify(payload)})
+          .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan');}))
+          .then(()=>{added++;}).catch(()=>{skipped++;})
+        );
+      }
+    });
+    closeUploadModal();
+    Promise.allSettled(promises).then(()=>{
+      loadItemFg();
+      showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+    });
+    return;
   }
   else if(uploadType==='itemprice'){
     // Upload Item Price per kolom — hanya kolom yang hadir di CSV yang diupdate
