@@ -8950,10 +8950,16 @@ function openCogsForm(docId){
     setVal('cogs_doc_date',doc.date||'');
     setVal('cogs_doc_note',doc.note||'');
     // Normalisasi snake_case dari DB → camelCase yang dipakai JS frontend
+    // Juga resolve internal COGSREC-id ke bomid (data lama yg tersimpan sbg COGSREC-COGS-XXXX)
+    var _allBomForLoad=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
     cogsRows=(doc.rows||[]).map(function(r,i){
+      var _rawId=r.bomId||r.bom_id||'';
+      // Jika tersimpan sbg internal id (COGSREC-), lookup bomid yg sebenarnya
+      var _bomRec=_rawId?_allBomForLoad.find(function(b){return b.id===_rawId;}):null;
+      var _resolvedId=(_bomRec&&_bomRec.bomid)||_rawId;
       return {
         _k: i+1,
-        bomId:     r.bomId     || r.bom_id      || '',
+        bomId:     _resolvedId,
         product:   r.product   || '',
         customer:  r.customer  || '',
         project:   r.project   || '',
@@ -9065,7 +9071,8 @@ function getFilteredApprovedBoms(excludeRowKey){
   return allBomAll.filter(function(b){
     if(b.status!=='approved') return false; // hanya approved
     // Exclude jika sudah dipakai di summary lain DAN tidak sedang dipilih di baris lain form ini
-    if(usedIds.indexOf(b.id)!==-1 && selectedInForm.indexOf(b.id)===-1) return false;
+    // Perbandingan pakai bomid (bukan b.id) karena rows kini menyimpan bomid langsung
+    if(usedIds.indexOf(b.bomid)!==-1 && selectedInForm.indexOf(b.bomid)===-1) return false;
     // Filter customer (jika diisi)
     if(custFilter && (b.customer||'').toLowerCase().indexOf(custFilter)===-1) return false;
     // Filter project (jika diisi, sebagai penyempitan lebih lanjut)
@@ -9231,12 +9238,13 @@ function renderCogsFormRows(){
     // Build COGS ID options: filtered approved + current row's selected bom (agar tidak hilang)
     var filteredBoms=getFilteredApprovedBoms(r._k);
     var allBomAll=[].concat(DB.bom||[]).concat(DB.bomHistory||[]);
-    if(r.bomId && !filteredBoms.some(function(b){return b.id===r.bomId;})){
-      var curBom=allBomAll.find(function(b){return b.id===r.bomId;});
+    // Gunakan bomid sebagai value option (bukan b.id) agar yg tersimpan langsung bomid
+    if(r.bomId && !filteredBoms.some(function(b){return b.bomid===r.bomId;})){
+      var curBom=allBomAll.find(function(b){return b.bomid===r.bomId;});
       if(curBom) filteredBoms=filteredBoms.concat([curBom]);
     }
     var rowOpts=filteredBoms.map(function(b){
-      return '<option value="'+b.id+'"'+(b.id===r.bomId?' selected':'')+'>'+b.bomid+' — '+b.product+'</option>';
+      return '<option value="'+b.bomid+'"'+(b.bomid===r.bomId?' selected':'')+'>'+b.bomid+' — '+b.product+'</option>';
     }).join('');
     return '<tr data-cgk="'+r._k+'">'
       +'<td style="text-align:center;color:var(--muted);font-size:.75rem">'+(idx+1)+'</td>'
