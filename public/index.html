@@ -8981,8 +8981,8 @@ function openCogsForm(docId){
       // Jika tersimpan sbg internal id (COGSREC-), lookup bomid yg sebenarnya
       var _bomRec=_rawId?_allBomForLoad.find(function(b){return b.id===_rawId;}):null;
       var _resolvedId=(_bomRec&&_bomRec.bomid)||_rawId;
-      // Re-fetch DL/FOH terkini dari BOM (snapshot lama bisa jadi stale jika BOM diupdate)
-      var _liveBom=_resolvedId?getCogsBomData(_resolvedId):null;
+      // Gunakan nilai tersimpan (snapshot saat COGS disimpan) — tidak re-fetch dari live master
+      // agar perubahan master route/DL-FOH setelah COGS approved tidak mempengaruhi dokumen ini
       var row = {
         _k: i+1,
         bomId:     _resolvedId,
@@ -8998,17 +8998,14 @@ function openCogsForm(docId){
         // fiberIDR & rmOthersIDR: gunakan nilai tersimpan jika ada, fallback hitung dari USD × rate
         fiberIDR:    parseFloat(r.fiberIDR    || r.fiber_idr)     || (parseFloat(r.fiberUSD  || r.fiber_usd  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
         rmOthersIDR: parseFloat(r.rmOthersIDR || r.rm_others_idr) || (parseFloat(r.rmOthers  || r.rm_others  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
-        // DL/FOH: ambil dari BOM terkini jika tersedia, fallback ke nilai tersimpan
-        // Ini memastikan jika BOM routing diupdate, COGS form langsung reflect nilai terbaru
-        dlIDR:     _liveBom ? _liveBom.dlIDR   : (parseFloat(r.dlIDR   || r.dl_idr)   || 0),
-        fohfIDR:   _liveBom ? _liveBom.fohfIDR : (parseFloat(r.fohfIDR || r.fohf_idr) || 0),
-        fohvIDR:   _liveBom ? _liveBom.fohvIDR : (parseFloat(r.fohvIDR || r.fohv_idr) || 0),
+        // DL/FOH: selalu pakai nilai tersimpan (snapshot saat dokumen disimpan)
+        dlIDR:     parseFloat(r.dlIDR   || r.dl_idr)   || 0,
+        fohfIDR:   parseFloat(r.fohfIDR || r.fohf_idr) || 0,
+        fohvIDR:   parseFloat(r.fohvIDR || r.fohv_idr) || 0,
         cogsIDR:   parseFloat(r.cogsIDR   || r.cogs_idr)  || 0,
         cogsUSD:   parseFloat(r.cogsUSD   || r.cogs_usd)  || 0,
         note:      r.note || '',
       };
-      // Recalculate cogsIDR/cogsUSD jika DL/FOH di-refresh dari BOM terkini
-      if(_liveBom) calcCogsRow(row);
       return row;
     });
     cogsRowSeq=cogsRows.length;
@@ -9452,11 +9449,11 @@ function viewCogsDoc(id){
     var rawBomId=r.bomId||r.bom_id||'';
     var bomRec=rawBomId?allBomForDetail.find(function(b){return b.id===rawBomId;}):null;
     var resolvedBomId=(bomRec&&bomRec.bomid)||rawBomId;
-    // Re-fetch DL/FOH terkini dari BOM untuk menghindari snapshot stale
-    var liveBom=resolvedBomId?getCogsBomData(resolvedBomId):null;
-    var dlIDR   = liveBom ? liveBom.dlIDR   : (parseFloat(r.dlIDR   ||r.dl_idr)   ||0);
-    var fohfIDR = liveBom ? liveBom.fohfIDR : (parseFloat(r.fohfIDR ||r.fohf_idr) ||0);
-    var fohvIDR = liveBom ? liveBom.fohvIDR : (parseFloat(r.fohvIDR ||r.fohv_idr) ||0);
+    // Gunakan nilai tersimpan (snapshot) — tidak re-fetch dari live master agar konsisten
+    // dengan nilai saat COGS disubmit/approved
+    var dlIDR   = parseFloat(r.dlIDR   ||r.dl_idr)   ||0;
+    var fohfIDR = parseFloat(r.fohfIDR ||r.fohf_idr) ||0;
+    var fohvIDR = parseFloat(r.fohvIDR ||r.fohv_idr) ||0;
     var cogsIDR = fiberIDR + rmOthersIDR + dlIDR + fohfIDR + fohvIDR;
     var cogsUSD = usdRate>0 ? cogsIDR/usdRate : 0;
     return{
