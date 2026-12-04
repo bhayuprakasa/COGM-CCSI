@@ -166,10 +166,10 @@ const TEMPLATES = {
     filename: 'template_itemprice.csv',
     delimiter: ';', // Excel Indonesia default: titik koma, bukan koma
     rows: [
-      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType'],
-      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3','','fiber'],
-      ['RMO 10200','Loose Tube','km','USD','22','3','9','','other'],
-      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0','','other'],
+      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3',''],
+      ['RMO 10200','other','Loose Tube','km','USD','22','3','9',''],
+      ['RMO 20200','other','Jelly Compound','kg','IDR','39500','0','0',''],
     ],
   },
   dlfoh: {
