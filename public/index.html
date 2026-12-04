@@ -6323,6 +6323,16 @@ function confirmUpload(){
     // Upload Item Price per kolom — hanya kolom yang hadir di CSV yang diupdate
     if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
     if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+
+    // Helper: default hedging berdasarkan currency (sama dengan aturan form manual)
+    // IDR → 0, CNY → 2, USD/EUR/lainnya → 3
+    const getDefaultHedging=function(currency){
+      const c=(currency||'USD').toUpperCase();
+      if(c==='IDR') return 0;
+      if(c==='CNY') return 2;
+      return 3; // USD, EUR, JPY, SGD, dll
+    };
+
     const promises=[];
     uploadParsedData.forEach(r=>{
       const item_code=(r['ItemCode']||'').trim();
@@ -6333,10 +6343,17 @@ function confirmUpload(){
       if(r['UOM']!==undefined)       data.uom       =(r['UOM']||'').trim();
       if(r['Currency']!==undefined)  data.currency  =(r['Currency']||'USD').trim();
       if(r['Price']!==undefined)     data.price     =parseNumCSV(r['Price']);
-      if(r['Hedging']!==undefined)   data.hedging   =parseNumCSV(r['Hedging']);
       if(r['Landed']!==undefined)    data.landed    =parseNumCSV(r['Landed']);
       if(r['Keterangan']!==undefined)   data.keterangan    =(r['Keterangan']||'').trim();
       if(r['MaterialType']!==undefined)  data.material_type =(r['MaterialType']||'other').trim().toLowerCase();
+
+      // Hedging: jika kolom Hedging ada di CSV → pakai nilai CSV; jika tidak ada → auto-hitung dari currency
+      if(r['Hedging']!==undefined){
+        data.hedging=parseNumCSV(r['Hedging']);
+      } else if(r['Currency']!==undefined){
+        // Currency ada di CSV tapi Hedging tidak — set default sesuai currency yang diupload
+        data.hedging=getDefaultHedging(r['Currency']);
+      }
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
       if(existing){
         promises.push(API.itemPrice.update(item_code,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
