@@ -8957,7 +8957,9 @@ function openCogsForm(docId){
       // Jika tersimpan sbg internal id (COGSREC-), lookup bomid yg sebenarnya
       var _bomRec=_rawId?_allBomForLoad.find(function(b){return b.id===_rawId;}):null;
       var _resolvedId=(_bomRec&&_bomRec.bomid)||_rawId;
-      return {
+      // Re-fetch DL/FOH terkini dari BOM (snapshot lama bisa jadi stale jika BOM diupdate)
+      var _liveBom=_resolvedId?getCogsBomData(_resolvedId):null;
+      var row = {
         _k: i+1,
         bomId:     _resolvedId,
         product:   r.product   || '',
@@ -8972,13 +8974,18 @@ function openCogsForm(docId){
         // fiberIDR & rmOthersIDR: gunakan nilai tersimpan jika ada, fallback hitung dari USD × rate
         fiberIDR:    parseFloat(r.fiberIDR    || r.fiber_idr)     || (parseFloat(r.fiberUSD  || r.fiber_usd  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
         rmOthersIDR: parseFloat(r.rmOthersIDR || r.rm_others_idr) || (parseFloat(r.rmOthers  || r.rm_others  || 0) * parseFloat(r.usdRate || r.usd_rate || 0)),
-        dlIDR:     parseFloat(r.dlIDR     || r.dl_idr)    || 0,
-        fohfIDR:   parseFloat(r.fohfIDR   || r.fohf_idr)  || 0,
-        fohvIDR:   parseFloat(r.fohvIDR   || r.fohv_idr)  || 0,
+        // DL/FOH: ambil dari BOM terkini jika tersedia, fallback ke nilai tersimpan
+        // Ini memastikan jika BOM routing diupdate, COGS form langsung reflect nilai terbaru
+        dlIDR:     _liveBom ? _liveBom.dlIDR   : (parseFloat(r.dlIDR   || r.dl_idr)   || 0),
+        fohfIDR:   _liveBom ? _liveBom.fohfIDR : (parseFloat(r.fohfIDR || r.fohf_idr) || 0),
+        fohvIDR:   _liveBom ? _liveBom.fohvIDR : (parseFloat(r.fohvIDR || r.fohv_idr) || 0),
         cogsIDR:   parseFloat(r.cogsIDR   || r.cogs_idr)  || 0,
         cogsUSD:   parseFloat(r.cogsUSD   || r.cogs_usd)  || 0,
         note:      r.note || '',
       };
+      // Recalculate cogsIDR/cogsUSD jika DL/FOH di-refresh dari BOM terkini
+      if(_liveBom) calcCogsRow(row);
+      return row;
     });
     cogsRowSeq=cogsRows.length;
   } else {
@@ -9417,21 +9424,27 @@ function viewCogsDoc(id){
     // fiberIDR & rmOthersIDR: gunakan nilai tersimpan jika ada, fallback hitung dari USD × rate
     var fiberIDR=parseFloat(r.fiberIDR||r.fiber_idr)||(fiberUSD*usdRate);
     var rmOthersIDR=parseFloat(r.rmOthersIDR||r.rm_others_idr)||(rmOthers*usdRate);
-    var cogsIDR=parseFloat(r.cogsIDR||r.cogs_idr)||0;
-    var cogsUSD=parseFloat(r.cogsUSD||r.cogs_usd)||(usdRate>0?cogsIDR/usdRate:0);
     // Resolve bomid (display ID seperti "COGS-0007") dari internal id ("COGSREC-COGS-0007")
     var rawBomId=r.bomId||r.bom_id||'';
     var bomRec=rawBomId?allBomForDetail.find(function(b){return b.id===rawBomId;}):null;
+    var resolvedBomId=(bomRec&&bomRec.bomid)||rawBomId;
+    // Re-fetch DL/FOH terkini dari BOM untuk menghindari snapshot stale
+    var liveBom=resolvedBomId?getCogsBomData(resolvedBomId):null;
+    var dlIDR   = liveBom ? liveBom.dlIDR   : (parseFloat(r.dlIDR   ||r.dl_idr)   ||0);
+    var fohfIDR = liveBom ? liveBom.fohfIDR : (parseFloat(r.fohfIDR ||r.fohf_idr) ||0);
+    var fohvIDR = liveBom ? liveBom.fohvIDR : (parseFloat(r.fohvIDR ||r.fohv_idr) ||0);
+    var cogsIDR = fiberIDR + rmOthersIDR + dlIDR + fohfIDR + fohvIDR;
+    var cogsUSD = usdRate>0 ? cogsIDR/usdRate : 0;
     return{
-      bomId:      (bomRec&&bomRec.bomid)||rawBomId,
+      bomId:      resolvedBomId,
       rawBomId:   rawBomId, // internal ID untuk navigasi ke halaman COGS Calculated
       product:    r.product   ||'',
       estQty:     parseFloat(r.estQty    ||r.est_qty)  ||0,
       fiberIDR:   fiberIDR,
       rmOthersIDR:rmOthersIDR,
-      dlIDR:      parseFloat(r.dlIDR     ||r.dl_idr)   ||0,
-      fohfIDR:    parseFloat(r.fohfIDR   ||r.fohf_idr) ||0,
-      fohvIDR:    parseFloat(r.fohvIDR   ||r.fohv_idr) ||0,
+      dlIDR:      dlIDR,
+      fohfIDR:    fohfIDR,
+      fohvIDR:    fohvIDR,
       cogsIDR:    cogsIDR,
       usdRate:    usdRate,
       cogsUSD:    cogsUSD,
@@ -9466,9 +9479,10 @@ function viewCogsDoc(id){
     +'<td style="padding:.4rem .5rem;text-align:right">'+idFmt(rows.reduce(function(s,r){return s+(r.dlIDR||0);},0))+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right">'+idFmt(rows.reduce(function(s,r){return s+(r.fohfIDR||0);},0))+'</td>'
     +'<td style="padding:.4rem .5rem;text-align:right">'+idFmt(rows.reduce(function(s,r){return s+(r.fohvIDR||0);},0))+'</td>'
-    +'<td style="padding:.4rem .5rem;text-align:right;color:var(--green);font-size:.85rem">'+idFmt(doc.total_cogs_idr||doc.totalCogsIDR||0)+'</td>'
+    // Total COGS dihitung dari baris yang sudah di-refresh dari BOM terkini
+    +'<td style="padding:.4rem .5rem;text-align:right;color:var(--green);font-size:.85rem">'+idFmt(rows.reduce(function(s,r){return s+(r.cogsIDR||0);},0))+'</td>'
     +'<td></td>'
-    +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan);font-size:.85rem">'+fmt_num(doc.total_cogs_usd||doc.totalCogsUSD||0,3)+'</td>'
+    +'<td style="padding:.4rem .5rem;text-align:right;color:var(--cyan);font-size:.85rem">'+fmt_num(rows.reduce(function(s,r){return s+(r.cogsUSD||0);},0),3)+'</td>'
     +'<td></td></tr>';
   body.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;margin-bottom:1rem;padding:.75rem;background:var(--s2);border-radius:var(--r)">'
     +'<div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase">Customer Name</div><div style="font-weight:700">'+escHtml(doc.name)+'</div></div>'
