@@ -1831,8 +1831,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
       </div>
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
-      <div style="margin-bottom:.5rem">
+      <div style="margin-bottom:.5rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah COGS</button>
+        <button class="btn btn-secondary btn-sm" id="cogs_sync_btn" onclick="syncCogsFromApproved()" style="display:none" title="Perbarui nilai DL/FOH semua baris dari data BOM yang sudah approved">🔄 Sinkronisasi dari COGS Approved</button>
       </div>
       <div style="overflow-x:auto">
         <table class="tbl" style="min-width:1200px;font-size:.77rem">
@@ -9015,6 +9016,9 @@ function openCogsForm(docId){
     setVal('cogs_doc_date',new Date().toISOString().slice(0,10));
     setVal('cogs_doc_note','');
   }
+  // Tampilkan tombol sinkronisasi hanya saat edit dokumen yang sudah ada
+  var syncBtn=ge('cogs_sync_btn');
+  if(syncBtn) syncBtn.style.display=docId?'':'none';
   // Populate dropdown customer & project dari data approved
   populateCogsCustomerList();
   populateCogsProjectList();
@@ -9025,6 +9029,31 @@ function closeCogsForm(){
   setDisp('cogs_form_card','none');
   setDisp('cogs_list_card','');
   cogsRows=[]; cogsEditId=null; cogsRowSeq=0;
+  var syncBtn=ge('cogs_sync_btn'); if(syncBtn) syncBtn.style.display='none';
+}
+
+// ── Sinkronisasi nilai DL/FOH semua baris dari data BOM yang sudah approved ──
+// Membaca ulang nilai dari snapshot BOM (total_cost tersimpan saat approval),
+// bukan dari live master, sehingga hasil sesuai dengan COGS Approved.
+function syncCogsFromApproved(){
+  var updated=0;
+  cogsRows.forEach(function(r){
+    if(!r.bomId) return;
+    var d=getCogsBomData(r.bomId);
+    if(!d) return;
+    // Hanya update DL/FOH — material (fiberUSD, rmOthers) tetap dari snapshot tersimpan
+    r.dlIDR   = d.dlIDR;
+    r.fohfIDR = d.fohfIDR;
+    r.fohvIDR = d.fohvIDR;
+    calcCogsRow(r);
+    updated++;
+  });
+  if(updated>0){
+    renderCogsFormRows();
+    toast(updated+' baris disinkronisasi dari COGS Approved.','success');
+  } else {
+    toast('Tidak ada baris yang dapat disinkronisasi.','info');
+  }
 }
 
 // ── Add row ──
