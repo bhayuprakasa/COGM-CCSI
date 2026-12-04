@@ -5980,14 +5980,14 @@ const UPLOAD_CONFIG={
     title:'Upload Item Price',
     // ItemCode = wajib; semua kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
     columns:['ItemCode'],
-    optionalColumns:['ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+    optionalColumns:['ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType'],
     delimiter:';',
-    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>.',
+    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>, <b>MaterialType</b> (fiber/other).',
     sample:[
-      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
-      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3',''],
-      ['RMO 10200','Loose Tube','km','USD','22','3','9',''],
-      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0',''],
+      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType'],
+      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3','','fiber'],
+      ['RMO 10200','Loose Tube','km','USD','22','3','9','','other'],
+      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0','','other'],
     ]
   }
 };
