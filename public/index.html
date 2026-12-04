@@ -5984,10 +5984,10 @@ const UPLOAD_CONFIG={
     delimiter:';',
     info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>, <b>MaterialType</b> (fiber/other).',
     sample:[
-      ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType'],
-      ['RMF 10160','Fiber Optic Single Mode','km','USD','120','3','3','','fiber'],
-      ['RMO 10200','Loose Tube','km','USD','22','3','9','','other'],
-      ['RMO 20200','Jelly Compound','kg','IDR','39500','0','0','','other'],
+      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
+      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3',''],
+      ['RMO 10200','other','Loose Tube','km','USD','22','3','9',''],
+      ['RMO 20200','other','Jelly Compound','kg','IDR','39500','0','0',''],
     ]
   }
 };
@@ -6153,10 +6153,28 @@ function showUploadError(msg){
 function showUploadPreview(header,rows){
   setText('upload_preview_count',rows.length);
   setText('upload_preview_err','');
+  // Peringatkan jika kolom penting tidak ada di file itemprice
+  if(uploadType==='itemprice'){
+    const hasMT=header.some(h=>h.toLowerCase()==='materialtype');
+    const errEl=ge('upload_preview_err');
+    if(!hasMT&&errEl){
+      // Tampilkan warning kuning — MaterialType tidak ditemukan, nilai lama tidak berubah
+      errEl.innerHTML='<span style="color:var(--yellow,#f59e0b)">⚠ Kolom <b>MaterialType</b> tidak ditemukan di file — Tipe Material tidak akan diubah (tetap seperti semula). Download template baru untuk mendapatkan kolom ini.</span>';
+    }
+  }
   const cfg=UPLOAD_CONFIG[uploadType];
   // Kolom yang ditampilkan: semua kolom dari file yang diketahui (wajib + opsional yg hadir)
   const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])].map(c=>c.toLowerCase());
-  const visibleHeaders=header.filter(h=>allKnown.includes(h.toLowerCase()));
+  let visibleHeaders=header.filter(h=>allKnown.includes(h.toLowerCase()));
+  // Untuk itemprice: pindah MaterialType ke posisi ke-3 agar terlihat tanpa scroll horizontal
+  // (jika CSV punya 9 kolom, MaterialType default ada di paling kanan dan tersembunyi)
+  if(uploadType==='itemprice'){
+    const mtIdx=visibleHeaders.findIndex(h=>h.toLowerCase()==='materialtype');
+    if(mtIdx>2){
+      const mt=visibleHeaders.splice(mtIdx,1)[0];
+      visibleHeaders.splice(2,0,mt); // masukkan setelah ItemCode & ItemName
+    }
+  }
   document.getElementById('upload_preview_head').innerHTML=
     '<tr>'+visibleHeaders.map(h=>'<th>'+h+'</th>').join('')+'</tr>';
   const body=document.getElementById('upload_preview_body');
