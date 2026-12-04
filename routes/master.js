@@ -199,6 +199,10 @@ router.put('/prices/:id', requireEdit, async (req,res) => {
 
 router.delete('/prices/:id', requireEdit, async (req,res) => {
   try {
+    // Tolak jika price list sudah dipakai di BOM
+    const [used] = await query(`SELECT 1 FROM bom WHERE price_id=? LIMIT 1`, [req.params.id]);
+    if (used) return res.status(400).json({error:'Price list sudah digunakan dalam BOM, tidak dapat dihapus.'});
+
     const r = await query(`DELETE FROM prices WHERE id=?`,[req.params.id]);
     if(r.affectedRows===0) return res.status(404).json({error:'Price tidak ditemukan: '+req.params.id});
     res.json({ok:true});
@@ -263,6 +267,13 @@ router.put('/exrates/:id', requireEdit, async (req,res) => {
 
 router.delete('/exrates/:id', requireEdit, async (req,res) => {
   try {
+    // Tolak jika currency dari exrate ini sudah pernah di-snapshot di BOM
+    const [ex] = await query(`SELECT currency_id FROM exrates WHERE id=?`, [req.params.id]);
+    if (ex) {
+      const [used] = await query(`SELECT 1 FROM bom_rate_snapshots WHERE currency=? LIMIT 1`, [ex.currency_id]);
+      if (used) return res.status(400).json({error:'Exchange rate sudah digunakan dalam BOM, tidak dapat dihapus.'});
+    }
+
     const r = await query(`DELETE FROM exrates WHERE id=?`,[req.params.id]);
     if(r.affectedRows===0) return res.status(404).json({error:'Exrate tidak ditemukan: '+req.params.id});
     res.json({ok:true});
@@ -307,6 +318,13 @@ router.put('/dlfoh/:id', requireEdit, async (req,res) => {
 
 router.delete('/dlfoh/:id', requireEdit, async (req,res) => {
   try {
+    // Tolak jika DL-FOH category sudah dipakai di BOM
+    const [dl] = await query(`SELECT catid FROM dlfoh WHERE id=?`, [req.params.id]);
+    if (dl) {
+      const [used] = await query(`SELECT 1 FROM bom_dlfoh WHERE cat=? LIMIT 1`, [dl.catid]);
+      if (used) return res.status(400).json({error:'DL-FOH category sudah digunakan dalam BOM, tidak dapat dihapus.'});
+    }
+
     const r = await query(`DELETE FROM dlfoh WHERE id=?`,[req.params.id]);
     if(r.affectedRows===0) return res.status(404).json({error:'DLFOH tidak ditemukan: '+req.params.id});
     res.json({ok:true});
@@ -344,6 +362,18 @@ router.put('/mesin/:id', requireEdit, async (req,res) => {
 
 router.delete('/mesin/:id', requireEdit, async (req,res) => {
   try {
+    // Tolak jika mesin sudah dipakai di BOM group, Master BOM group, atau kapasitas
+    const [m] = await query(`SELECT machine_id FROM mesin WHERE id=?`, [req.params.id]);
+    if (m) {
+      const checks = await Promise.all([
+        query(`SELECT 1 FROM bom_groups       WHERE machine_id=? LIMIT 1`, [m.machine_id]),
+        query(`SELECT 1 FROM masterbom_groups WHERE machine_id=? LIMIT 1`, [m.machine_id]),
+        query(`SELECT 1 FROM kapasitas        WHERE machine_id=? LIMIT 1`, [m.machine_id]),
+      ]);
+      if (checks.some(r => r.length > 0))
+        return res.status(400).json({error:'Mesin sudah digunakan dalam BOM atau Kapasitas, tidak dapat dihapus.'});
+    }
+
     const r = await query(`DELETE FROM mesin WHERE id=?`,[req.params.id]);
     if(r.affectedRows===0) return res.status(404).json({error:'Mesin tidak ditemukan: '+req.params.id});
     res.json({ok:true});
@@ -380,6 +410,18 @@ router.put('/kapasitas/:id', requireEdit, async (req,res) => {
 
 router.delete('/kapasitas/:id', requireEdit, async (req,res) => {
   try {
+    // Tolak jika kapasitas sudah dipakai di BOM group, Master BOM group, atau sebagai master route di BOM
+    const [kap] = await query(`SELECT kapid FROM kapasitas WHERE id=?`, [req.params.id]);
+    if (kap) {
+      const checks = await Promise.all([
+        query(`SELECT 1 FROM bom_groups       WHERE kap_id=? LIMIT 1`, [kap.kapid]),
+        query(`SELECT 1 FROM masterbom_groups WHERE kap_id=? LIMIT 1`, [kap.kapid]),
+        query(`SELECT 1 FROM bom              WHERE master_route_id=? LIMIT 1`, [kap.kapid]),
+      ]);
+      if (checks.some(r => r.length > 0))
+        return res.status(400).json({error:'Kapasitas sudah digunakan dalam BOM, tidak dapat dihapus.'});
+    }
+
     const r = await query(`DELETE FROM kapasitas WHERE id=?`,[req.params.id]);
     if(r.affectedRows===0) return res.status(404).json({error:'Kapasitas tidak ditemukan: '+req.params.id});
     res.json({ok:true});
