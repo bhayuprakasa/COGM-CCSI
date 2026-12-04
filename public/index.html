@@ -6153,6 +6153,15 @@ function showUploadError(msg){
 function showUploadPreview(header,rows){
   setText('upload_preview_count',rows.length);
   setText('upload_preview_err','');
+  // Peringatkan jika kolom penting tidak ada di file itemprice
+  if(uploadType==='itemprice'){
+    const hasMT=header.some(h=>h.toLowerCase()==='materialtype');
+    const errEl=ge('upload_preview_err');
+    if(!hasMT&&errEl){
+      // Tampilkan warning kuning — MaterialType tidak ditemukan, nilai lama tidak berubah
+      errEl.innerHTML='<span style="color:var(--yellow,#f59e0b)">⚠ Kolom <b>MaterialType</b> tidak ditemukan di file — Tipe Material tidak akan diubah (tetap seperti semula). Download template baru untuk mendapatkan kolom ini.</span>';
+    }
+  }
   const cfg=UPLOAD_CONFIG[uploadType];
   // Kolom yang ditampilkan: semua kolom dari file yang diketahui (wajib + opsional yg hadir)
   const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])].map(c=>c.toLowerCase());
