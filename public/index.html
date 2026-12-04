@@ -8698,7 +8698,7 @@ setInterval(function(){
   <div class="modal" style="max-width:900px;max-height:92vh">
     <div class="modal-head">
       <span class="modal-title" id="bdm_title">Detail BOM</span>
-      <button class="modal-close" onclick="document.getElementById('bomDetailModal').classList.remove('open')">✕</button>
+      <button class="modal-close" onclick="var m=document.getElementById('bomDetailModal');m.classList.remove('open');m.style.zIndex='';">✕</button>
     </div>
     <div class="modal-body" id="bdm_body" style="max-height:80vh;overflow-y:auto"></div>
   </div>
@@ -9384,11 +9384,14 @@ function delCogsDoc(id){
 // Menutup modal detail summary, pindah ke halaman COGS Approved, lalu buka viewBomDetail
 // COGS Summary selalu mereferensi BOM yang sudah approved → ada di endpoint /api/bom/history
 function openCogsCalcFromSummary(rawBomId){
-  // Tutup modal detail COGS Summary
+  // Tutup modal detail COGS Summary (pakai style.display karena bukan class-based modal)
   var modal=ge('detail_modal');
-  if(modal) modal.classList.remove('open');
+  if(modal) modal.style.display='none';
   // Navigasi ke halaman COGS Approved (karena BOM di summary sudah berstatus approved)
   goPage('history');
+  // Naikkan z-index bomDetailModal agar tampil di atas semua overlay
+  var bdm=ge('bomDetailModal');
+  if(bdm) bdm.style.zIndex='9500';
   // Buka modal detail BOM setelah sedikit delay agar halaman sudah ter-render
   setTimeout(function(){viewBomDetail(rawBomId,'history');},300);
 }
