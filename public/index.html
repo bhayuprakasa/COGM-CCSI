@@ -6347,11 +6347,13 @@ function confirmUpload(){
       if(r['Keterangan']!==undefined)   data.keterangan    =(r['Keterangan']||'').trim();
       if(r['MaterialType']!==undefined)  data.material_type =(r['MaterialType']||'other').trim().toLowerCase();
 
-      // Hedging: jika kolom Hedging ada di CSV → pakai nilai CSV; jika tidak ada → auto-hitung dari currency
-      if(r['Hedging']!==undefined){
-        data.hedging=parseNumCSV(r['Hedging']);
+      // Hedging: pakai nilai CSV jika kolom ada DAN nilainya tidak kosong
+      // Jika kolom tidak ada atau nilainya blank → auto-hitung dari currency
+      const hedgingRaw=(r['Hedging']!==undefined)?(r['Hedging']||'').trim():undefined;
+      if(hedgingRaw!==undefined && hedgingRaw!==''){
+        data.hedging=parseNumCSV(hedgingRaw);
       } else if(r['Currency']!==undefined){
-        // Currency ada di CSV tapi Hedging tidak — set default sesuai currency yang diupload
+        // Hedging tidak ada atau kosong di CSV — set default sesuai currency yang diupload
         data.hedging=getDefaultHedging(r['Currency']);
       }
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
