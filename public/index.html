@@ -9381,15 +9381,16 @@ function delCogsDoc(id){
 }
 
 // ── Navigasi dari COGS Summary ke halaman COGS Calculated ──
-// Menutup modal detail summary, pindah ke halaman COGS Calculated, lalu buka viewBomDetail
+// Menutup modal detail summary, pindah ke halaman COGS Approved, lalu buka viewBomDetail
+// COGS Summary selalu mereferensi BOM yang sudah approved → ada di endpoint /api/bom/history
 function openCogsCalcFromSummary(rawBomId){
   // Tutup modal detail COGS Summary
   var modal=ge('detail_modal');
   if(modal) modal.classList.remove('open');
-  // Navigasi ke halaman COGS Calculated
-  goPage('bom');
+  // Navigasi ke halaman COGS Approved (karena BOM di summary sudah berstatus approved)
+  goPage('history');
   // Buka modal detail BOM setelah sedikit delay agar halaman sudah ter-render
-  setTimeout(function(){viewBomDetail(rawBomId,'bom');},300);
+  setTimeout(function(){viewBomDetail(rawBomId,'history');},300);
 }
 
 // ── View Detail ──
