@@ -325,7 +325,17 @@ router.put('/dlfoh/:id', requireEdit, async (req,res) => {
     sets.push('modified_by=?'); vals.push(who(req));
     sets.push('modified_dt=?'); vals.push(now());
     vals.push(req.params.id);
-    await query(`UPDATE dlfoh SET ${sets.join(',')} WHERE id=?`, vals);
+    const upd = await query(`UPDATE dlfoh SET ${sets.join(',')} WHERE id=?`, vals);
+    // Jika record tidak ditemukan (mungkin dibuat client-side tapi belum pernah di-POST),
+    // lakukan INSERT agar import CSV yang kirim PUT tidak diam-diam gagal.
+    if(upd.affectedRows === 0){
+      const catid = b.catid || req.params.id.replace(/^DLFOH-/,'');
+      await query(
+        `INSERT INTO dlfoh (id,catid,type,rate,rate_process,rate_setup,machine_line,setup_proses,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [req.params.id, catid, b.type||'', b.rate||0, b.rate_process||0, b.rate_setup||0,
+         b.machine_line||'', b.setup_proses||'', who(req), now(), who(req), now()]
+      );
+    }
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
