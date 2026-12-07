@@ -3496,15 +3496,21 @@ function autoLoadBomRouting(itemCode) {
       // Regenerasi dlfohLines: semua kategori DL-FOH untuk machine_line ini
       g.dlfohLines = DB.dlfoh
         .filter(d => d.machine_line === g.machine_line)
-        .map(d => ({
-          cat: d.catid, type: d.type || '',
-          index: processTime, index_manual: false,
-          setup: setupTime,   setup_manual: false,
-          factor: g.lengthQty, factor_manual: false,
-          total_hour: processTime * g.lengthQty + setupTime,
-          total_cost: (processTime * g.lengthQty + setupTime) * (parseFloat(d.rate) || 0),
-          fromMaster: !!g.fromMaster,
-        }));
+        .map(d => {
+          // Setup entry hanya pakai setupTime; Proses entry pakai processTime × lengthQty
+          const sp = d.setup_proses || '';
+          const th = sp === 'Setup' ? setupTime : (processTime * g.lengthQty);
+          const rp = parseFloat(d.rate_process) || parseFloat(d.rate) || 0;
+          return {
+            cat: d.catid, type: d.type || '',
+            index: processTime, index_manual: false,
+            setup: setupTime,   setup_manual: false,
+            factor: g.lengthQty, factor_manual: false,
+            total_hour: th,
+            total_cost: th * rp,
+            fromMaster: !!g.fromMaster,
+          };
+        });
     });
 
     // Preview routing flat (Routing DL-FOH section bawah)
@@ -5847,15 +5853,21 @@ function autoLoadBomRoutingFromKap(kap) {
     // Regenerasi dlfohLines berdasarkan master DL-FOH untuk machine_line ini
     g.dlfohLines = DB.dlfoh
       .filter(d => d.machine_line === g.machine_line)
-      .map(d => ({
-        cat: d.catid, type: d.type || '',
-        index: processTime, index_manual: false,
-        setup: setupTime,   setup_manual: false,
-        factor: g.lengthQty, factor_manual: false,
-        total_hour: processTime * g.lengthQty + setupTime,
-        total_cost: (processTime * g.lengthQty + setupTime) * (parseFloat(d.rate) || 0),
-        fromMaster: !!g.fromMaster,
-      }));
+      .map(d => {
+        // Setup entry hanya pakai setupTime; Proses entry pakai processTime × lengthQty
+        const sp = d.setup_proses || '';
+        const th = sp === 'Setup' ? setupTime : (processTime * g.lengthQty);
+        const rp = parseFloat(d.rate_process) || parseFloat(d.rate) || 0;
+        return {
+          cat: d.catid, type: d.type || '',
+          index: processTime, index_manual: false,
+          setup: setupTime,   setup_manual: false,
+          factor: g.lengthQty, factor_manual: false,
+          total_hour: th,
+          total_cost: th * rp,
+          fromMaster: !!g.fromMaster,
+        };
+      });
   });
 
   // Build flat routing preview (tabel Routing DL-FOH bawah)
