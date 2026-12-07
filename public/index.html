@@ -4067,7 +4067,7 @@ function renderBomGroups(){
             <!-- Total Material per line group di dalam tabel — kolom kanan -->
             <tfoot>
               <tr style="background:rgba(0,0,0,.18)">
-                <td colspan="12" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
+                <td colspan="12" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t1);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
                 <td style="text-align:right;padding:.35rem .6rem;color:var(--amber);font-family:var(--fm);font-size:.8rem;font-weight:700" id="grp_subtotal_idr_${gIdx}">0</td>
                 <td></td>
               </tr>
@@ -7973,7 +7973,7 @@ function viewBomDetail(id, src){try{
             </tr></thead>
             <tbody>${matRows||'<tr><td colspan="13" style="text-align:center;color:var(--t3)">Tidak ada material</td></tr>'}</tbody>
             <tfoot><tr style="background:rgba(0,0,0,.18)">
-              <td colspan="12" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t3);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
+              <td colspan="12" style="text-align:right;padding:.35rem .6rem;font-size:.7rem;color:var(--t1);font-weight:600;letter-spacing:.04em">Total Material (IDR)</td>
               <td style="text-align:right;padding:.35rem .6rem;color:var(--amber);font-family:var(--fm);font-size:.8rem;font-weight:700">${Number(grpMatIDR.toFixed(0)).toLocaleString('id-ID')}</td>
             </tr></tfoot>
           </table>
