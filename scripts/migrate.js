@@ -195,6 +195,10 @@ async function run() {
     if (val > 0) await query(`UPDATE sequences SET value=? WHERE name=? AND value<?`, [val, name, val]);
   }
 
+  // Normalize setup_proses ke Title Case — fix data lama yang masuk via CSV upload dengan lowercase
+  await query(`UPDATE dlfoh SET setup_proses='Proses' WHERE LOWER(setup_proses)='proses' AND setup_proses!='Proses'`);
+  await query(`UPDATE dlfoh SET setup_proses='Setup'  WHERE LOWER(setup_proses)='setup'  AND setup_proses!='Setup'`);
+
   console.log('\n✅ Migrasi selesai!\n');
   console.log('📊 Ringkasan:');
   for (const [tbl, key] of [['users','users'],['items','items'],['prices','prices'],['exrates','exrates'],['dlfoh','dlfoh'],['mesin','mesin'],['kapasitas','kapasitas'],['masterbom','masterbom'],['bom','bom']]) {

@@ -6531,7 +6531,7 @@ function confirmUpload(){
       if(r['RateProcess']!==undefined && r['RateProses']===undefined) data.rate_process=parseNumCSV(r['RateProcess']);
       if(r['RateSetup']!==undefined && r['RateProses']===undefined)   data.rate_setup  =parseNumCSV(r['RateSetup']);
       if(r['MachineLine']!==undefined)  data.machine_line =(r['MachineLine']||'').trim();
-      if(r['SetupProses']!==undefined)  data.setup_proses =(r['SetupProses']||'').trim();
+      if(r['SetupProses']!==undefined){const _rawSp=(r['SetupProses']||'').trim();const _lcSp=_rawSp.toLowerCase();data.setup_proses=_lcSp==='proses'?'Proses':_lcSp==='setup'?'Setup':_rawSp;}
       const existing=DB.dlfoh&&DB.dlfoh.find(x=>x.catid===catid);
       if(existing){
         promises.push(API.dlfoh.update(existing.id,data).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(catid+': '+(e&&e.message||'Gagal update'));}));
