@@ -6263,7 +6263,13 @@ function showUploadPreview(header,rows){
     body.innerHTML+='<tr><td colspan="'+visibleHeaders.length+'" style="text-align:center;color:var(--t3);font-size:.72rem;font-style:italic">... dan '+(rows.length-10)+' baris lainnya</td></tr>';
   }
   setDisp('upload_preview_wrap','');
-  (function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=false;})();
+  // Hanya enable tombol jika tidak ada error validasi (cek elemen error)
+  (function(){
+    const _e=ge('upload_confirm_btn');
+    const errEl=ge('upload_preview_err');
+    // Jika ada error merah di preview, biarkan tombol tetap disabled
+    if(_e && !(errEl && errEl.innerHTML && errEl.innerHTML.includes('❌'))) _e.disabled=false;
+  })();
 }
 
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -6482,8 +6488,8 @@ function confirmUpload(){
     return;
   }
   else if(uploadType==='dlfoh'){
-    if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
-    if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+    if(!uploadParsedData.length){setUploadLoading(false);toast('Tidak ada data untuk diimport.','error');return;}
+    if(!useAPI){setUploadLoading(false);toast('Tidak ada koneksi API.','error');return;}
     // Guard validasi — blok jika masih ada nilai MachineLine/SetupProses tidak valid
     {
       const VALID_ML=new Set(KAP_MACHINE_LINES.map(v=>v.toLowerCase()));
@@ -6493,7 +6499,8 @@ function confirmUpload(){
         const sp=(r['SetupProses']||'').trim();
         return (ml&&!VALID_ML.has(ml.toLowerCase()))||(sp&&!VALID_SP.has(sp.toLowerCase()));
       });
-      if(invalid.length){toast('Import dibatalkan: '+invalid.length+' baris memiliki nilai MachineLine atau SetupProses tidak valid. Perbaiki CSV terlebih dahulu.','error');return;}
+      // Reset loading state sebelum return agar tombol tidak stuck di "Memproses..."
+      if(invalid.length){setUploadLoading(false);toast('Import dibatalkan: '+invalid.length+' baris memiliki nilai MachineLine atau SetupProses tidak valid. Perbaiki CSV terlebih dahulu.','error');return;}
     }
     const promises=[];
     uploadParsedData.forEach(r=>{
