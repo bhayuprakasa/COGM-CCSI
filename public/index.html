@@ -2933,13 +2933,10 @@ function openDlfohForm(id){try{
       (function(){
         const _e=ge('dlfoh_machine_line');
         if(_e){
-          const ml=rec.machine_line||'';
-          // Tambah opsi jika nilai existing tidak ada di dropdown standar (misal "Coloring" lama)
-          if(ml && !Array.from(_e.options).some(o=>o.value===ml)){
-            const opt=document.createElement('option');
-            opt.value=ml; opt.textContent=ml+' (lama)';
-            _e.appendChild(opt);
-          }
+          // Mapping alias nilai lama ke nilai standar saat ini
+          const ML_ALIAS={'Coloring':'Colouring'};
+          let ml=rec.machine_line||'';
+          if(ML_ALIAS[ml]) ml=ML_ALIAS[ml];
           _e.value=ml;
         }
       })();
