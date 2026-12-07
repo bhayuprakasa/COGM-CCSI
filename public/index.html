@@ -2235,7 +2235,8 @@ window.API = {
 };
 
 // ── apiSave helper (also used in main script) ──
-window.apiSave = function(apiCall, onSuccess) {
+// onError (opsional): dipanggil setelah error ditampilkan, untuk reset loading state
+window.apiSave = function(apiCall, onSuccess, onError) {
   Promise.resolve(apiCall).then(function(res) {
     // Tangkap error dari server (HTTP 4xx/5xx tetap resolve di fetch, bukan throw)
     if (res && res.error) { throw new Error(res.error); }
@@ -2258,6 +2259,8 @@ window.apiSave = function(apiCall, onSuccess) {
       if (typeof toast !== 'undefined') toast('Error: ' + msg, 'error');
       else alert('Error: ' + msg);
     }
+    // Panggil callback error (misal: reset loading state tombol)
+    if (typeof onError === 'function') onError(e);
   });
 };
 
@@ -4635,6 +4638,23 @@ function recalcSummaryMaterial(){try{
 }catch(e){console.warn("recalcSummaryMaterial:",e);}}
 
 // ── SAVE / LIST ──
+// ── Loading state tombol Simpan BOM saat proses kalkulasi cost berjalan ──
+function setBomSaveLoading(on){
+  var btn=ge('bom_form_btns');
+  if(!btn) return;
+  var saveBtn=btn.querySelector('.btn-primary');
+  var cancelBtn=btn.querySelector('.btn-secondary');
+  if(on){
+    // Disable tombol dan tampilkan spinner + teks proses
+    if(saveBtn){saveBtn.disabled=true;saveBtn.innerHTML='<span class="upload-spinner"></span> Menyimpan & Kalkulasi...';}
+    if(cancelBtn) cancelBtn.disabled=true;
+  } else {
+    // Restore tombol ke kondisi semula
+    if(saveBtn){saveBtn.disabled=false;saveBtn.innerHTML='Simpan BOM';}
+    if(cancelBtn) cancelBtn.disabled=false;
+  }
+}
+
 function saveBom(){try{
   const editId=(ge('bom_edit_id')||{value:''}).value;
   const product=(ge('bom_product')||{value:''}).value.trim();
@@ -4663,7 +4683,10 @@ function saveBom(){try{
   };
   console.log('saveBom payload:', {editId, product, groupCount:validGroups.length});
   if(typeof API!=='undefined'){
+    // Aktifkan loading — kalkulasi cost dilakukan server saat save
+    setBomSaveLoading(true);
     const onDone=function(){
+      setBomSaveLoading(false);
       // First close form and show list
       closeBomForm();
       // Then reload and render
@@ -4679,14 +4702,16 @@ function saveBom(){try{
         renderBom();
       });
     };
+    // onError: matikan loading jika request gagal
+    const onErr=function(){setBomSaveLoading(false);};
     if(editId){
-      apiSave(API.bom.update(editId,payload),function(){toast('BOM diupdate.','success');onDone();});
+      apiSave(API.bom.update(editId,payload),function(){toast('BOM diupdate.','success');onDone();},onErr);
     } else {
       apiSave(API.bom.create(payload),function(res){
         console.log('BOM created:', res);
         toast('BOM berhasil disimpan.','success');
         onDone();
-      });
+      },onErr);
     }
     return;
   }
@@ -4724,7 +4749,7 @@ function saveBom(){try{
     toast('BOM berhasil disimpan.','success');
   }
   closeBomForm(); renderBom(); updateCounts();
-}catch(e){console.warn("saveBom:",e);toast('Error: '+e.message,'error');}}
+}catch(e){setBomSaveLoading(false);console.warn("saveBom:",e);toast('Error: '+e.message,'error');}}
 
 function deleteBom(id){if(!confirm('Hapus BOM ini?')) return;if(typeof API!=='undefined'){apiSave(API.bom.delete(id),function(){DB.bom=DB.bom.filter(b=>b.id!==id);renderBom();updateCounts();toast('BOM dihapus.','info');});return;}
   DB.bom=DB.bom.filter(b=>b.id!==id);renderBom();updateCounts();}
