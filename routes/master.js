@@ -296,13 +296,16 @@ router.get('/dlfoh', requireAuth, async (req,res) => {
 
 router.post('/dlfoh', requireEdit, async (req,res) => {
   try {
-    const {catid,type,rate,rate_process,rate_setup,machine_line,setup_proses} = req.body;
+    const {catid,type,rate,rate_process,rate_setup,machine_line} = req.body;
+    // Normalize setup_proses ke Title Case agar konsisten dengan filter frontend
+    const _rawSp=(req.body.setup_proses||'').trim();
+    const setup_proses=_rawSp.toLowerCase()==='proses'?'Proses':_rawSp.toLowerCase()==='setup'?'Setup':_rawSp;
     if(!catid) return res.status(400).json({error:'Category ID wajib.'});
     const ex=await query(`SELECT id FROM dlfoh WHERE catid=?`,[catid]);
     if(ex.length) return res.status(400).json({error:'Category ID sudah ada.'});
     const id='DLFOH-'+catid;
     await query(`INSERT INTO dlfoh (id,catid,type,rate,rate_process,rate_setup,machine_line,setup_proses,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id,catid,type||'',rate||0,rate_process||0,rate_setup||0,machine_line||'',setup_proses||'',who(req),now(),who(req),now()]);
+      [id,catid,type||'',rate||0,rate_process||0,rate_setup||0,machine_line||'',setup_proses,who(req),now(),who(req),now()]);
     res.json({id,catid});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -317,7 +320,7 @@ router.put('/dlfoh/:id', requireEdit, async (req,res) => {
     if(b.rate_process !== undefined){ sets.push('rate_process=?'); vals.push(b.rate_process||0); }
     if(b.rate_setup   !== undefined){ sets.push('rate_setup=?');   vals.push(b.rate_setup||0); }
     if(b.machine_line !== undefined){ sets.push('machine_line=?'); vals.push(b.machine_line||''); }
-    if(b.setup_proses !== undefined){ sets.push('setup_proses=?'); vals.push(b.setup_proses||''); }
+    if(b.setup_proses !== undefined){ const _rsp=(b.setup_proses||'').trim();const _nsp=_rsp.toLowerCase()==='proses'?'Proses':_rsp.toLowerCase()==='setup'?'Setup':_rsp;sets.push('setup_proses=?');vals.push(_nsp); }
     if(!sets.length) return res.status(400).json({error:'Tidak ada field untuk diupdate.'});
     sets.push('modified_by=?'); vals.push(who(req));
     sets.push('modified_dt=?'); vals.push(now());
