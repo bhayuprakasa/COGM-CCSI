@@ -2930,7 +2930,19 @@ function openDlfohForm(id){try{
       // desc field removed
       (function(){const _e=ge('dlfoh_type');if(_e)_e.value=rec.type;})();
       (function(){const _e=ge('dlfoh_rate_process');if(_e)_e.value=rec.rate_process||rec.rate||0;})();
-      (function(){const _e=ge('dlfoh_machine_line');if(_e)_e.value=rec.machine_line||'';})();
+      (function(){
+        const _e=ge('dlfoh_machine_line');
+        if(_e){
+          const ml=rec.machine_line||'';
+          // Tambah opsi jika nilai existing tidak ada di dropdown standar (misal "Coloring" lama)
+          if(ml && !Array.from(_e.options).some(o=>o.value===ml)){
+            const opt=document.createElement('option');
+            opt.value=ml; opt.textContent=ml+' (lama)';
+            _e.appendChild(opt);
+          }
+          _e.value=ml;
+        }
+      })();
       (function(){const _e=ge('dlfoh_setup_proses');if(_e)_e.value=rec.setup_proses||'';})();
       (function(){const _e=ge('dlfoh_created');if(_e)_e.value=rec.created_dt||rec.created||'';})();
     } else {
@@ -3034,8 +3046,10 @@ function buildDlfohOpts(selected, machineLine){
   const cats=(typeof DB!=='undefined'&&DB.dlfoh)||[];
   // Filter: tampilkan hanya DL-FOH yang machine_line-nya cocok dengan machine line yang dipilih
   // Jika DL-FOH tidak punya machine_line (kosong), tampilkan di semua machine line
+  // Matching case-insensitive agar variasi ejaan ("Coloring"/"Colouring") tetap cocok
+  const mlLower = machineLine ? machineLine.toLowerCase() : '';
   const filtered = machineLine
-    ? cats.filter(c => !c.machine_line || c.machine_line === machineLine)
+    ? cats.filter(c => !c.machine_line || c.machine_line.toLowerCase() === mlLower)
     : cats;
   const base='<option value="">— Pilih DL-FOH —</option>';
   return base+filtered.map(c=>`<option value="${c.catid}" ${c.catid===selected?'selected':''}>[${c.type}] ${c.catid} – ${c.desc} (Rp ${Number(c.rate).toLocaleString('id-ID')}/jam)</option>`).join('');

@@ -309,9 +309,20 @@ router.post('/dlfoh', requireEdit, async (req,res) => {
 
 router.put('/dlfoh/:id', requireEdit, async (req,res) => {
   try {
-    const {type,rate,rate_process,rate_setup,machine_line,setup_proses}=req.body;
-    await query(`UPDATE dlfoh SET type=?,rate=?,rate_process=?,rate_setup=?,machine_line=?,setup_proses=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [type,rate||0,rate_process||0,rate_setup||0,machine_line||'',setup_proses||'',who(req),now(),req.params.id]);
+    const b = req.body;
+    const sets = [], vals = [];
+    // Hanya update field yang benar-benar dikirim — hindari overwrite dengan '' jika tidak ada di payload
+    if(b.type         !== undefined){ sets.push('type=?');         vals.push(b.type||''); }
+    if(b.rate         !== undefined){ sets.push('rate=?');         vals.push(b.rate||0); }
+    if(b.rate_process !== undefined){ sets.push('rate_process=?'); vals.push(b.rate_process||0); }
+    if(b.rate_setup   !== undefined){ sets.push('rate_setup=?');   vals.push(b.rate_setup||0); }
+    if(b.machine_line !== undefined){ sets.push('machine_line=?'); vals.push(b.machine_line||''); }
+    if(b.setup_proses !== undefined){ sets.push('setup_proses=?'); vals.push(b.setup_proses||''); }
+    if(!sets.length) return res.status(400).json({error:'Tidak ada field untuk diupdate.'});
+    sets.push('modified_by=?'); vals.push(who(req));
+    sets.push('modified_dt=?'); vals.push(now());
+    vals.push(req.params.id);
+    await query(`UPDATE dlfoh SET ${sets.join(',')} WHERE id=?`, vals);
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
