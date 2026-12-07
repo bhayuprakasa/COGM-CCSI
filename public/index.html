@@ -4285,8 +4285,9 @@ function recalcGroupDlfohFromRow(gIdx,dIdx){
   const dl=g.dlfohLines[dIdx];
   const rec=DB.dlfoh.find(d=>d.catid===dl.cat);
   // Jika setup_proses="Setup" → pakai setup saja; "Proses" → index × factor saja
-  const sp=rec?(rec.setup_proses||''):'';
-  const th=sp==='Setup'?(dl.setup||0):(dl.index*(dl.factor||1));
+  // Lowercase toleransi untuk data lama ("setup" → tetap diperlakukan sebagai Setup)
+  const sp=rec?(rec.setup_proses||'').toLowerCase():'';
+  const th=sp==='setup'?(dl.setup||0):(dl.index*(dl.factor||1));
   dl.total_hour=th;
   // DL type pakai dlLot, FOH type pakai fohLot
   const lotMult=(rec&&rec.type==='DL')?(g.dlLot||1):(g.fohLot||1);
@@ -4328,8 +4329,9 @@ function recalcGroupDlfoh(gIdx){
     const idx=dl.index;
     const rec=DB.dlfoh.find(d=>d.catid===dl.cat);
     // Jika setup_proses="Setup" → total_hour dari setup saja; "Proses" → index × factor saja
-    const sp=rec?(rec.setup_proses||''):'';
-    const th=sp==='Setup'?(dl.setup||0):(idx*(dl.factor||1));
+    // Lowercase toleransi untuk data lama ("setup" → tetap diperlakukan sebagai Setup)
+    const sp=rec?(rec.setup_proses||'').toLowerCase():'';
+    const th=sp==='setup'?(dl.setup||0):(idx*(dl.factor||1));
     dl.total_hour=th;
     // DL type pakai dlLot, FOH type (FFOH/VFOH) pakai fohLot
     const lotMult=(rec&&rec.type==='DL')?(g.dlLot||1):(g.fohLot||1);
