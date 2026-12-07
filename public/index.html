@@ -6234,20 +6234,37 @@ function showUploadPreview(header,rows){
       if(sp && !VALID_SP.has(sp.toLowerCase()))
         spErrors.push('Baris '+rowNum+': SetupProses "<b>'+escHtml(sp)+'</b>"');
     });
+    // Deteksi CategoryID duplikat dalam satu file CSV
+    const catidCount={}, dupErrors=[];
+    rows.forEach((r,i)=>{
+      const catid=(r['CategoryID']||'').trim();
+      if(!catid) return;
+      if(!catidCount[catid]) catidCount[catid]={rows:[],first:i+2};
+      catidCount[catid].rows.push(i+2);
+    });
+    Object.entries(catidCount).forEach(([catid,info])=>{
+      if(info.rows.length>1)
+        dupErrors.push('CategoryID "<b>'+escHtml(catid)+'</b>" muncul di baris: '+info.rows.join(', ')+' — hanya satu yang akan tersimpan');
+    });
     const errEl=ge('upload_preview_err');
-    if(errEl&&(mlErrors.length||spErrors.length)){
+    if(errEl&&(mlErrors.length||spErrors.length||dupErrors.length)){
       let msg='';
       if(mlErrors.length){
         msg+='<div style="color:var(--red,#ef4444);margin-bottom:.3rem">❌ <b>MachineLine tidak valid</b> (harus salah satu: '+KAP_MACHINE_LINES.join(', ')+'):<br>'
           +mlErrors.join('<br>')+'</div>';
       }
       if(spErrors.length){
-        msg+='<div style="color:var(--red,#ef4444)">❌ <b>SetupProses tidak valid</b> (harus <b>Proses</b> atau <b>Setup</b>):<br>'
+        msg+='<div style="color:var(--red,#ef4444);margin-bottom:.3rem">❌ <b>SetupProses tidak valid</b> (harus <b>Proses</b> atau <b>Setup</b>):<br>'
           +spErrors.join('<br>')+'</div>';
       }
+      if(dupErrors.length){
+        // Warning (kuning) — tidak blok import, tapi user perlu tahu
+        msg+='<div style="color:var(--yellow,#f59e0b);margin-bottom:.3rem">⚠ <b>CategoryID duplikat</b> — beri suffix berbeda (misal SU/PR) agar Setup dan Proses tersimpan sebagai record terpisah:<br>'
+          +dupErrors.join('<br>')+'</div>';
+      }
       errEl.innerHTML=msg;
-      // Blok tombol Import agar user perbaiki CSV terlebih dahulu
-      (function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=true;})();
+      // Blok tombol Import hanya jika ada error merah (ML/SP tidak valid); duplikat hanya warning
+      if(mlErrors.length||spErrors.length)(function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=true;})();
     }
   }
   const cfg=UPLOAD_CONFIG[uploadType];
