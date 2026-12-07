@@ -6208,6 +6208,36 @@ function showUploadPreview(header,rows){
       errEl.innerHTML='<span style="color:var(--yellow,#f59e0b)">⚠ Kolom <b>MaterialType</b> tidak ditemukan di file — Tipe Material tidak akan diubah (tetap seperti semula). Download template baru untuk mendapatkan kolom ini.</span>';
     }
   }
+  // Validasi nilai MachineLine dan SetupProses untuk dlfoh
+  if(uploadType==='dlfoh'){
+    const VALID_ML=new Set(KAP_MACHINE_LINES.map(v=>v.toLowerCase()));
+    const VALID_SP=new Set(['setup','proses']);
+    const mlErrors=[], spErrors=[];
+    rows.forEach((r,i)=>{
+      const rowNum=i+2; // baris 1 = header
+      const ml=(r['MachineLine']||'').trim();
+      const sp=(r['SetupProses']||'').trim();
+      if(ml && !VALID_ML.has(ml.toLowerCase()))
+        mlErrors.push('Baris '+rowNum+': MachineLine "<b>'+escHtml(ml)+'</b>"');
+      if(sp && !VALID_SP.has(sp.toLowerCase()))
+        spErrors.push('Baris '+rowNum+': SetupProses "<b>'+escHtml(sp)+'</b>"');
+    });
+    const errEl=ge('upload_preview_err');
+    if(errEl&&(mlErrors.length||spErrors.length)){
+      let msg='';
+      if(mlErrors.length){
+        msg+='<div style="color:var(--red,#ef4444);margin-bottom:.3rem">❌ <b>MachineLine tidak valid</b> (harus salah satu: '+KAP_MACHINE_LINES.join(', ')+'):<br>'
+          +mlErrors.join('<br>')+'</div>';
+      }
+      if(spErrors.length){
+        msg+='<div style="color:var(--red,#ef4444)">❌ <b>SetupProses tidak valid</b> (harus <b>Proses</b> atau <b>Setup</b>):<br>'
+          +spErrors.join('<br>')+'</div>';
+      }
+      errEl.innerHTML=msg;
+      // Blok tombol Import agar user perbaiki CSV terlebih dahulu
+      (function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=true;})();
+    }
+  }
   const cfg=UPLOAD_CONFIG[uploadType];
   // Kolom yang ditampilkan: semua kolom dari file yang diketahui (wajib + opsional yg hadir)
   const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])].map(c=>c.toLowerCase());
@@ -6457,6 +6487,17 @@ function confirmUpload(){
   else if(uploadType==='dlfoh'){
     if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
     if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+    // Guard validasi — blok jika masih ada nilai MachineLine/SetupProses tidak valid
+    {
+      const VALID_ML=new Set(KAP_MACHINE_LINES.map(v=>v.toLowerCase()));
+      const VALID_SP=new Set(['setup','proses']);
+      const invalid=uploadParsedData.filter(r=>{
+        const ml=(r['MachineLine']||'').trim();
+        const sp=(r['SetupProses']||'').trim();
+        return (ml&&!VALID_ML.has(ml.toLowerCase()))||(sp&&!VALID_SP.has(sp.toLowerCase()));
+      });
+      if(invalid.length){toast('Import dibatalkan: '+invalid.length+' baris memiliki nilai MachineLine atau SetupProses tidak valid. Perbaiki CSV terlebih dahulu.','error');return;}
+    }
     const promises=[];
     uploadParsedData.forEach(r=>{
       const catid=(r['CategoryID']||'').trim();
