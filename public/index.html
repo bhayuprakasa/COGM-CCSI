@@ -366,6 +366,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 
 /* ACTIONS BAR */
 .actions-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.9rem;flex-wrap:wrap;}
+/* Sembunyikan actions-bar saat form create/edit aktif */
+.page.form-active>.actions-bar{display:none!important;}
 .ab-left{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
 .ab-right{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;}
 
@@ -2608,6 +2610,7 @@ function renderItems(){} // stub agar tidak error jika dipanggil dari tempat lai
 let priceLines=[]; // legacy — item prices now in DB_itemPrices
 function openPriceForm(id){try{
   if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_price',true);
   priceLines=[];
   setDisp('price_form_card','');
   setVal('price_edit_id','');
@@ -2651,6 +2654,7 @@ function openPriceForm(id){try{
   }
 }catch(e){console.warn("openPriceForm:",e);}}
 function closePriceForm(){try{
+  formActive('page_price',false);
   setDisp('price_form_card','none');priceLines=[];
   // Hide audit columns when closing form
   document.querySelectorAll('.price-audit-col').forEach(function(el){el.style.display='none';});
@@ -2773,6 +2777,7 @@ function renderPrices(){try{
 let exrateLines=[];
 function openExrateForm(id){try{
   if(!canEditPage('exrate')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_exrate',true);
   exrateLines=[];
   // Show form, hide list (same pattern as Item Price)
   setDisp('exrate_form_card','');
@@ -2802,7 +2807,7 @@ function openExrateForm(id){try{
   }
   document.getElementById('exrate_form_card').scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openExrateForm:",e);}}
-function closeExrateForm(){try{setDisp('exrate_form_card','none');setDisp('exrate_list_card','');exrateLines=[];}catch(e){console.warn("closeExrateForm:",e);}}
+function closeExrateForm(){try{formActive('page_exrate',false);setDisp('exrate_form_card','none');setDisp('exrate_list_card','');exrateLines=[];}catch(e){console.warn("closeExrateForm:",e);}}
 function addExrateLine(){
   exrateLines.push({tanggal:dateStr(),rate:0});
   renderExrateLines();
@@ -2903,6 +2908,7 @@ function autoGenDlfohCatid(){
 
 function openDlfohForm(id){try{
   if(!canEditPage('dlfoh')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_dlfoh',true);
   // Show form, hide list (same pattern as Item Price)
   setDisp('dlfoh_form_card','');
   setDisp('dlfoh_list_card','none');
@@ -2938,7 +2944,7 @@ function openDlfohForm(id){try{
   }
   document.getElementById('dlfoh_form_card').scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openDlfohForm:",e);}}
-function closeDlfohForm(){try{setDisp('dlfoh_form_card','none');setDisp('dlfoh_list_card','');}catch(e){console.warn("closeDlfohForm:",e);}}
+function closeDlfohForm(){try{formActive('page_dlfoh',false);setDisp('dlfoh_form_card','none');setDisp('dlfoh_list_card','');}catch(e){console.warn("closeDlfohForm:",e);}}
 function saveDlfoh(){try{
   const editId=document.getElementById('dlfoh_edit_id').value;
   const catid=document.getElementById('dlfoh_catid').value.trim();
@@ -3082,6 +3088,7 @@ function getKapLines(){
 
 function openKapForm(id){try{
   if(!canEditPage('kapasitas')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_kapasitas',true);
   setDisp('kap_form_card','');
   setDisp('kap_list_card','none');
   setVal('kap_edit_id','');
@@ -3133,7 +3140,7 @@ function openKapForm(id){try{
   }
   document.getElementById('kap_form_card').scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openKapForm:",e);}}
-function closeKapForm(){try{setDisp('kap_form_card','none');setDisp('kap_list_card','');}catch(e){console.warn("closeKapForm:",e);}}
+function closeKapForm(){try{formActive('page_kapasitas',false);setDisp('kap_form_card','none');setDisp('kap_list_card','');}catch(e){console.warn("closeKapForm:",e);}}
 function saveKap(){try{
   const editId=document.getElementById('kap_edit_id').value;
   const kapid=document.getElementById('kap_id_disp').value;
@@ -3282,6 +3289,7 @@ function getIfgLines(){
 // Buka form tambah/edit
 function openItemFgForm(id){
   if(!canEditPage('itemfg')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_itemfg',true);
   document.getElementById('ifg_form_card').style.display = '';
   document.getElementById('ifg_list_card').style.display  = 'none';
   document.getElementById('ifg_edit_id').value   = '';
@@ -3318,6 +3326,7 @@ function openItemFgForm(id){
 }
 
 function closeItemFgForm(){
+  formActive('page_itemfg',false);
   document.getElementById('ifg_form_card').style.display = 'none';
   document.getElementById('ifg_list_card').style.display  = '';
 }
@@ -3541,6 +3550,7 @@ function renderBomRouting() {
 
 function openBomForm(id){try{
   if(!canEditPage('bom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_bom',true);
   // Reset read-only mode (bisa tersisa dari viewHistoryBomFull) agar semua input aktif kembali
   if(bomFormReadOnlyMode){
     bomFormReadOnlyMode=false;
@@ -3757,6 +3767,7 @@ function openBomForm(id){try{
 var bomFormReadOnlyMode = false;
 
 function closeBomForm(){try{
+  formActive('page_bom',false);
   setDisp('bom_form_section','none');
   const blc=ge('bom_list_card');if(blc)blc.style.display='';
   bomGroups=[];
@@ -4758,6 +4769,7 @@ function renderBom(){try{
 // ═══════════════════════════════════════════
 function openMesinForm(id){try{
   if(!canEditPage('dlfoh')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_dlfoh',true);
   // Show form, hide list (same pattern as Item Price)
   setDisp('mesin_form_card','');
   setDisp('mesin_list_card','none');
@@ -4786,7 +4798,7 @@ function openMesinForm(id){try{
   }
   document.getElementById('mesin_form_card').scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openMesinForm:",e);}}
-function closeMesinForm(){try{setDisp('mesin_form_card','none');setDisp('mesin_list_card','');}catch(e){console.warn("closeMesinForm:",e);}}
+function closeMesinForm(){try{formActive('page_dlfoh',false);setDisp('mesin_form_card','none');setDisp('mesin_list_card','');}catch(e){console.warn("closeMesinForm:",e);}}
 function saveMesin(){try{
   const editId=document.getElementById('mesin_edit_id').value;
   const machine_id=document.getElementById('mesin_id').value.trim().toUpperCase();
@@ -4851,6 +4863,8 @@ function setText(id,v){const e=ge(id);if(e)e.textContent=v;}
 function setVal(id,v){const e=ge(id);if(e)e.value=v;}
 function setHTML(id,v){const e=ge(id);if(e)e.innerHTML=v;}
 function setDisp(id,v){const e=ge(id);if(e)e.style.display=v;}
+// Toggle class form-active pada page — menyembunyikan actions-bar saat form create/edit terbuka
+function formActive(pageId,on){var pg=document.getElementById(pageId);if(pg)pg.classList.toggle('form-active',on);}
 function updateCounts(){try{
   // item_count dihapus — Master Item sudah tidak ada
   setText('price_count',DB.prices.length);
@@ -5114,6 +5128,7 @@ let mbomSeq=0;
 
 function openMBomForm(id){try{
   if(!canEditPage('masterbom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_masterbom',true);
   mbomGroups=[];
   setVal('mbom_edit_id','');
   ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
@@ -5189,6 +5204,7 @@ function openMBomForm(id){try{
 }catch(e){console.warn('openMBomForm:',e);}}
 
 function closeMBomForm(){try{
+  formActive('page_masterbom',false);
   setDisp('mbom_form_section','none');
   setDisp('mbom_list_card','');
   mbomGroups=[];
@@ -7052,6 +7068,7 @@ function onRoleChange(){
 }
 
 function openAddUserForm(id){
+  formActive('page_roles',true);
   setDisp('add_user_card','');
   // Sinkronkan opsi dropdown role dengan APPROVAL_LEVELS yang aktif
   updateRoleSelectOptions();
@@ -7089,7 +7106,7 @@ function openAddUserForm(id){
   }
 }
 
-function closeAddUserForm(){ setDisp('add_user_card','none'); }
+function closeAddUserForm(){ formActive('page_roles',false); setDisp('add_user_card','none'); }
 
 function buildCustomAccessChecks(selected){
   const wrap = document.getElementById('custom_access_checks');
@@ -7391,6 +7408,7 @@ function renderRolesConfig() {
 function openRoleForm(editSlug) {
   const card = document.getElementById('role_form_card');
   if (!card) return;
+  formActive('page_roles',true);
   card.style.display = '';
   card.scrollIntoView({behavior:'smooth', block:'nearest'});
 
@@ -7476,6 +7494,7 @@ function saveRoleForm() {
 
 // Tutup form role
 function closeRoleForm() {
+  formActive('page_roles',false);
   const card = document.getElementById('role_form_card');
   if (card) card.style.display = 'none';
 }
@@ -9025,6 +9044,7 @@ function calcCogsRow(r){
 // ── Open / Close form ──
 function openCogsForm(docId){
   if(!canEditPage('cogs')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_cogs',true);
   cogsRows=[]; cogsEditId=docId||null; cogsRowSeq=0;
   setDisp('cogs_form_card','');
   setDisp('cogs_list_card','none');
@@ -9088,6 +9108,7 @@ function openCogsForm(docId){
 }
 
 function closeCogsForm(){
+  formActive('page_cogs',false);
   setDisp('cogs_form_card','none');
   setDisp('cogs_list_card','');
   cogsRows=[]; cogsEditId=null; cogsRowSeq=0;
@@ -9772,6 +9793,7 @@ function onKapItemCodeInput(val){
 
 function openItemPriceForm(itemCode){
   if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
+  formActive('page_price',true);
   clearIpErrors();
   setDisp('item_price_form_card','');
   setDisp('item_price_list_card','none');
@@ -9814,6 +9836,7 @@ function openItemPriceForm(itemCode){
 }
 
 function closeItemPriceForm(){
+  formActive('page_price',false);
   clearIpErrors();
   setDisp('item_price_form_card','none');
   setDisp('item_price_list_card','');
