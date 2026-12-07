@@ -1,0 +1,579 @@
+{
+  "_info": {
+    "app": "COGM-CCSI Manufacturing BOM System",
+    "version": "2.0.1",
+    "description": "Struktur tabel MySQL dan relasinya, dikelompokkan per menu sidebar"
+  },
+
+  "menu": [
+    {
+      "section": "Master Data",
+      "items": [
+        {
+          "id": "price",
+          "label": "Item Price",
+          "icon": "💲",
+          "description": "Harga beli material/komponen per satuan",
+          "tables": ["item_prices", "item_price_logs"],
+          "primary_table": "item_prices",
+          "relations": [
+            {
+              "from": "item_prices.item_code",
+              "to": "items.code",
+              "type": "soft_ref",
+              "note": "Tidak ada FK — cocokkan berdasarkan nilai"
+            },
+            {
+              "from": "item_price_logs.item_code",
+              "to": "item_prices.item_code",
+              "type": "soft_ref",
+              "note": "Log perubahan harga"
+            }
+          ]
+        },
+        {
+          "id": "exrate",
+          "label": "Exchange Rate",
+          "icon": "💱",
+          "description": "Kurs mata uang asing ke IDR",
+          "tables": ["exrates", "exrate_lines"],
+          "primary_table": "exrates",
+          "relations": [
+            {
+              "from": "exrate_lines.exrate_id",
+              "to": "exrates.id",
+              "type": "foreign_key",
+              "cascade": "DELETE",
+              "note": "Header-detail: satu currency punya banyak baris kurs per tanggal"
+            }
+          ]
+        },
+        {
+          "id": "dlfoh",
+          "label": "DL-FOH",
+          "icon": "🏭",
+          "description": "Master tarif Direct Labor dan Factory Overhead per jam",
+          "tables": ["dlfoh"],
+          "primary_table": "dlfoh",
+          "relations": [
+            {
+              "from": "bom_dlfoh.cat",
+              "to": "dlfoh.catid",
+              "type": "soft_ref",
+              "direction": "reverse",
+              "note": "bom_dlfoh mengambil tarif dari dlfoh"
+            }
+          ]
+        },
+        {
+          "id": "itemfg",
+          "label": "Master Item FG",
+          "icon": "🧵",
+          "description": "Master item — Finished Goods dan material/komponen",
+          "tables": ["items", "item_fg_machines"],
+          "primary_table": "items",
+          "relations": [
+            {
+              "from": "item_fg_machines.item_code",
+              "to": "items.code",
+              "type": "soft_ref",
+              "condition": "items.is_fg = 1",
+              "note": "Urutan lini mesin untuk setiap item FG"
+            }
+          ]
+        },
+        {
+          "id": "kapasitas",
+          "label": "Master Route",
+          "icon": "⚡",
+          "description": "Kapasitas dan routing produksi per item FG per mesin",
+          "tables": ["mesin", "kapasitas"],
+          "primary_table": "kapasitas",
+          "relations": [
+            {
+              "from": "kapasitas.machine_id",
+              "to": "mesin.machine_id",
+              "type": "soft_ref",
+              "note": "Mesin yang digunakan dalam proses"
+            },
+            {
+              "from": "kapasitas.item_code",
+              "to": "items.code",
+              "type": "soft_ref",
+              "condition": "items.is_fg = 1"
+            }
+          ]
+        },
+        {
+          "id": "masterbom",
+          "label": "Master BOM",
+          "icon": "📐",
+          "description": "Template Bill of Materials — cetakan struktur produk",
+          "tables": ["masterbom", "masterbom_groups", "masterbom_lines"],
+          "primary_table": "masterbom",
+          "pattern": "header → groups → lines",
+          "relations": [
+            {
+              "from": "masterbom_groups.masterbom_id",
+              "to": "masterbom.id",
+              "type": "foreign_key",
+              "cascade": "DELETE"
+            },
+            {
+              "from": "masterbom_lines.group_id",
+              "to": "masterbom_groups.id",
+              "type": "foreign_key",
+              "note": "Tidak CASCADE — hapus groups harus hapus lines manual"
+            },
+            {
+              "from": "masterbom_groups.kap_id",
+              "to": "kapasitas.kapid",
+              "type": "soft_ref",
+              "note": "Routing yang digunakan untuk grup proses ini"
+            },
+            {
+              "from": "bom.master_bom_id",
+              "to": "masterbom.id",
+              "type": "soft_ref",
+              "direction": "reverse",
+              "note": "BOM baru dibuat berdasarkan Master BOM ini"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Dokumen",
+      "items": [
+        {
+          "id": "bom",
+          "label": "COGS Calculated",
+          "icon": "📋",
+          "description": "BOM aktual per order — struktur + harga + kalkulasi COGS",
+          "tables": [
+            "bom",
+            "bom_groups",
+            "bom_lines",
+            "bom_dlfoh",
+            "bom_rate_snapshots",
+            "bom_routing"
+          ],
+          "primary_table": "bom",
+          "pattern": "header → groups → lines/dlfoh + snapshots",
+          "approval_flow": {
+            "statuses": ["draft", "submitted", "approved", "rejected"],
+            "levels": [
+              { "level": "l1", "field": "approved_by_l1", "example_role": "finance_director" },
+              { "level": "l2", "field": "approved_by_l2", "example_role": "sales_director" },
+              { "level": "l3", "field": "approved_by_l3", "example_role": "vp_director" }
+            ]
+          },
+          "relations": [
+            {
+              "from": "bom_groups.bom_id",
+              "to": "bom.id",
+              "type": "foreign_key",
+              "cascade": "DELETE"
+            },
+            {
+              "from": "bom_lines.group_id",
+              "to": "bom_groups.id",
+              "type": "soft_ref",
+              "note": "Tidak ada FK — dihapus manual saat bom_groups dihapus"
+            },
+            {
+              "from": "bom_dlfoh.group_id",
+              "to": "bom_groups.id",
+              "type": "soft_ref"
+            },
+            {
+              "from": "bom_rate_snapshots.bom_id",
+              "to": "bom.id",
+              "type": "foreign_key",
+              "cascade": "DELETE",
+              "note": "Kurs di-freeze saat BOM dibuat"
+            },
+            {
+              "from": "bom_routing.bom_id",
+              "to": "bom.id",
+              "type": "foreign_key",
+              "cascade": "DELETE"
+            },
+            {
+              "from": "bom.master_bom_id",
+              "to": "masterbom.id",
+              "type": "soft_ref",
+              "note": "Template yang digunakan"
+            },
+            {
+              "from": "bom.price_id",
+              "to": "prices.id",
+              "type": "soft_ref",
+              "note": "Price list khusus order ini"
+            },
+            {
+              "from": "bom_lines.item_code",
+              "to": "item_prices.item_code",
+              "type": "soft_ref",
+              "note": "Harga diambil dari item_prices saat kalkulasi"
+            },
+            {
+              "from": "bom_dlfoh.cat",
+              "to": "dlfoh.catid",
+              "type": "soft_ref",
+              "note": "Tarif DL/FOH diambil dari dlfoh"
+            },
+            {
+              "from": "bom_groups.kap_id",
+              "to": "kapasitas.kapid",
+              "type": "soft_ref"
+            }
+          ]
+        },
+        {
+          "id": "history",
+          "label": "COGS Approved",
+          "icon": "📜",
+          "description": "Filter tampilan BOM dengan status approved",
+          "tables": ["bom"],
+          "primary_table": "bom",
+          "filter": "bom.status = 'approved'",
+          "note": "Tidak ada tabel terpisah — query yang sama dengan COGS Calculated"
+        },
+        {
+          "id": "cogs",
+          "label": "COGS Summary",
+          "icon": "📊",
+          "description": "Rekapitulasi COGS beberapa BOM dalam satu dokumen",
+          "tables": ["cogs_summary", "cogs_summary_lines"],
+          "primary_table": "cogs_summary",
+          "pattern": "header → lines",
+          "relations": [
+            {
+              "from": "cogs_summary_lines.cogs_id",
+              "to": "cogs_summary.id",
+              "type": "foreign_key",
+              "cascade": "DELETE"
+            },
+            {
+              "from": "cogs_summary_lines.bom_id",
+              "to": "bom.id",
+              "type": "soft_ref",
+              "note": "BOM yang dimasukkan ke dalam summary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Admin",
+      "items": [
+        {
+          "id": "roles",
+          "label": "Access Role",
+          "icon": "🔑",
+          "description": "Manajemen user, role, dan hak akses per halaman",
+          "tables": ["users", "roles_config", "role_permissions"],
+          "primary_table": "roles_config",
+          "relations": [
+            {
+              "from": "users.role",
+              "to": "roles_config.role",
+              "type": "soft_ref",
+              "note": "User memiliki satu role"
+            },
+            {
+              "from": "role_permissions.role",
+              "to": "roles_config.role",
+              "type": "soft_ref",
+              "note": "Hak akses granular per role per halaman"
+            }
+          ],
+          "access_levels": {
+            "0": "none — tidak bisa akses",
+            "1": "view — hanya lihat",
+            "2": "edit — bisa tambah/ubah",
+            "3": "approve — bisa approve dokumen"
+          },
+          "system_roles": [
+            { "role": "admin",            "label": "Administrator",          "can_approve": false, "can_edit": true  },
+            { "role": "editor",           "label": "Editor",                 "can_approve": false, "can_edit": true  },
+            { "role": "finance_director", "label": "Finance Director",       "can_approve": true,  "can_edit": false },
+            { "role": "sales_director",   "label": "Sales & Mktg Director",  "can_approve": true,  "can_edit": false },
+            { "role": "vp_director",      "label": "VP Director",            "can_approve": true,  "can_edit": false },
+            { "role": "viewer",           "label": "Viewer",                 "can_approve": false, "can_edit": false }
+          ]
+        }
+      ]
+    }
+  ],
+
+  "supporting_tables": {
+    "sequences": {
+      "description": "Counter untuk generate nomor dokumen otomatis (atomic increment)",
+      "rows": ["item", "price", "kap", "masterbom", "bom", "cogs"]
+    },
+    "prices": {
+      "description": "Header price list khusus per BOM/order",
+      "detail_table": "price_lines",
+      "relation": "price_lines.price_id → prices.id (CASCADE DELETE)"
+    },
+    "price_lines": {
+      "description": "Detail harga per item dalam satu price list"
+    }
+  },
+
+  "table_columns": {
+    "items": {
+      "id": "VARCHAR(50) PK",
+      "code": "VARCHAR(100) UNIQUE — kode item",
+      "name": "VARCHAR(255) — nama item",
+      "uom": "VARCHAR(50) — satuan (Meter, Kg, pcs)",
+      "is_fg": "TINYINT(1) — 1=Finished Good, 0=material",
+      "loose_tube_qty": "INT — jumlah loose tube (fiber)",
+      "fiber_qty": "INT — fiber per tube",
+      "total_fiber_qty": "INT — total fiber = loose × fiber"
+    },
+    "item_prices": {
+      "id": "INT AUTO_INCREMENT PK",
+      "item_code": "VARCHAR(100) UNIQUE — referensi items.code",
+      "item_name": "VARCHAR(255) — nama (disimpan langsung)",
+      "uom": "VARCHAR(50)",
+      "currency": "VARCHAR(20) — USD/IDR/EUR/JPY",
+      "price": "DECIMAL(20,6) — harga per satuan",
+      "hedging": "DECIMAL(10,4) — % hedging valuta",
+      "landed": "DECIMAL(10,4) — % landed cost",
+      "material_type": "VARCHAR(20) — 'fiber' atau 'other'",
+      "keterangan": "TEXT — keterangan tambahan"
+    },
+    "item_price_logs": {
+      "id": "INT AUTO_INCREMENT PK",
+      "item_code": "VARCHAR(100) — item yang berubah",
+      "old_price / new_price": "DECIMAL(20,6) — harga sebelum/sesudah",
+      "old_currency / new_currency": "VARCHAR(20)",
+      "old_hedging / new_hedging": "DECIMAL(10,4)",
+      "old_landed / new_landed": "DECIMAL(10,4)",
+      "changed_by": "VARCHAR(100) — nama user",
+      "changed_dt": "VARCHAR(50) — timestamp",
+      "note": "VARCHAR(255) — alasan perubahan"
+    },
+    "exrates": {
+      "id": "VARCHAR(100) PK",
+      "currency_id": "VARCHAR(20) UNIQUE — kode mata uang"
+    },
+    "exrate_lines": {
+      "id": "INT AUTO_INCREMENT PK",
+      "exrate_id": "VARCHAR(100) FK → exrates.id",
+      "tanggal": "VARCHAR(50) — tanggal berlaku",
+      "rate": "DECIMAL(20,6) — nilai kurs",
+      "rate_conversion": "DECIMAL(20,6) — faktor konversi"
+    },
+    "dlfoh": {
+      "id": "VARCHAR(100) PK",
+      "catid": "VARCHAR(100) UNIQUE — kode kategori",
+      "type": "VARCHAR(50) — 'DL' atau 'FOH'",
+      "machine_line": "VARCHAR(100) — lini mesin terkait",
+      "setup_proses": "VARCHAR(50) — 'setup' atau 'proses'",
+      "rate": "DECIMAL(20,4) — tarif default IDR/jam",
+      "rate_process": "DECIMAL(20,4) — tarif saat proses",
+      "rate_setup": "DECIMAL(20,4) — tarif saat setup"
+    },
+    "mesin": {
+      "id": "VARCHAR(100) PK",
+      "machine_id": "VARCHAR(100) UNIQUE — kode mesin",
+      "machine_name": "VARCHAR(255)",
+      "machine_line": "VARCHAR(100) — nama lini (SZ, SHEATHING, dll.)"
+    },
+    "kapasitas": {
+      "id": "VARCHAR(100) PK",
+      "kapid": "VARCHAR(100) UNIQUE — kode routing",
+      "item_code": "VARCHAR(100) — FG item",
+      "proses": "VARCHAR(255) — nama proses",
+      "machine_id": "VARCHAR(100) — mesin yang dipakai",
+      "tube": "INT — jumlah tube",
+      "fiber": "INT — jumlah fiber",
+      "kecepatan": "DECIMAL(15,4) — meter/jam",
+      "dl": "INT — jumlah Direct Labor",
+      "efisiensi": "DECIMAL(10,4) — % efisiensi 0–100",
+      "notes": "TEXT — routing notes"
+    },
+    "masterbom": {
+      "id": "VARCHAR(100) PK",
+      "bomid": "VARCHAR(50) UNIQUE — nomor Master BOM",
+      "product": "VARCHAR(255) — nama produk",
+      "product_code": "VARCHAR(100) — kode item FG",
+      "project": "VARCHAR(255)",
+      "fiber_cnt": "VARCHAR(50) — jumlah fiber count",
+      "no_spec": "VARCHAR(255) — nomor spesifikasi"
+    },
+    "masterbom_groups": {
+      "id": "VARCHAR(100) PK",
+      "masterbom_id": "VARCHAR(100) FK → masterbom.id",
+      "machine_line": "VARCHAR(100)",
+      "kap_id": "VARCHAR(100) → kapasitas.kapid",
+      "speed": "DECIMAL(10,4) — override kecepatan",
+      "kap_pct": "DECIMAL(10,4) — % kapasitas terpakai",
+      "dl_lot": "DECIMAL(10,4) — faktor DL per lot",
+      "foh_lot": "DECIMAL(10,4) — faktor FOH per lot"
+    },
+    "masterbom_lines": {
+      "id": "INT AUTO_INCREMENT PK",
+      "group_id": "VARCHAR(100) → masterbom_groups.id",
+      "item_code": "VARCHAR(100) — material",
+      "qty": "DECIMAL(15,4) — quantity per unit",
+      "scrap": "DECIMAL(10,4) — % scrap/waste",
+      "scrap_fix": "DECIMAL(15,4) — scrap nilai tetap",
+      "factor": "DECIMAL(10,4) — faktor perkalian",
+      "total_qty": "DECIMAL(15,4) — qty × factor × (1+scrap%)"
+    },
+    "bom": {
+      "id": "VARCHAR(100) PK",
+      "bomid": "VARCHAR(50) UNIQUE — nomor BOM",
+      "product": "VARCHAR(255) — nama produk",
+      "product_code": "VARCHAR(100)",
+      "item_code": "VARCHAR(100) → items.code (FG)",
+      "customer": "VARCHAR(255)",
+      "master_bom_id": "VARCHAR(100) → masterbom.id",
+      "master_route_id": "VARCHAR(100) → kapasitas.kapid",
+      "price_id": "VARCHAR(100) → prices.id",
+      "usd_rate_snapshot": "DECIMAL(20,4) — kurs USD saat dibuat",
+      "status": "VARCHAR(50) — draft/submitted/approved/rejected",
+      "submitted_by": "VARCHAR(100)",
+      "approved_by_l1/l2/l3": "VARCHAR(100) — approver tiap level",
+      "approval_date_l1/l2/l3": "VARCHAR(50)",
+      "approval_note_l1/l2/l3": "TEXT"
+    },
+    "bom_groups": {
+      "id": "VARCHAR(100) PK",
+      "bom_id": "VARCHAR(100) FK → bom.id",
+      "machine_line": "VARCHAR(100)",
+      "kap_id": "VARCHAR(100) → kapasitas.kapid",
+      "speed / kap_pct / dl_lot / foh_lot": "DECIMAL — parameter produksi"
+    },
+    "bom_lines": {
+      "id": "INT AUTO_INCREMENT PK",
+      "group_id": "VARCHAR(100) → bom_groups.id",
+      "item_code": "VARCHAR(100) — material",
+      "qty / scrap / scrap_fix / factor / total_qty": "DECIMAL",
+      "currency": "VARCHAR(20)",
+      "price": "DECIMAL(20,6) — harga per satuan",
+      "landed": "DECIMAL(10,4) — % landed",
+      "hedging": "DECIMAL(10,4) — % hedging",
+      "exchange_rate": "DECIMAL(20,4) — kurs saat kalkulasi",
+      "total_amt": "DECIMAL(20,6) — total_qty × price",
+      "total_idr": "DECIMAL(20,4) — total_amt × exchange_rate"
+    },
+    "bom_dlfoh": {
+      "id": "INT AUTO_INCREMENT PK",
+      "group_id": "VARCHAR(100) → bom_groups.id",
+      "cat": "VARCHAR(100) → dlfoh.catid",
+      "type": "VARCHAR(50) — DL atau FOH",
+      "idx": "DECIMAL(15,6) — index waktu (jam/unit)",
+      "index_manual": "TINYINT — 1 = override manual",
+      "setup": "DECIMAL(10,4) — jam setup",
+      "total_hour": "DECIMAL(15,6) — total jam",
+      "total_cost": "DECIMAL(20,4) — total IDR"
+    },
+    "bom_rate_snapshots": {
+      "id": "INT AUTO_INCREMENT PK",
+      "bom_id": "VARCHAR(100) FK → bom.id",
+      "currency": "VARCHAR(20)",
+      "rate": "DECIMAL(20,6) — kurs saat snapshot",
+      "snapped_dt": "VARCHAR(50)"
+    },
+    "bom_routing": {
+      "id": "INT AUTO_INCREMENT PK",
+      "bom_id": "VARCHAR(100) FK → bom.id",
+      "cat / type": "VARCHAR — kategori DL/FOH",
+      "process_time / setup_time / total_hour / total_cost": "DECIMAL"
+    },
+    "cogs_summary": {
+      "id": "VARCHAR(100) PK",
+      "cogsid": "VARCHAR(50) UNIQUE — nomor COGS Summary",
+      "name": "VARCHAR(255) — judul",
+      "date": "VARCHAR(50)",
+      "total_cogs_idr": "DECIMAL(20,4)",
+      "total_cogs_usd": "DECIMAL(20,6)"
+    },
+    "cogs_summary_lines": {
+      "id": "INT AUTO_INCREMENT PK",
+      "cogs_id": "VARCHAR(100) FK → cogs_summary.id",
+      "bom_id": "VARCHAR(100) → bom.id",
+      "est_qty": "DECIMAL(15,4) — estimasi qty produksi",
+      "jenis_fiber": "VARCHAR(100)",
+      "fiber_usd": "DECIMAL(20,6) — cost fiber",
+      "rm_others": "DECIMAL(20,6) — cost material lain",
+      "usd_rate": "DECIMAL(20,4) — kurs yang dipakai",
+      "dl_idr / fohf_idr / fohv_idr": "DECIMAL — biaya DL, FOH Fixed, FOH Variable",
+      "cogs_idr / cogs_usd": "DECIMAL — total COGS"
+    },
+    "users": {
+      "id": "VARCHAR(50) PK",
+      "username": "VARCHAR(100) UNIQUE",
+      "password": "VARCHAR(255) — plain text",
+      "nama": "VARCHAR(200) — nama lengkap",
+      "role": "VARCHAR(100) → roles_config.role",
+      "custom_pages": "TEXT — JSON array halaman tambahan"
+    },
+    "roles_config": {
+      "role": "VARCHAR(100) PK",
+      "label": "VARCHAR(100) — nama tampil",
+      "can_approve": "TINYINT(1)",
+      "can_edit": "TINYINT(1)",
+      "can_delete": "TINYINT(1)",
+      "is_system": "TINYINT(1) — 1 = tidak bisa dihapus",
+      "deleted": "TINYINT(1) — soft delete"
+    },
+    "role_permissions": {
+      "id": "INT AUTO_INCREMENT PK",
+      "role": "VARCHAR(100) → roles_config.role",
+      "page": "VARCHAR(100) — nama halaman",
+      "access_level": "TINYINT — 0=none, 1=view, 2=edit, 3=approve"
+    },
+    "sequences": {
+      "name": "VARCHAR(50) PK — nama counter",
+      "value": "INT — nilai counter saat ini"
+    }
+  },
+
+  "business_flow": {
+    "step_1_setup_master": {
+      "order": 1,
+      "label": "Setup Master Data",
+      "sequence": ["items", "item_prices", "exrates + exrate_lines", "dlfoh", "mesin", "kapasitas"]
+    },
+    "step_2_template": {
+      "order": 2,
+      "label": "Buat Template BOM",
+      "sequence": ["masterbom", "masterbom_groups (pakai kapasitas)", "masterbom_lines (material per group)"]
+    },
+    "step_3_bom": {
+      "order": 3,
+      "label": "Buat BOM per Order",
+      "sequence": [
+        "bom (copy dari masterbom)",
+        "bom_groups (copy dari masterbom_groups)",
+        "bom_lines (copy + isi harga dari item_prices)",
+        "bom_dlfoh (isi tarif dari dlfoh)",
+        "bom_rate_snapshots (freeze kurs saat ini)"
+      ]
+    },
+    "step_4_approval": {
+      "order": 4,
+      "label": "Approval Workflow",
+      "sequence": [
+        "status: draft → submit → l1 approve → l2 approve → l3 approve = APPROVED",
+        "Siapapun bisa reject → status: rejected"
+      ]
+    },
+    "step_5_summary": {
+      "order": 5,
+      "label": "Rekapitulasi COGS",
+      "sequence": [
+        "cogs_summary (buat dokumen baru)",
+        "cogs_summary_lines (pilih BOM yang sudah approved)",
+        "Hitung total COGS IDR dan USD"
+      ]
+    }
+  }
+}
