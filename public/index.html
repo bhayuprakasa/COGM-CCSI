@@ -6293,7 +6293,7 @@ function setUploadLoading(on){
 function confirmUpload(){
   if(!uploadParsedData.length) return;
   setUploadLoading(true); // Aktifkan spinner sejak proses dimulai
-  let added=0,skipped=0,updated=0;
+  let added=0,skipped=0,updated=0; const skippedReasons=[];
   const useAPI = typeof API!=='undefined' && typeof loadAllData!=='undefined';
 
   if(uploadType==='item'){
@@ -6305,7 +6305,7 @@ function confirmUpload(){
         const code=(r['ItemCode']||'').trim();
         const name=(r['ItemName']||'').trim();
         const uom=(r['UOM']||'').trim();
-        if(!code||!name){skipped++;return;}
+        if(!code||!name){skipped++;skippedReasons.push((code||'(no code)')+': ItemCode atau ItemName wajib diisi');return;}
         // Cek apakah item sudah ada: gunakan PUT jika ada, POST jika baru
         const existingItem=DB_itemPrices.find(p=>p.item_code===code);
         if(existingItem){
@@ -6313,16 +6313,16 @@ function confirmUpload(){
           promises.push(API.itemPrice.update(code,{item_name:name,uom:uom||existingItem.uom,
             currency:existingItem.currency||'USD',price:existingItem.price||0,
             hedging:existingItem.hedging||0,landed:existingItem.landed||0})
-            .then(()=>{updated++;}).catch(()=>{skipped++;}));
+            .then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(code+': '+(e&&e.message||'Gagal update'));}));
         } else {
           // Buat baru — POST akan reject jika duplikat (failsafe)
-          promises.push(API.itemPrice.save({item_code:code,item_name:name,uom:uom,currency:'USD',price:0,hedging:0,landed:0}).then(()=>{added++;}).catch(()=>{skipped++;}));
+          promises.push(API.itemPrice.save({item_code:code,item_name:name,uom:uom,currency:'USD',price:0,hedging:0,landed:0}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(code+': '+(e&&e.message||'Gagal simpan'));}));
         }
       });
       Promise.allSettled(promises).then(()=>{
         closeUploadModal();
         loadItemPrices().then(()=>{
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
         });
       });
       return;
@@ -6330,7 +6330,7 @@ function confirmUpload(){
     setUploadLoading(false); // reset jika fallback non-API
     uploadParsedData.forEach(r=>{
       const code=r['ItemCode'];
-      if(!code){skipped++;return;}
+      if(!code){skipped++;skippedReasons.push('Baris tanpa ItemCode');return;}
       const existing=DB_itemPrices.find(p=>p.item_code===code);
       if(existing){existing.item_name=r['ItemName']||existing.item_name;existing.uom=r['UOM']||existing.uom;updated++;}
       else{DB_itemPrices.push({item_code:code,item_name:r['ItemName']||'',uom:r['UOM']||'',currency:'USD',price:0,hedging:0,landed:0});added++;}
@@ -6342,7 +6342,7 @@ function confirmUpload(){
     const groups={};
     uploadParsedData.forEach(r=>{
       const pid=(r['PriceID']||'').trim();
-      if(!pid){skipped++;return;}
+      if(!pid){skipped++;skippedReasons.push('Baris tanpa PriceID');return;}
       if(!groups[pid]) groups[pid]=[];
       groups[pid].push(r);
     });
@@ -6359,13 +6359,13 @@ function confirmUpload(){
       const promises=[];
       Object.entries(lines_map).forEach(([pid,lines])=>{
         const existing=DB.prices.find(p=>p.id===pid);
-        if(existing){promises.push(API.prices.update(pid,{lines}).then(()=>{updated++;}).catch(()=>{skipped++;}));}
-        else{promises.push(API.prices.create({id:pid,lines}).then(()=>{added++;}).catch(()=>{skipped++;}));}
+        if(existing){promises.push(API.prices.update(pid,{lines}).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(pid+': '+(e&&e.message||'Gagal update'));}))}
+        else{promises.push(API.prices.create({id:pid,lines}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(pid+': '+(e&&e.message||'Gagal simpan'));}))}
       });
       Promise.allSettled(promises).then(()=>{
         closeUploadModal();
         loadAllData().then(()=>{renderPrices();updateCounts();
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
         });
       });
       return;
@@ -6387,7 +6387,7 @@ function confirmUpload(){
       const code=(r['ItemCode']||'').trim();
       const name=(r['ItemName']||'').trim();
       const uom =(r['UOM']||'').trim();
-      if(!code||!name||!uom){skipped++;return;}
+      if(!code||!name||!uom){skipped++;skippedReasons.push((code||'(no code)')+': ItemCode/ItemName/UOM wajib diisi');return;}
 
       // Parse machine lines: dipisahkan "|", order sesuai urutan di CSV
       const mlRaw=(r['MachineLine']||'').trim();
@@ -6414,7 +6414,7 @@ function confirmUpload(){
             headers:{'Content-Type':'application/json','x-token':getToken()},
             body:JSON.stringify(payload)})
           .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update');}))
-          .then(()=>{updated++;}).catch(()=>{skipped++;})
+          .then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(code+': '+(e&&e.message||'Gagal update'));})
         );
       } else {
         // POST — buat item baru; machines wajib (kirim array kosong jika tidak ada di CSV)
@@ -6424,14 +6424,14 @@ function confirmUpload(){
             headers:{'Content-Type':'application/json','x-token':getToken()},
             body:JSON.stringify(payload)})
           .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan');}))
-          .then(()=>{added++;}).catch(()=>{skipped++;})
+          .then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(code+': '+(e&&e.message||'Gagal simpan'));})
         );
       }
     });
     Promise.allSettled(promises).then(()=>{
       closeUploadModal();
       loadItemFg();
-      showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+      showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
     });
     return;
   }
@@ -6452,7 +6452,7 @@ function confirmUpload(){
     const promises=[];
     uploadParsedData.forEach(r=>{
       const item_code=(r['ItemCode']||'').trim();
-      if(!item_code){skipped++;return;}
+      if(!item_code){skipped++;skippedReasons.push('Baris tanpa ItemCode');return;}
       // Bangun payload hanya dari kolom yang ada di row (per-kolom update)
       const data={item_code};
       if(r['ItemName']!==undefined)  data.item_name =(r['ItemName']||'').trim();
@@ -6474,15 +6474,15 @@ function confirmUpload(){
       }
       const existing=typeof DB_itemPrices!=='undefined'&&DB_itemPrices.find(p=>p.item_code===item_code);
       if(existing){
-        promises.push(API.itemPrice.update(item_code,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
+        promises.push(API.itemPrice.update(item_code,data).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(item_code+': '+(e&&e.message||'Gagal update'));}));
       } else {
-        promises.push(API.itemPrice.save(data).then(()=>{added++;}).catch(()=>{skipped++;}));
+        promises.push(API.itemPrice.save(data).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(item_code+': '+(e&&e.message||'Gagal simpan'));}));
       }
     });
     Promise.allSettled(promises).then(()=>{
       closeUploadModal();
       loadItemPrices().then(()=>{
-        showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+        showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
       });
     });
     return;
@@ -6505,7 +6505,7 @@ function confirmUpload(){
     const promises=[];
     uploadParsedData.forEach(r=>{
       const catid=(r['CategoryID']||'').trim();
-      if(!catid){skipped++;return;}
+      if(!catid){skipped++;skippedReasons.push('Baris tanpa CategoryID');return;}
       // Bangun payload hanya dari kolom yang ada di row (per-kolom update)
       const data={catid};
       if(r['Type']!==undefined)         data.type         =(r['Type']||'').trim();
@@ -6519,15 +6519,15 @@ function confirmUpload(){
       if(r['SetupProses']!==undefined)  data.setup_proses =(r['SetupProses']||'').trim();
       const existing=DB.dlfoh&&DB.dlfoh.find(x=>x.catid===catid);
       if(existing){
-        promises.push(API.dlfoh.update(existing.id,data).then(()=>{updated++;}).catch(()=>{skipped++;}));
+        promises.push(API.dlfoh.update(existing.id,data).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(catid+': '+(e&&e.message||'Gagal update'));}));
       } else {
-        promises.push(API.dlfoh.create(data).then(()=>{added++;}).catch(()=>{skipped++;}));
+        promises.push(API.dlfoh.create(data).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(catid+': '+(e&&e.message||'Gagal simpan'));}));
       }
     });
     Promise.allSettled(promises).then(()=>{
       closeUploadModal();
       loadAllData().then(()=>{renderDlfoh();updateCounts();
-        showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+        showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
       });
     });
     return;
@@ -6537,7 +6537,7 @@ function confirmUpload(){
     const kapMap={};
     uploadParsedData.forEach(r=>{
       const item_code=(r['ItemCode']||'').trim();
-      if(!item_code){skipped++;return;}
+      if(!item_code){skipped++;skippedReasons.push('Baris tanpa ItemCode (Kapasitas)');return;}
       if(!kapMap[item_code]){
         kapMap[item_code]={item_code,lines:[]};
       }
@@ -6589,13 +6589,13 @@ function confirmUpload(){
       rows_kap.forEach(k=>{
         const {kapid,...payload}=k;
         const existing=DB.kap.find(x=>x.item_code===k.item_code);
-        if(existing){promises.push(API.kapasitas.update(existing.id,payload).then(()=>{updated++;}).catch(()=>{skipped++;}));}
-        else{promises.push(API.kapasitas.create({kapid,...payload}).then(()=>{added++;}).catch(()=>{skipped++;}));}
+        if(existing){promises.push(API.kapasitas.update(existing.id,payload).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(k.item_code+': '+(e&&e.message||'Gagal update'));}));}
+        else{promises.push(API.kapasitas.create({kapid,...payload}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(k.item_code+': '+(e&&e.message||'Gagal simpan'));}));}
       });
       Promise.allSettled(promises).then(()=>{
         closeUploadModal();
         loadAllData().then(()=>{renderKap();updateCounts();
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
         });
       });
       return;
@@ -6615,20 +6615,20 @@ function confirmUpload(){
       const mid=(r['MachineID']||'').trim().toUpperCase();
       const mname=(r['MachineName']||'').trim();
       const mline=(r['MachineLine']||'').trim();
-      if(!mid||!mname||!mline){skipped++;return;}
+      if(!mid||!mname||!mline){skipped++;skippedReasons.push((mid||'(no ID)')+': MachineID/MachineName/MachineLine wajib diisi');return;}
       rows_mesin.push({machine_id:mid,machine_name:mname,machine_line:mline});
     });
     if(useAPI){
       const promises=[];
       rows_mesin.forEach(m=>{
         const existing=DB.mesin.find(x=>x.machine_id===m.machine_id);
-        if(existing){promises.push(API.mesin.update(existing.id,{machine_name:m.machine_name,machine_line:m.machine_line}).then(()=>{updated++;}).catch(()=>{skipped++;}));}
-        else{promises.push(API.mesin.create(m).then(()=>{added++;}).catch(()=>{skipped++;}));}
+        if(existing){promises.push(API.mesin.update(existing.id,{machine_name:m.machine_name,machine_line:m.machine_line}).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(m.machine_id+': '+(e&&e.message||'Gagal update'));}));}
+        else{promises.push(API.mesin.create(m).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(m.machine_id+': '+(e&&e.message||'Gagal simpan'));}));}
       });
       Promise.allSettled(promises).then(()=>{
         closeUploadModal();
         loadAllData().then(()=>{renderMesin();updateCounts();
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
         });
       });
       return;
@@ -6648,7 +6648,7 @@ function confirmUpload(){
     uploadParsedData.forEach(function(r){
       // Support template baru (FGItemCode) dan format lama (BomID)
       const bomId=((r['FGItemCode']||r['BomID'])||'').trim();
-      if(!bomId){skipped++;return;}
+      if(!bomId){skipped++;skippedReasons.push('Baris tanpa FGItemCode/BomID');return;}
       const rowType=(r['RowType']||'HEADER').trim().toUpperCase();
 
       if(!bomMap[bomId]) bomMap[bomId]={
@@ -6682,7 +6682,7 @@ function confirmUpload(){
       var mlRaw=((r['RouteID']||r['MachineLine'])||'').trim();
       if(!mlRaw && rowType!=='HEADER') mlRaw=lastMlPerBom[bomId]||'';
       const ml=mlRaw;
-      if(!ml){skipped++;return;}
+      if(!ml){skipped++;skippedReasons.push(bomId+': RouteID/MachineLine kosong di baris '+rowType);return;}
 
       if(!bom.groups[ml]) bom.groups[ml]={
         machine_line:ml,
@@ -6711,7 +6711,7 @@ function confirmUpload(){
         if(r['FOHLot']) grp.fohLot=parseNumCSV(r['FOHLot'])||1;
       } else if(rowType==='MATERIAL'){
         var ic=(r['ItemCode']||'').trim();
-        if(!ic){skipped++;return;}
+        if(!ic){skipped++;skippedReasons.push(bomId+'/'+ml+': ItemCode MATERIAL kosong');return;}
         // Template baru: UOMQty; fallback ke Qty
         var qty=parseNumCSV(r['UOMQty']||r['Qty']);
         // Template baru: WasteNum=Scrap(%), WasteDen=ScrapFix; fallback ke kolom lama
@@ -6723,7 +6723,7 @@ function confirmUpload(){
       } else if(rowType==='DLFOH'){
         // Template baru: DLFOHCode; fallback ke DLFOHCategory
         var cat=((r['DLFOHCode']||r['DLFOHCategory'])||'').trim();
-        if(!cat){skipped++;return;}
+        if(!cat){skipped++;skippedReasons.push(bomId+'/'+ml+': DLFOHCode/DLFOHCategory kosong');return;}
         var kap2=(grp.kapPct||100)/100, spd2=grp.speed||1;
         var autoIdx2=spd2*60*kap2>0?1000/(spd2*60*kap2):0;
         // Template baru: Seq=Index; fallback ke Index
@@ -6750,7 +6750,7 @@ function confirmUpload(){
         bom.product=ifgLookup?(ifgLookup.name||ifgLookup.code||bomId):bomId;
       }
       // Validasi: BOM tanpa machine line group tidak bisa disimpan
-      if(!groups.length){skipped++;return;}
+      if(!groups.length){skipped++;skippedReasons.push(bomId+': Tidak ada RouteID/MachineLine');return;}
       // Cari existing: untuk template baru (FGItemCode=product_code), cek product_code ATAU bomid
       var existing=DB.masterbom.find(function(b){
         return b.bomid===bomId ||
@@ -6791,7 +6791,7 @@ function confirmUpload(){
             var detail=errMsgs.length?'\n'+errMsgs.slice(0,3).join('\n'):'';
             toast(failed.length+' Master BOM gagal disimpan.'+detail,'error');
           } else {
-            showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped);
+            showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
           }
         });
       });
@@ -6807,15 +6807,15 @@ function confirmUpload(){
     });
     renderMBom(); updateCounts();
     closeUploadModal();
-    showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''), added, updated, skipped);
+    showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''), added, updated, skipped, skippedReasons);
     return; // skip the generic msg/closeUploadModal below
   }
     const msg=`Import selesai: ${added} ditambah, ${updated} diupdate${skipped?', '+skipped+' dilewati':''}.`;
-  showUploadResult(msg, added, updated, skipped);
+  showUploadResult(msg, added, updated, skipped, skippedReasons);
   closeUploadModal();
 }
 
-function showUploadResult(msg, added, updated, skipped){
+function showUploadResult(msg, added, updated, skipped, skippedReasons){
   const existing=document.getElementById('upload_result_popup');
   if(existing) existing.remove();
   const bd_old=document.getElementById('upload_result_bd');
@@ -6825,7 +6825,10 @@ function showUploadResult(msg, added, updated, skipped){
   const color=hasErr?'var(--amber)':'var(--green)';
   const popup=document.createElement('div');
   popup.id='upload_result_popup';
-  popup.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--s2);border:1px solid var(--b2);border-radius:var(--r2);padding:2rem 2.5rem;z-index:3000;text-align:center;min-width:320px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:modalIn .2s ease;';
+  popup.style.cssText='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--s2);border:1px solid var(--b2);border-radius:var(--r2);padding:2rem 2.5rem;z-index:3000;text-align:center;min-width:340px;max-width:480px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:modalIn .2s ease;';
+  // Bangun HTML daftar alasan dilewati (hanya tampil jika ada alasan)
+  const reasons=Array.isArray(skippedReasons)&&skippedReasons.length?skippedReasons:[];
+  const reasonsHtml=reasons.length?`<div style="margin:0 0 1rem;text-align:left;max-height:140px;overflow-y:auto;background:var(--s1);border-radius:var(--r1);padding:.55rem .75rem"><div style="font-size:.68rem;font-weight:600;color:var(--amber);margin-bottom:.35rem">Alasan Dilewati:</div>${reasons.map(r=>`<div style="font-size:.68rem;color:var(--t2);padding:.12rem 0;border-bottom:1px solid var(--b1)">${escHtml(String(r))}</div>`).join('')}</div>`:''
   popup.innerHTML=`
     <div style="font-size:2.5rem;margin-bottom:.75rem">${icon}</div>
     <div style="font-size:1rem;font-weight:600;color:${color};margin-bottom:1rem">Upload ${hasErr?'Selesai dengan Peringatan':'Berhasil!'}</div>
@@ -6834,6 +6837,7 @@ function showUploadResult(msg, added, updated, skipped){
       <div><div style="font-family:var(--fm);font-size:1.6rem;font-weight:700;color:var(--cyan)">${updated}</div><div style="font-size:.72rem;color:var(--t3)">Diupdate</div></div>
       ${skipped?`<div><div style="font-family:var(--fm);font-size:1.6rem;font-weight:700;color:var(--amber)">${skipped}</div><div style="font-size:.72rem;color:var(--t3)">Dilewati</div></div>`:''}
     </div>
+    ${reasonsHtml}
     <div style="font-size:.78rem;color:var(--t2);margin-bottom:1.25rem">${msg}</div>
     <button class="btn btn-primary" onclick="document.getElementById('upload_result_popup').remove();document.getElementById('upload_result_bd').remove();" style="min-width:100px">OK</button>
   `;
