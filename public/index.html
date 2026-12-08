@@ -595,6 +595,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 .sec-head{font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);padding:.5rem 0 .4rem;margin-top:.6rem;border-bottom:1px solid var(--b1);margin-bottom:.7rem;}
 .sec-head:first-child{margin-top:0;}
 </style>
+<!-- SheetJS untuk export Excel/XLSX -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -5759,6 +5761,7 @@ function renderMBom(){try{
            +'</div></td>'
            :'<td><div style="display:flex;gap:.3rem;flex-wrap:wrap">'
            +'<button class="btn btn-ghost btn-xs" onclick="viewMBomDetail(\''+b.id+'\')">&#128065; Detail</button>'
+           +'<button class="btn btn-ghost btn-xs" onclick="exportMBomXLS(\''+b.id+'\')" title="Export ke Excel">&#128196; XLS</button>'
            +(canEditPage('masterbom')?'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')">&#9999;</button>':'')
            +(canDeletePage('masterbom')?'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')">&#128465;</button>':'')
            +'</div></td>')
@@ -11252,5 +11255,276 @@ function geSaveBom(id) {
     renderBom();
     toast('BOM berhasil disimpan','success');
   });
+}
+
+// ══════════════════════════════════════════════════════════════
+// EXPORT MASTER BOM → XLSX  (format template Bu Yani)
+// ══════════════════════════════════════════════════════════════
+function exportMBomXLS(id){
+  // Pastikan SheetJS tersedia
+  if(typeof XLSX==='undefined'){toast('SheetJS belum dimuat, coba refresh halaman.','error');return;}
+
+  // Ambil data BOM dari DB atau reload dari server
+  function doExport(b){
+    if(!b){toast('Master BOM tidak ditemukan.','error');return;}
+    try{
+      const wb=XLSX.utils.book_new();
+      const ws=buildMBomSheet(b);
+      const sheetName=(b.bomid||'BOM').replace(/[:\\\/\?\*\[\]]/g,'').substring(0,31);
+      XLSX.utils.book_append_sheet(wb,ws,sheetName);
+      const fileName='MasterBOM_'+(b.bomid||id)+'_'+(b.product||'').replace(/[^\w]/g,'_').substring(0,20)+'.xlsx';
+      XLSX.writeFile(wb,fileName);
+      toast('Export berhasil: '+fileName,'success');
+    }catch(e){console.error('exportMBomXLS:',e);toast('Export gagal: '+e.message,'error');}
+  }
+
+  // Reload fresh dari server agar data terbaru
+  if(typeof API!=='undefined'){
+    fetch(window.location.origin+'/api/masterbom',{headers:{'x-token':localStorage.getItem('cogs_token')||''},cache:'no-cache'})
+      .then(r=>r.json())
+      .then(list=>{DB.masterbom=list;doExport(list.find(x=>x.id===id));})
+      .catch(()=>doExport(DB.masterbom.find(x=>x.id===id)));
+  } else {
+    doExport(DB.masterbom.find(x=>x.id===id));
+  }
+}
+
+// Bangun satu worksheet XLSX dari satu Master BOM record
+function buildMBomSheet(b){
+  // Helper: format angka dengan max desimal
+  const fn=(v,d=3)=>v!=null&&!isNaN(v)?parseFloat((+v).toFixed(d)):0;
+  const fn2=(v)=>fn(v,2);
+
+  // Lookup item price dari DB_itemPrices
+  const getItemPrice=code=>(typeof DB_itemPrices!=='undefined'?DB_itemPrices:[]).find(p=>p.item_code===code)||null;
+
+  // Lookup exchange rate terbaru untuk currency
+  const getRate=curr=>{
+    if(curr==='IDR') return 1;
+    return getLatestRate(curr)||1;
+  };
+
+  // Hitung effective price per unit dalam IDR
+  const calcPriceIDR=(price,curr,hedging,landed)=>{
+    const rate=getRate(curr||'USD');
+    const p=fn(price);
+    const h=fn(hedging)/100;
+    const l=fn(landed)/100;
+    return p*(1+h+l)*rate;
+  };
+
+  // Sync Loose Tube / Fiber per Tube dari Master FG jika ada
+  const kapRec=DB.kap&&DB.kap.find(k=>k.item_code===(b.product_code||'').toUpperCase());
+  const looseTube=kapRec?parseInt(kapRec.tube)||0:(parseInt(b.fiber_cnt)||0);
+  const fiberPerTube=kapRec?parseInt(kapRec.fiber)||0:(parseInt(b.buffer_qty)||0);
+  const totalFiber=looseTube*fiberPerTube||parseInt(b.fiber_qty)||0;
+
+  // Rata-rata kurs USD untuk info header
+  const usdRate=getLatestRate('USD')||1;
+  const eurRate=getLatestRate('EUR')||1;
+
+  // ── MULAI BANGUN BARIS ──
+  const rows=[]; // array of arrays (AOA)
+  const styles={}; // simpan info style per sel: key="R,C" value={bold,bg,align,...}
+
+  const addRow=(cells,meta={})=>{rows.push(cells);const r=rows.length-1;if(meta) styles[r]=meta;};
+
+  // ── BARIS 1: Judul ──
+  addRow(['','BILL OF MATERIAL','','','','','','','','','USD',fn2(usdRate),'','','','','','','','','','','','','']);
+  addRow(['','Product name',b.product||'','','','','','','','','EUR',fn2(eurRate),'','','','','','','','','','','','','']);
+  addRow(['','Item Code',b.product_code||'','','','','','','','','IDR','1','','','','','','','','','','','','','']);
+  addRow(['','No Spec',b.no_spec||'-','','','','','','','','','','','','','','','','','','','','','','']);
+  addRow(['','Loose Tube Qty',looseTube,'','','','','','','','','','','','','','','','','','','','','','']);
+  addRow(['','Fiber / Tube',fiberPerTube,'','','','','Total Fiber','','',looseTube*fiberPerTube||'','','','','','','','','','','','','','','']);
+
+  // ── BARIS 7: Header Kolom ──
+  addRow([
+    '','Material name','Material Code','UoM','',
+    'Scrap (%)','Qty','Factor','Total Qty','',
+    'Curr','Price/Unit','Hedging (%)','Landed (%)','Total Price (IDR)',
+    '','Speed (mpm)','DL Cat','FOH Cat','','Index','Factor','Set up','Total Hour',''
+  ]);
+
+  // ── HELPER: tambah section header (COLOURING, BUFFERING, dst.) ──
+  const addSectionHeader=(label)=>{
+    addRow(['',label,'','','','','','','','','','','','','','','','','','','','','','','']);
+  };
+
+  // ── HELPER: tambah material line ──
+  const addMaterialLine=(l)=>{
+    const ip=getItemPrice(l.item_code);
+    const curr=ip?ip.currency||'USD':'USD';
+    const price=ip?fn(ip.price):0;
+    const hedging=ip?fn(ip.hedging):0;
+    const landed=ip?fn(ip.landed):0;
+    const totalQty=fn(l.qty)*fn(l.factor||1)*(1+fn(l.scrap)/100);
+    const totalPriceIDR=totalQty>0?calcPriceIDR(price,curr,hedging,landed)*totalQty:0;
+    addRow([
+      '',
+      l.item_name||'',
+      l.item_code||'',
+      l.uom||'',
+      '',
+      fn2(l.scrap),   // Scrap %
+      fn(l.qty,4),    // Qty per unit
+      fn(l.factor||1,4), // Factor (tube/fiber count)
+      fn(totalQty,4), // Total Qty
+      '',
+      curr,
+      fn2(price),
+      fn2(hedging),
+      fn2(landed),
+      fn2(totalPriceIDR),
+      '','','','','','','','','',''
+    ]);
+  };
+
+  // ── HELPER: tambah DL/FOH line di kolom kanan ──
+  // Karena format Excel asli mencampur DL/FOH di kolom kanan (R-Z),
+  // kita embed info process time di baris pertama tiap group
+  const addProcessRow=(label,speed,operators,machines,dlfohLines)=>{
+    // Baris Process Speed
+    addRow(['',label,'','mpm','','',fn(speed,2),'','','','','','','','','','','','','','','','','','']);
+    if(operators) addRow(['','Number of operator(s)','','persons','','',fn(operators,0),'','','','','','','','','','','','','','','','','','']);
+    if(machines)  addRow(['','Machine quantity','','units','','',fn(machines,0),'','','','','','','','','','','','','','','','','','']);
+    // DL-FOH summary baris
+    if(dlfohLines&&dlfohLines.length){
+      dlfohLines.forEach(dl=>{
+        const rec=DB.dlfoh&&DB.dlfoh.find(d=>d.catid===dl.cat);
+        const typeName=dl.type||rec&&rec.type||'';
+        const totalHour=fn(dl.total_hour,4);
+        addRow([
+          '',typeName,dl.cat||'','hour/ckm','',
+          '','','','','',
+          '','','','','',
+          '',fn(dl.index,4),fn(dl.factor,4),fn(dl.setup,4),fn(totalHour,4),'','','',''
+        ]);
+      });
+    }
+  };
+
+  // ── Render tiap group (machine line) ──
+  (b.groups||[]).forEach((g)=>{
+    addSectionHeader(g.machine_line||'Machine Line');
+    (g.lines||[]).forEach(l=>addMaterialLine(l));
+    // Baris proses: speed/operator/machine dari group
+    addProcessRow(
+      'Process Speed',
+      g.speed||(g.prosesTime&&g.lengthQty?(g.lengthQty/(g.prosesTime||1)):0),
+      g.operators||g.num_operators||null,
+      g.machines||g.machine_qty||null,
+      g.dlfohLines||[]
+    );
+    addRow([]); // baris kosong antar group
+  });
+
+  // ── SUMMARY ──
+  addRow([]);
+  addRow(['','','','','','','','','','Total Fiber','','','','','','','','','','','','','','','']);
+  addRow(['','','','','','','','','','Total Material (tanpa Fiber)','','','','','','','','','','','','','','','']);
+  addRow(['','','','','','','','','','Total Direct Labour','','','','','','','','','','','','','','','']);
+  addRow(['','','','','','','','','','Total Fixed FOH','','','','','','','','','','','','','','','']);
+  addRow(['','','','','','','','','','Total Variable FOH','','','','','','','','','','','','','','','']);
+  addRow([]);
+  addRow(['','','','','','','','','','Total COGS Per Ckm','','','USD','','=FORMULA','','','','','','','','','','']);
+
+  // ── BUILD SHEET ──
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+
+  // Set lebar kolom
+  ws['!cols']=[
+    {wch:2},  // A
+    {wch:48}, // B Material name — lebar
+    {wch:14}, // C Material Code
+    {wch:6},  // D UoM
+    {wch:2},  // E (spacer)
+    {wch:9},  // F Scrap %
+    {wch:12}, // G Qty
+    {wch:9},  // H Factor
+    {wch:12}, // I Total Qty
+    {wch:2},  // J (spacer)
+    {wch:7},  // K Curr
+    {wch:12}, // L Price/Unit
+    {wch:11}, // M Hedging %
+    {wch:11}, // N Landed %
+    {wch:16}, // O Total Price IDR
+    {wch:2},  // P (spacer)
+    {wch:12}, // Q Speed
+    {wch:10}, // R DL Cat
+    {wch:10}, // S FOH Cat
+    {wch:2},  // T (spacer)
+    {wch:10}, // U Index
+    {wch:10}, // V Factor
+    {wch:10}, // W Set up
+    {wch:12}, // X Total Hour
+    {wch:2},  // Y
+  ];
+
+  // ── TERAPKAN STYLE (cell format) via !merges & cell styles ──
+  // Header utama baris 1-7
+  applyMBomSheetStyles(ws, rows);
+
+  return ws;
+}
+
+// Terapkan formatting/style pada sheet Master BOM
+function applyMBomSheetStyles(ws, rows){
+  // Style header BILL OF MATERIAL (baris 0, kolom 1 = B1)
+  const bold={font:{bold:true}};
+  const headerBg={font:{bold:true},fill:{fgColor:{rgb:'1E3A5F'}},font:{color:{rgb:'FFFFFF'},bold:true}};
+  const sectionBg={font:{bold:true},fill:{fgColor:{rgb:'2D4A7A'}},font:{color:{rgb:'E0EFFF'},bold:true}};
+  const colHdrBg={font:{bold:true},fill:{fgColor:{rgb:'1A2F4A'}},font:{color:{rgb:'93C4FF'},bold:true,sz:9}};
+  const totalBg={fill:{fgColor:{rgb:'0F2035'}},font:{color:{rgb:'FFD700'},bold:true}};
+
+  // Helper encode cell address
+  const enc=(r,c)=>XLSX.utils.encode_cell({r,c});
+
+  // Fungsi set style (SheetJS cell-level write)
+  const st=(r,c,s)=>{
+    const addr=enc(r,c);
+    if(!ws[addr]) ws[addr]={t:'z',v:''};
+    ws[addr].s=s;
+  };
+
+  // Baris 0 (Row 1): BILL OF MATERIAL — bold besar
+  ['B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].forEach((_,i)=>{
+    st(0,1+i,{font:{bold:true,sz:13,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0D1B2A'}}});
+  });
+
+  // Baris 6 (Row 7): header kolom — style berbeda
+  for(let c=1;c<=24;c++){
+    const addr=enc(6,c);
+    if(!ws[addr]||ws[addr].v==='') ws[addr]={t:'s',v:''};
+    ws[addr].s={font:{bold:true,sz:9,color:{rgb:'93C4FF'}},fill:{fgColor:{rgb:'0D1B2A'}},alignment:{horizontal:'center'}};
+  }
+
+  // Section headers: baris yang value di kolom B adalah section name (baris tanpa data material)
+  rows.forEach((row,ri)=>{
+    const cell=row[1];
+    if(typeof cell==='string'&&cell.match(/^(COLOURING|BUFFERING|STRANDING|JACKETING|SZ STRANDING|SECONDARY|SHEATHING|Machine Line)/i)){
+      for(let c=1;c<=14;c++){
+        const addr=enc(ri,c);
+        if(!ws[addr]) ws[addr]={t:'s',v:c===1?cell:''};
+        ws[addr].s={font:{bold:true,sz:10,color:{rgb:'E0EFFF'}},fill:{fgColor:{rgb:'1E3D6A'}}};
+      }
+    }
+    // Summary baris (Total...)
+    if(typeof cell==='string'&&cell===''&&typeof row[9]==='string'&&row[9].startsWith('Total')){
+      for(let c=9;c<=15;c++){
+        const addr=enc(ri,c);
+        if(!ws[addr]) ws[addr]={t:'s',v:c===9?row[9]:''};
+        ws[addr].s={font:{bold:true,color:{rgb:'FFD700'}},fill:{fgColor:{rgb:'0A1525'}}};
+      }
+    }
+  });
+
+  // Set freeze pane di row 7 (header kolom)
+  ws['!freeze']={xSplit:0,ySplit:7};
+
+  // Baris 1 bold (Product name, Item Code, No Spec)
+  for(let r=0;r<=5;r++){
+    const a=enc(r,1);
+    if(ws[a]) ws[a].s={font:{bold:true,sz:9,color:{rgb:'94BFFF'}}};
+  }
 }
 </script>
