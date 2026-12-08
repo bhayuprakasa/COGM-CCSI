@@ -11330,75 +11330,46 @@ function buildMBomSheet(b){
   const addRow=(cells,meta={})=>{rows.push(cells);const r=rows.length-1;if(meta) styles[r]=meta;};
 
   // ── BARIS 1: Judul ──
-  addRow(['','BILL OF MATERIAL','','','','','','','','','USD',fn2(usdRate),'','','','','','','','','','','','','']);
-  addRow(['','Product name',b.product||'','','','','','','','','EUR',fn2(eurRate),'','','','','','','','','','','','','']);
-  addRow(['','Item Code',b.product_code||'','','','','','','','','IDR','1','','','','','','','','','','','','','']);
-  addRow(['','No Spec',b.no_spec||'-','','','','','','','','','','','','','','','','','','','','','','']);
-  addRow(['','Loose Tube Qty',looseTube,'','','','','','','','','','','','','','','','','','','','','','']);
-  addRow(['','Fiber / Tube',fiberPerTube,'','','','','Total Fiber','','',looseTube*fiberPerTube||'','','','','','','','','','','','','','','']);
+  // Kolom: A(0) kosong | B(1) label | C(2) nilai | D(3) | E(4) Scrap% | F(5) Qty | G(6) Factor | H(7) Total Qty
+  addRow(['','BILL OF MATERIAL','','','','','','']);
+  addRow(['','Product name',b.product||'','','','','','']);
+  addRow(['','Item Code',b.product_code||'','','','','','']);
+  addRow(['','No Spec',b.no_spec||'-','','','','','']);
+  addRow(['','Loose Tube Qty',looseTube,'','','','','']);
+  addRow(['','Fiber / Tube',fiberPerTube,'','','Total Fiber',looseTube*fiberPerTube||'','']);
 
-  // ── BARIS 7: Header Kolom ──
-  addRow([
-    '','Material name','Material Code','UoM','',
-    'Scrap (%)','Qty','Factor','Total Qty','',
-    'Curr','Price/Unit','Hedging (%)','Landed (%)','Total Price (IDR)',
-    '','Speed (mpm)','DL Cat','FOH Cat','','Index','Factor','Set up','Total Hour',''
-  ]);
+  // ── BARIS 7: Header Kolom (tanpa kolom E spacer dan tanpa kolom J+) ──
+  addRow(['','Material name','Material Code','UoM','Scrap (%)','Qty','Factor','Total Qty']);
 
   // ── HELPER: tambah section header (COLOURING, BUFFERING, dst.) ──
   const addSectionHeader=(label)=>{
-    addRow(['',label,'','','','','','','','','','','','','','','','','','','','','','','']);
+    addRow(['',label,'','','','','','']);
   };
 
-  // ── HELPER: tambah material line ──
+  // ── HELPER: tambah material line (tanpa kolom E spacer dan tanpa kolom J+) ──
   const addMaterialLine=(l)=>{
-    const ip=getItemPrice(l.item_code);
-    const curr=ip?ip.currency||'USD':'USD';
-    const price=ip?fn(ip.price):0;
-    const hedging=ip?fn(ip.hedging):0;
-    const landed=ip?fn(ip.landed):0;
     const totalQty=fn(l.qty)*fn(l.factor||1)*(1+fn(l.scrap)/100);
-    const totalPriceIDR=totalQty>0?calcPriceIDR(price,curr,hedging,landed)*totalQty:0;
     addRow([
       '',
       l.item_name||'',
       l.item_code||'',
       l.uom||'',
-      '',
-      fn2(l.scrap),   // Scrap %
-      fn(l.qty,4),    // Qty per unit
-      fn(l.factor||1,4), // Factor (tube/fiber count)
-      fn(totalQty,4), // Total Qty
-      '',
-      curr,
-      fn2(price),
-      fn2(hedging),
-      fn2(landed),
-      fn2(totalPriceIDR),
-      '','','','','','','','','',''
+      fn2(l.scrap),      // Scrap %
+      fn(l.qty,4),       // Qty per unit
+      fn(l.factor||1,4), // Factor
+      fn(totalQty,4),    // Total Qty
     ]);
   };
 
-  // ── HELPER: tambah DL/FOH line di kolom kanan ──
-  // Karena format Excel asli mencampur DL/FOH di kolom kanan (R-Z),
-  // kita embed info process time di baris pertama tiap group
-  const addProcessRow=(label,speed,operators,machines,dlfohLines)=>{
-    // Baris Process Speed
-    addRow(['',label,'','mpm','','',fn(speed,2),'','','','','','','','','','','','','','','','','','']);
-    if(operators) addRow(['','Number of operator(s)','','persons','','',fn(operators,0),'','','','','','','','','','','','','','','','','','']);
-    if(machines)  addRow(['','Machine quantity','','units','','',fn(machines,0),'','','','','','','','','','','','','','','','','','']);
-    // DL-FOH summary baris
+  // ── HELPER: tambah DL/FOH summary saja (tanpa baris Process Speed) ──
+  const addProcessRow=(operators,machines,dlfohLines)=>{
+    if(operators) addRow(['','Number of operator(s)','','persons','',fn(operators,0),'','']);
+    if(machines)  addRow(['','Machine quantity','','units','',fn(machines,0),'','']);
     if(dlfohLines&&dlfohLines.length){
       dlfohLines.forEach(dl=>{
         const rec=DB.dlfoh&&DB.dlfoh.find(d=>d.catid===dl.cat);
         const typeName=dl.type||rec&&rec.type||'';
-        const totalHour=fn(dl.total_hour,4);
-        addRow([
-          '',typeName,dl.cat||'','hour/ckm','',
-          '','','','','',
-          '','','','','',
-          '',fn(dl.index,4),fn(dl.factor,4),fn(dl.setup,4),fn(totalHour,4),'','','',''
-        ]);
+        addRow(['',typeName,dl.cat||'','hour/ckm',fn(dl.index,4),fn(dl.factor,4),fn(dl.setup,4),fn(dl.total_hour,4)]);
       });
     }
   };
@@ -11407,10 +11378,7 @@ function buildMBomSheet(b){
   (b.groups||[]).forEach((g)=>{
     addSectionHeader(g.machine_line||'Machine Line');
     (g.lines||[]).forEach(l=>addMaterialLine(l));
-    // Baris proses: speed/operator/machine dari group
     addProcessRow(
-      'Process Speed',
-      g.speed||(g.prosesTime&&g.lengthQty?(g.lengthQty/(g.prosesTime||1)):0),
       g.operators||g.num_operators||null,
       g.machines||g.machine_qty||null,
       g.dlfohLines||[]
@@ -11420,44 +11388,27 @@ function buildMBomSheet(b){
 
   // ── SUMMARY ──
   addRow([]);
-  addRow(['','','','','','','','','','Total Fiber','','','','','','','','','','','','','','','']);
-  addRow(['','','','','','','','','','Total Material (tanpa Fiber)','','','','','','','','','','','','','','','']);
-  addRow(['','','','','','','','','','Total Direct Labour','','','','','','','','','','','','','','','']);
-  addRow(['','','','','','','','','','Total Fixed FOH','','','','','','','','','','','','','','','']);
-  addRow(['','','','','','','','','','Total Variable FOH','','','','','','','','','','','','','','','']);
+  addRow(['','Total Fiber','','','','','','']);
+  addRow(['','Total Material (tanpa Fiber)','','','','','','']);
+  addRow(['','Total Direct Labour','','','','','','']);
+  addRow(['','Total Fixed FOH','','','','','','']);
+  addRow(['','Total Variable FOH','','','','','','']);
   addRow([]);
-  addRow(['','','','','','','','','','Total COGS Per Ckm','','','USD','','=FORMULA','','','','','','','','','','']);
+  addRow(['','Total COGS Per Ckm','','USD','','','','']);
 
   // ── BUILD SHEET ──
   const ws=XLSX.utils.aoa_to_sheet(rows);
 
   // Set lebar kolom
   ws['!cols']=[
-    {wch:2},  // A
-    {wch:48}, // B Material name — lebar
+    {wch:2},  // A kosong
+    {wch:48}, // B Material name
     {wch:14}, // C Material Code
-    {wch:6},  // D UoM
-    {wch:2},  // E (spacer)
-    {wch:9},  // F Scrap %
-    {wch:12}, // G Qty
-    {wch:9},  // H Factor
-    {wch:12}, // I Total Qty
-    {wch:2},  // J (spacer)
-    {wch:7},  // K Curr
-    {wch:12}, // L Price/Unit
-    {wch:11}, // M Hedging %
-    {wch:11}, // N Landed %
-    {wch:16}, // O Total Price IDR
-    {wch:2},  // P (spacer)
-    {wch:12}, // Q Speed
-    {wch:10}, // R DL Cat
-    {wch:10}, // S FOH Cat
-    {wch:2},  // T (spacer)
-    {wch:10}, // U Index
-    {wch:10}, // V Factor
-    {wch:10}, // W Set up
-    {wch:12}, // X Total Hour
-    {wch:2},  // Y
+    {wch:7},  // D UoM
+    {wch:9},  // E Scrap %
+    {wch:12}, // F Qty
+    {wch:9},  // G Factor
+    {wch:12}, // H Total Qty
   ];
 
   // ── TERAPKAN STYLE (cell format) via !merges & cell styles ──
@@ -11486,33 +11437,33 @@ function applyMBomSheetStyles(ws, rows){
     ws[addr].s=s;
   };
 
-  // Baris 0 (Row 1): BILL OF MATERIAL — bold besar
-  ['B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].forEach((_,i)=>{
-    st(0,1+i,{font:{bold:true,sz:13,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0D1B2A'}}});
-  });
+  // Baris 0 (Row 1): BILL OF MATERIAL — bold besar (kolom B-H saja)
+  for(let c=1;c<=7;c++){
+    st(0,c,{font:{bold:true,sz:13,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0D1B2A'}}});
+  }
 
-  // Baris 6 (Row 7): header kolom — style berbeda
-  for(let c=1;c<=24;c++){
+  // Baris 6 (Row 7): header kolom — style berbeda (kolom B-H)
+  for(let c=1;c<=7;c++){
     const addr=enc(6,c);
     if(!ws[addr]||ws[addr].v==='') ws[addr]={t:'s',v:''};
     ws[addr].s={font:{bold:true,sz:9,color:{rgb:'93C4FF'}},fill:{fgColor:{rgb:'0D1B2A'}},alignment:{horizontal:'center'}};
   }
 
-  // Section headers: baris yang value di kolom B adalah section name (baris tanpa data material)
+  // Section headers: baris yang value di kolom B adalah nama machine line
   rows.forEach((row,ri)=>{
     const cell=row[1];
     if(typeof cell==='string'&&cell.match(/^(COLOURING|BUFFERING|STRANDING|JACKETING|SZ STRANDING|SECONDARY|SHEATHING|Machine Line)/i)){
-      for(let c=1;c<=14;c++){
+      for(let c=1;c<=7;c++){
         const addr=enc(ri,c);
         if(!ws[addr]) ws[addr]={t:'s',v:c===1?cell:''};
         ws[addr].s={font:{bold:true,sz:10,color:{rgb:'E0EFFF'}},fill:{fgColor:{rgb:'1E3D6A'}}};
       }
     }
-    // Summary baris (Total...)
-    if(typeof cell==='string'&&cell===''&&typeof row[9]==='string'&&row[9].startsWith('Total')){
-      for(let c=9;c<=15;c++){
+    // Summary baris (Total... di kolom B, index 1)
+    if(typeof cell==='string'&&cell.startsWith('Total')){
+      for(let c=1;c<=7;c++){
         const addr=enc(ri,c);
-        if(!ws[addr]) ws[addr]={t:'s',v:c===9?row[9]:''};
+        if(!ws[addr]) ws[addr]={t:'s',v:c===1?cell:''};
         ws[addr].s={font:{bold:true,color:{rgb:'FFD700'}},fill:{fgColor:{rgb:'0A1525'}}};
       }
     }
