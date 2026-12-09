@@ -7668,7 +7668,7 @@ function closeAddUserForm(){ formActive('page_roles',false); setDisp('add_user_c
 
 function buildCustomAccessChecks(selected){
   const wrap = document.getElementById('custom_access_checks');
-  const pageLabels = {item:'Master Item',price:'Item Price',exrate:'Exchange Rate',dlfoh:'DL-FOH',itemfg:'Master Item FG',kapasitas:'Master Route',bom:'COGS Calculated',history:'COGS Approved',cogs:'COGS Summary',roles:'Access Role'};
+  const pageLabels = {item:'Master Item',price:'Item Price',exrate:'Exchange Rate',dlfoh:'DL-FOH',itemfg:'Master Item FG',kapasitas:'Master Route',masterbom:'Master BOM',bom:'COGS Calculated',history:'COGS Approved',cogs:'COGS Summary',roles:'Access Role',template:'Template Machine Line',guide:'Panduan'};
   wrap.innerHTML = ALL_PAGES.map(p=>`
     <label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;cursor:pointer;padding:.3rem .6rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
       <input type="checkbox" id="chk_${p}" ${selected.includes(p)?'checked':''} style="accent-color:var(--cyan)"> ${pageLabels[p]||p}
@@ -7733,7 +7733,7 @@ function _doRenderUsers(){
   // Render tabel user dari USERS array (sudah di-sync dari server jika online)
   const tbody = document.getElementById('roles_tbody');
   if(!tbody) return;
-  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles',cogs:'COGS',masterbom:'MasterBOM',guide:'Guide'};
+  const pageLabels={item:'Item',price:'Price',exrate:'ExRate',dlfoh:'DL-FOH',itemfg:'Item FG',kapasitas:'Kap',bom:'BOM',history:'History',roles:'Roles',cogs:'COGS',masterbom:'MasterBOM',template:'MachineLine',guide:'Guide'};
   // Role sistem bawaan yang sudah hardcoded di ROLES_CONFIG
   const SYSTEM_ROLES = new Set(['admin','editor','finance_director','sales_director','vp_director','approver','viewer']);
   tbody.innerHTML = USERS.map(u=>{
@@ -7792,7 +7792,8 @@ function renderRoles(){try{
 const PAGE_LABELS_SHORT = {
   price:'Item Price', exrate:'Exch. Rate', dlfoh:'DL-FOH',
   itemfg:'Item FG', kapasitas:'Master Route', masterbom:'Master BOM',
-  bom:'COGS Calculated', history:'COGS Approved', cogs:'COGS Summary', roles:'Access Role', guide:'Panduan'
+  bom:'COGS Calculated', history:'COGS Approved', cogs:'COGS Summary',
+  roles:'Access Role', template:'Machine Line', guide:'Panduan'
 };
 
 // Label badge warna tiap level akses
