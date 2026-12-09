@@ -1460,8 +1460,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <!-- oninput: update lengthQty semua group dan recalc DL-FOH -->
               <input class="finput" type="number" id="bom_fiber_qty" placeholder="0" oninput="onBomLengthQtyChange(this.value)">
             </div>
-            <!-- Price ID dihapus sesuai permintaan -->
-            <input type="hidden" id="bom_price_id" value="">
             <!-- Hidden: field lama (project, fiber_cnt, buffer_qty, fiber_qty, master_bom_id, master_route_id) dihapus dari UI -->
             <input type="hidden" id="bom_project" value="">
             <input type="hidden" id="bom_fiber_cnt" value="0">
@@ -2518,11 +2516,10 @@ window.serverLogout = async function() {
 
 // ── Load ALL data from server → fully replace in-memory DB ──
 window.loadAllData = async function() {
-  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolesConfig, rolePerms, templates] = await Promise.all([
+  const [itemPrices, fgItems, itemfg, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolesConfig, rolePerms, templates] = await Promise.all([
     apiGet('/item-prices'),           // item_prices sekarang menggantikan items sebagai master data
     apiGet('/items/fg'),              // master FG (is_fg=1) untuk dropdown item code di Master BOM
     apiGet('/item-fg'),               // Master Item FG lengkap beserta machine lines
-    apiGet('/prices'),
     apiGet('/exrates'),
     apiGet('/dlfoh'),
     apiGet('/mesin'),
@@ -2542,7 +2539,7 @@ window.loadAllData = async function() {
   DB_fgItems     = fgItems     || [];  // master FG untuk lookup item code di Master BOM
   DB.itemfg      = itemfg      || [];  // Master Item FG dengan machines
   DB.items       = [];                 // tidak lagi digunakan — lookup pakai DB_itemPrices
-  DB.prices      = prices      || [];
+  DB.prices      = [];                 // dihapus — tidak digunakan lagi
   DB.exrates     = exrates     || [];
   DB.dlfoh       = dlfoh       || [];  // refresh setelah setiap loadAllData
   DB.mesin       = mesin       || [];
@@ -2601,14 +2598,13 @@ window.loadAllData = async function() {
   // Sync sequence counters to avoid ID collisions
   if (seqs) {
     try { if (typeof itemSeq  !== 'undefined') itemSeq  = seqs.item      || 0; } catch(e){}
-    try { if (typeof priceSeq !== 'undefined') priceSeq = seqs.price     || 0; } catch(e){}
     try { if (typeof kapSeq   !== 'undefined') kapSeq   = seqs.kap       || 0; } catch(e){}
     try { if (typeof mbomSeq  !== 'undefined') mbomSeq  = seqs.masterbom || 0; } catch(e){}
     try { if (typeof bomSeq   !== 'undefined') bomSeq   = seqs.bom       || 0; } catch(e){}
   }
 
   console.log('✅ DB loaded from server:', {
-    itemPrices: DB_itemPrices.length, prices: DB.prices.length,
+    itemPrices: DB_itemPrices.length,
     mesin: DB.mesin.length, bom: DB.bom.length, cogs: DB.cogs.length,
   });
 
@@ -2641,7 +2637,6 @@ window.loadAllData = async function() {
 // ── API operations ──
 window.API = {
   items:     { create: d => apiPost('/items',d),      update: (id,d) => apiPut('/items/'+id,d),      delete: id => apiDelete('/items/'+id) },
-  prices:    { create: d => apiPost('/prices',d),     update: (id,d) => apiPut('/prices/'+id,d),     delete: id => apiDelete('/prices/'+id) },
   exrates:   { create: d => apiPost('/exrates',d),    update: (id,d) => apiPut('/exrates/'+id,d),    delete: id => apiDelete('/exrates/'+id) },
   dlfoh:     { create: d => apiPost('/dlfoh',d),      update: (id,d) => apiPut('/dlfoh/'+id,d),      delete: id => apiDelete('/dlfoh/'+id) },
   mesin:     { create: d => apiPost('/mesin',d),      update: (id,d) => apiPut('/mesin/'+id,d),      delete: id => apiDelete('/mesin/'+id) },
@@ -2737,7 +2732,7 @@ const DB = {
   rolesConfig: [], // daftar role dari server (sistem + custom)
 };
 
-let itemSeq=0, priceSeq=0, kapSeq=0, bomSeq=0;
+let itemSeq=0, kapSeq=0, bomSeq=0;
 
 // Search modal state
 let sm_type='', sm_cb=null, sm_field='', sm_nameField='';
@@ -2867,7 +2862,6 @@ function buildSearchData(type){
     // Semua lookup item sekarang dari DB_itemPrices
     sm_data=DB_itemPrices.map(p=>({code:p.item_code,name:p.item_name||p.item_code,sub:p.uom||p.item_uom||''}));
   }
-  else if(type==='price') sm_data=DB.prices.map(p=>({code:p.id,name:p.created_dt||p.created||'',sub:p.lines.length+' lines'}));
   else if(type==='exrate') sm_data=DB.exrates.map(e=>({code:e.currency_id,name:e.currency_id,sub:latestRate(e)}));
   else if(type==='dlfoh') sm_data=DB.dlfoh.map(d=>({code:d.catid,name:d.desc,sub:d.type+' | Rate: Rp '+Number(d.rate_process||d.rate||0).toLocaleString('id-ID')}));
   else if(type==='kap') sm_data=DB.kap.map(k=>({code:k.id,name:k.item_name,sub:k.proses+' | '+(DB.mesin.find(m=>m.machine_id===k.mesin)||{machine_name:k.mesin}).machine_name}));
@@ -3044,11 +3038,6 @@ function selectSearchResult(code,name){
     }
     sm_extra=null; closeSearchModal(); return;
   }
-  // Price ID select for BOM header
-  if(sm_type==='price'){
-    onBomPriceSelect(code);
-    closeSearchModal(); return;
-  }
   closeSearchModal();
 }
 function closeSearchModal(){(function(){const _e=ge('searchModal');if(_e)_e.classList.remove('open');})(); sm_extra=null;}
@@ -3081,173 +3070,6 @@ function recordHistory(type,id,field,oldv,newv){
 // Semua data item dikelola melalui halaman Item Price
 function openItemForm(){toast('Master Item sudah dihapus. Kelola item melalui menu Item Price.','info');}
 function renderItems(){} // stub agar tidak error jika dipanggil dari tempat lain
-
-// ═══════════════════════════════════════════
-// PURCHASE PRICE
-// ═══════════════════════════════════════════
-let priceLines=[]; // legacy — item prices now in DB_itemPrices
-function openPriceForm(id){try{
-  if(!canEditPage('price')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
-  formActive('page_price',true);
-  priceLines=[];
-  setDisp('price_form_card','');
-  setVal('price_edit_id','');
-  if(id){
-    // If connected to server, reload fresh data for this price
-    const openWithRec=function(rec){
-      if(!rec){toast('Data price tidak ditemukan.','error');return;}
-      setText('price_form_title','Edit Purchase Price — '+rec.id);
-      setVal('price_edit_id',id);
-      setVal('price_id_disp',rec.id);
-      setVal('price_created',rec.created_dt||rec.created||'');
-      // Normalize lines from MySQL (strip price_id field, keep data fields)
-      priceLines=(rec.lines||[]).map(function(l){return {
-        item_code:l.item_code||'', item_name:l.item_name||'',
-        qty:parseFloat(l.qty)||0, currency:l.currency||'USD',
-        price:parseFloat(l.price)||0, hedging:parseFloat(l.hedging)||0,
-        landed:parseFloat(l.landed)||0,
-        modified_by:l.modified_by||'', modified_dt:l.modified_dt||'',
-      };});
-      renderPriceLines();
-      document.getElementById('price_form_card').scrollIntoView({behavior:'smooth'});
-    };
-    if(typeof API!=='undefined'){
-      // Reload fresh from server to get latest lines
-      apiGet('/prices').then(function(prices){
-        DB.prices=prices;
-        openWithRec(prices.find(function(p){return p.id===id;}));
-      }).catch(function(){
-        openWithRec(DB.prices.find(function(p){return p.id===id;}));
-      });
-      return;
-    }
-    openWithRec(DB.prices.find(function(p){return p.id===id;}));
-  } else {
-    setText('price_form_title','Tambah Purchase Price');
-    const newId='PRC-'+(++priceSeq).toString().padStart(4,'0');
-    setVal('price_id_disp',newId);
-    setVal('price_created',nowStr());
-    renderPriceLines();
-    document.getElementById('price_form_card').scrollIntoView({behavior:'smooth'});
-  }
-}catch(e){console.warn("openPriceForm:",e);}}
-function closePriceForm(){try{
-  formActive('page_price',false);
-  setDisp('price_form_card','none');priceLines=[];
-  // Hide audit columns when closing form
-  document.querySelectorAll('.price-audit-col').forEach(function(el){el.style.display='none';});
-}catch(e){console.warn("closePriceForm:",e);}}
-function addPriceLine(){
-  priceLines.push({item_code:'',item_name:'',qty:0,currency:'USD',price:0,hedging:0,landed:0});
-  renderPriceLines();
-}
-function renderPriceLines(){
-  const tbody=document.getElementById('price_lines_body');
-  tbody.innerHTML=priceLines.map((l,i)=>`
-    <tr>
-      <td>
-        <div style="display:flex;gap:.3rem;align-items:center">
-          <input class="li-input" style="width:90px" value="${l.item_code}" placeholder="Kode..."
-            oninput="priceLines[${i}].item_code=this.value;autofillPriceItem(${i})">
-          <button class="btn btn-ghost btn-xs" onclick="openSearchModal('item','pl_code_${i}','pl_name_${i}');setTimeout(()=>{document.getElementById('pl_code_${i}')&&document.getElementById('pl_code_${i}').dispatchEvent(new Event('change'))},100)" style="padding:.2rem .4rem;font-size:.7rem">🔍</button>
-          <input type="hidden" id="pl_code_${i}" value="${l.item_code}">
-          <input type="hidden" id="pl_name_${i}" value="${l.item_name}">
-        </div>
-      </td>
-      <td><input class="li-input" id="pl_nm_${i}" value="${l.item_name}" readonly placeholder="Auto"></td>
-      <td><input class="li-input" type="number" step="0.01" style="width:70px" value="${l.qty}" oninput="priceLines[${i}].qty=this.value"></td>
-      <td>
-        <div style="display:flex;gap:.3rem;align-items:center">
-          <input class="li-input" style="width:60px" value="${l.currency}" id="pl_cur_${i}" placeholder="USD"
-            oninput="priceLines[${i}].currency=this.value">
-          <button class="btn btn-ghost btn-xs" onclick="openSearchModal('exrate','pl_cur_${i}',null)" style="padding:.2rem .4rem;font-size:.7rem">🔍</button>
-        </div>
-      </td>
-      <td><input class="li-input" type="number" step="0.01" style="width:90px" value="${l.price}" oninput="priceLines[${i}].price=this.value"></td>
-      <td><input class="li-input" type="number" step="0.01" style="width:70px" value="${l.hedging}" oninput="priceLines[${i}].hedging=this.value"></td>
-      <td><input class="li-input" type="number" step="0.01" style="width:70px" value="${l.landed}" oninput="priceLines[${i}].landed=this.value"></td>
-      <td><button class="btn btn-danger btn-xs" onclick="priceLines.splice(${i},1);renderPriceLines()">✕</button></td>
-    </tr>
-  `).join('');
-  // wire hidden inputs
-  priceLines.forEach((l,i)=>{
-    const ci=document.getElementById('pl_code_'+i);
-    const ni=document.getElementById('pl_name_'+i);
-    if(ci) ci.addEventListener('change',()=>{priceLines[i].item_code=ci.value;autofillPriceItem(i,ci.value,ni.value);});
-    if(ni) ni.addEventListener('change',()=>{priceLines[i].item_name=ni.value;const el=document.getElementById('pl_nm_'+i);if(el)el.value=ni.value;});
-  });
-}
-function updateExrateConv(i){
-  var usdR=getLatestRate('USD');
-  var curId=(ge('exrate_currency_id')||{value:''}).value.toUpperCase().trim();
-  var rateVal=exrateLines[i]?parseFloat(exrateLines[i].rate)||0:0;
-  var conv='—';
-  if(curId==='USD'){conv=(1).toFixed(3);}
-  else if(usdR>0&&rateVal>0){conv=(rateVal/usdR).toFixed(3);}
-  var el=document.getElementById('er_conv_'+i);
-  if(el) el.textContent=conv;
-}
-function autofillPriceItem(i, forcedCode, forcedName){
-  const code=forcedCode||priceLines[i].item_code;
-  // Lookup dari DB_itemPrices — Master Item sudah dihapus
-  const item=DB_itemPrices.find(p=>p.item_code===code);
-  if(item){
-    priceLines[i].item_name=item.item_name||'';
-    const nm=document.getElementById('pl_nm_'+i);
-    if(nm) nm.value=item.item_name||'';
-  }
-  if(forcedName){priceLines[i].item_name=forcedName;const nm=document.getElementById('pl_nm_'+i);if(nm)nm.value=forcedName;}
-}
-function savePrice(){try{
-  const editId=document.getElementById('price_edit_id').value;
-  const id=document.getElementById('price_id_disp').value;
-  const created=document.getElementById('price_created').value;
-  const lines=JSON.parse(JSON.stringify(priceLines));
-  if(typeof API!=='undefined'){
-    if(editId){
-      apiSave(API.prices.update(editId,{lines}),function(){toast('Purchase Price diupdate.','success');closePriceForm();loadAllData().then(function(){renderPrices();updateCounts();});});
-    } else {
-      apiSave(API.prices.create({id,lines}),function(){toast('Purchase Price disimpan.','success');closePriceForm();loadAllData().then(function(){renderPrices();updateCounts();});});
-    }
-    return;
-  }
-  if(editId){
-    const rec=DB.prices.find(p=>p.id===editId);
-    if(rec){rec.lines=JSON.parse(JSON.stringify(priceLines));rec.updated=nowStr();}
-    toast('Purchase Price diupdate.','success');
-  } else {
-    DB.prices.push({id,created,updated:nowStr(),lines:JSON.parse(JSON.stringify(priceLines))});
-    toast('Purchase Price disimpan.','success');
-  }
-  closePriceForm(); renderPrices(); updateCounts();
-}catch(e){console.warn("savePrice:",e);}}
-function deletePrice(id){
-  if(!confirm('Hapus?')) return;
-  if(typeof API!=='undefined'){apiSave(API.prices.delete(id),function(){DB.prices=DB.prices.filter(p=>p.id!==id);renderPrices();updateCounts();toast('Price dihapus.','info');});return;}
-  DB.prices=DB.prices.filter(p=>p.id!==id);
-  renderPrices(); updateCounts();
-}
-let priceFilter='';
-function filterPrices(v){priceFilter=v.toLowerCase();renderPrices();}
-function renderPrices(){try{
-  initColState('price');
-  const w=document.getElementById('coltoggle_price');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('price');
-  const thead=document.getElementById('price_thead');
-  if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'price\',this.checked)" title="Pilih Semua"></th>'+[col('price','id')&&'<th>Price ID</th>',col('price','created')&&'<th>Created</th>',col('price','lines')&&'<th>Jumlah Lines</th>',col('price','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
-  const tbody=document.getElementById('price_tbody');
-  if(!tbody) return; // elemen belum ada di DOM (halaman belum aktif)
-  const rows=DB.prices.filter(p=>!priceFilter||p.id.toLowerCase().includes(priceFilter));
-  setText('price_count',DB.prices.length);
-  const span=COL_DEFS.price.filter(c=>colState.price[c.key]!==false).length;
-  if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">💲</div><p>Belum ada data purchase price.</p></div></td></tr>`;return;}
-  tbody.innerHTML=rows.map(p=>`<tr>
-      <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('price',p.id)?' checked':''} onchange="toggleRowSelect('price','${p.id}',this.checked)"></td>
-    ${col('price','id')?`<td><span class="run-num">${p.id}</span></td>`:''}
-    ${col('price','created')?`<td class="muted mono" style="font-size:.72rem">${p.created_dt||p.created||'—'}</td>`:''}
-    ${col('price','lines')?`<td><span class="badge badge-amber">${p.lines.length} lines</span></td>`:''}
-    ${col('price','action')?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewPriceDetail('${p.id}')">👁</button>${canEditPage('price')?`<button class="btn btn-amber btn-xs" onclick="openPriceForm('${p.id}')">✏</button>`:''}${canDeletePage('price')?`<button class="btn btn-danger btn-xs" onclick="deletePrice('${p.id}')">🗑</button>`:''}</div></td>`:''}
-  </tr>`).join('');
-}catch(e){console.warn("renderPrices:",e);}}
 
 // ═══════════════════════════════════════════
 // EXCHANGE RATE
@@ -4256,8 +4078,6 @@ function openBomForm(id){try{
     setVal('bom_product_code',rec.product_code||'');
     // bomUsdRate selalu diambil dari master exchange terbaru saat edit/buka form
     bomUsdRate=getLatestRate('USD')||parseFloat(rec.usd_rate_snapshot);
-    // Restore price_id agar autoFillPrice bisa jalan saat renderBomGroups
-    setVal('bom_price_id', rec.price_id||'');
     // Restore item_code FG dan routing snapshot
     setVal('bom_item_code', rec.item_code||'');
     setVal('bom_item_code_name', rec.item_code ? (DB.kap.find(k=>k.item_code===rec.item_code)||{item_name:''}).item_name||'' : '');
@@ -4503,7 +4323,6 @@ function viewHistoryBomFull(id){try{
     setVal('bom_fiber_cnt',bom.fiber_cnt||'');
     setVal('bom_buffer_qty',bom.buffer_qty||'');
     setVal('bom_fiber_qty',bom.fiber_qty||'');
-    setVal('bom_price_id',bom.price_id||'');
     setVal('bom_master_bom_id',bom.master_bom_id||'');
     setVal('bom_master_route_id',bom.master_route_id||'');
     setVal('bom_product_code',bom.product_code||'');
@@ -4745,9 +4564,7 @@ function renderBomGroups(){
     g.lines.forEach((l,lIdx)=>{
       if(l.item_code && (parseFloat(l.price)||0)===0){
         const row=_bmgCont.querySelector('tr[data-g="'+gIdx+'"][data-l="'+lIdx+'"]');
-        // 1. Coba dari purchase price record yang dipilih di BOM
-        autoFillPrice(gIdx,lIdx,row,l);
-        // 2. Fallback: dari master item_prices jika masih 0
+        // Auto-fill dari master item_prices jika price masih 0
         if((parseFloat(l.price)||0)===0 && typeof DB_itemPrices!=='undefined'){
           const ip=DB_itemPrices.find(p=>p.item_code===l.item_code);
           if(ip && (parseFloat(ip.price)||0)>0){
@@ -5123,14 +4940,12 @@ function onBomLineItemCode(gIdx,lIdx,code,forcedName){
       row.querySelector('.bom-line-landed').value=l.landed;
       console.log('[BOMLine] price filled from item_prices: '+l.price);
     } else {
-      console.log('[BOMLine] item found but price=0 in item_prices, trying autoFillPrice');
+      console.log('[BOMLine] item found but price=0 in item_prices');
     }
   } else {
     console.log('[BOMLine] item NOT found in DB_itemPrices (total items: '+DB_itemPrices.length+')');
   }
   if(forcedName){row.querySelector('.bom-line-name').value=forcedName;l.item_name=forcedName;}
-  // Override dari purchase price record jika ada (prioritas lebih tinggi)
-  autoFillPrice(gIdx,lIdx,row,l);
   recalcBomLine(gIdx,lIdx);
 }
 
@@ -5148,53 +4963,8 @@ function onBomLineCurrencyChange(gIdx,lIdx,cur){
       if(l) l.exchange_rate=rateForCurrency;
     }
   }
-  autoFillPrice(gIdx,lIdx,row,l);
   recalcBomLine(gIdx,lIdx);
 }
-
-function autoFillPrice(gIdx,lIdx,row,l){
-  if(!row||!l) return;
-  const priceId=document.getElementById('bom_price_id').value;
-  const priceRec=DB.prices.find(p=>p.id===priceId);
-  if(!priceRec||!l.item_code) return;
-  // Match by item_code (currency-agnostic — currency comes FROM the price master)
-  const pl=priceRec.lines.find(pl=>pl.item_code===l.item_code);
-  if(!pl) return;
-  // Fill currency from purchase price first, then price/landed/hedging
-  const currencyInput=row.querySelector('.bom-line-currency');
-  const finalCurrency=pl.currency||l.currency||'USD';
-  if(currencyInput && pl.currency){
-    currencyInput.value=pl.currency;
-    l.currency=pl.currency;
-    // also update the hidden currency input used by search modal
-    const cuHidden=document.getElementById('__bcu_'+gIdx+'_'+lIdx);
-    if(cuHidden) cuHidden.value=pl.currency;
-  }
-  // Auto-fill RATE dari master exchange rate sesuai currency
-  const rateInput=row.querySelector('.bom-line-rate');
-  if(rateInput){
-    const rateForCur=getRateForLine(finalCurrency);
-    rateInput.value=rateForCur;
-    l.exchange_rate=rateForCur;
-  }
-  row.querySelector('.bom-line-price').value=pl.price;
-  row.querySelector('.bom-line-landed').value=pl.landed;
-  row.querySelector('.bom-line-hedging').value=pl.hedging;
-  Object.assign(l,{currency:finalCurrency, price:+pl.price, landed:+pl.landed, hedging:+pl.hedging});
-}
-
-function onBomPriceSelect(priceId){
-  (function(){const _e=ge('bom_price_id');if(_e)_e.value=priceId;})()
-  bomGroups.forEach((g,gIdx)=>{
-    g.lines.forEach((l,lIdx)=>{
-      const row=document.querySelector('tr[data-g="'+gIdx+'"][data-l="'+lIdx+'"]');
-      autoFillPrice(gIdx,lIdx,row,l);
-      recalcBomLine(gIdx,lIdx);
-    });
-  });
-}
-
-function onBomPriceSearch(){}
 
 // ── SUMMARIES ──
 function recalcSummaries(){try{
@@ -5389,7 +5159,7 @@ function renderBom(){try{
   const thead=document.getElementById('bom_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px;text-align:center"><input type="checkbox" class="sa-cb" onchange="toggleSelectAll(\'bom\',this.checked)" title="Pilih Semua"></th>'+[
     col('bom','bomid')&&'<th>BOM ID</th>',col('bom','product')&&'<th>Product</th>',
-    col('bom','customer')&&'<th>Customer</th>',col('bom','price')&&'<th>Price ID</th>',
+    col('bom','customer')&&'<th>Customer</th>',
     col('bom','mlines')&&'<th>Machine Lines</th>',col('bom','status')&&'<th>Status</th>',
     col('bom','cby')&&'<th>Created By</th>',col('bom','cdt')&&'<th>Created</th>',
     col('bom','mby')&&'<th>Modified By</th>',col('bom','mdt')&&'<th>Modified</th>',
@@ -5421,7 +5191,6 @@ function renderBom(){try{
       ${col('bom','bomid')?`<td><span class="run-num">${b.bomid}</span></td>`:''}
       ${col('bom','product')?(_ge?`<td><input class="ge-input" id="ge_bom_prod_${b.id}" value="${geEsc(b.product)}"></td>`:`<td><strong>${b.product}</strong></td>`):''}
       ${col('bom','customer')?(_ge?`<td><input class="ge-input" id="ge_bom_cust_${b.id}" value="${geEsc(b.customer||'')}"></td>`:`<td class="muted">${b.customer||'—'}</td>`):''}
-      ${col('bom','price')?(_ge?`<td><input class="ge-input" id="ge_bom_price_${b.id}" value="${geEsc(b.price_id||'')}" style="width:110px" placeholder="Price ID"></td>`:`<td>${b.price_id?'<span class="badge badge-amber">'+b.price_id+'</span>':'—'}</td>`):''}
       ${col('bom','mlines')?`<td>${(b.machine_lines||[]).map(ml=>mlBadge(ml)).join('<span style="color:var(--muted);margin:0 3px"> </span>')||'—'}</td>`:''}
       ${col('bom','status')?`<td><span class="badge ${statusBadge}" style="font-size:.65rem">${si.label}</span></td>`:''}
       ${col('bom','cby')?`<td class="audit-cell">${b.created_by||'—'}</td>`:''}
@@ -5548,7 +5317,7 @@ function setDisp(id,v){const e=ge(id);if(e)e.style.display=v;}
 // Toggle class form-active pada page — menyembunyikan actions-bar saat form create/edit terbuka
 function formActive(pageId,on){var pg=document.getElementById(pageId);if(pg)pg.classList.toggle('form-active',on);}
 function updateCounts(){try{
-  setText('price_count',DB.prices.length);
+  setText('price_count',DB_itemPrices.length);
   setText('exrate_count',DB.exrates.length);
   setText('dlfoh_count',DB.dlfoh.length);
   setText('mesin_count',DB.mesin.length);
@@ -6538,10 +6307,7 @@ function onMasterBomSelect(mbomId){
   }
 
   renderBomGroups();
-  // Re-apply price if already selected
-  const priceId=(ge('bom_price_id')||{value:''}).value;
-  if(priceId) onBomPriceSelect(priceId);
-  // Safety pass: pastikan semua IDR lines punya rate=1, apapun hasil autoFillPrice
+  // Safety pass: pastikan semua IDR lines punya rate=1
   (function(){
     const _c=document.getElementById('bom_machine_groups')||document;
     bomGroups.forEach(function(g,gIdx){
@@ -7085,47 +6851,6 @@ function confirmUpload(){
     });
     renderItemPrices(); updateCounts();
   }
-  else if(uploadType==='price'){
-    if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
-    const groups={};
-    uploadParsedData.forEach(r=>{
-      const pid=(r['PriceID']||'').trim();
-      if(!pid){skipped++;skippedReasons.push('Baris tanpa PriceID');return;}
-      if(!groups[pid]) groups[pid]=[];
-      groups[pid].push(r);
-    });
-    if(!Object.keys(groups).length){toast('Tidak ada PriceID yang valid di file.','error');return;}
-    const lines_map={};
-    Object.entries(groups).forEach(([pid,rows])=>{
-      lines_map[pid]=rows.map(r=>({
-        item_code:(r['ItemCode']||'').trim(),item_name:(r['ItemName']||'').trim(),
-        qty:parseNumCSV(r['Qty']),currency:(r['Currency']||'USD').trim(),
-        price:parseNumCSV(r['PricePerUnit']),hedging:parseNumCSV(r['Hedging']),landed:parseNumCSV(r['Landed']),
-      }));
-    });
-    if(useAPI){
-      const promises=[];
-      Object.entries(lines_map).forEach(([pid,lines])=>{
-        const existing=DB.prices.find(p=>p.id===pid);
-        if(existing){promises.push(API.prices.update(pid,{lines}).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(pid+': '+(e&&e.message||'Gagal update'));}))}
-        else{promises.push(API.prices.create({id:pid,lines}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(pid+': '+(e&&e.message||'Gagal simpan'));}))}
-      });
-      Promise.allSettled(promises).then(()=>{
-        closeUploadModal();
-        loadAllData().then(()=>{renderPrices();updateCounts();
-          showUploadResult('Import selesai: '+added+' ditambah, '+updated+' diupdate'+(skipped?', '+skipped+' dilewati':''),added,updated,skipped,skippedReasons);
-        });
-      });
-      return;
-    }
-    setUploadLoading(false);
-    Object.entries(lines_map).forEach(([pid,lines])=>{
-      const existing=DB.prices.find(p=>p.id===pid);
-      if(existing){existing.lines=lines;existing.updated=nowStr();updated++;}
-      else{const seqMatch=pid.match(/PRC-(\d+)/);if(seqMatch&&parseInt(seqMatch[1])>priceSeq)priceSeq=parseInt(seqMatch[1]);DB.prices.push({id:pid,created:nowStr(),updated:nowStr(),lines});added++;}
-    });
-    renderPrices(); updateCounts();
-  }
   else if(uploadType==='itemfg'){
     // Upload Master Item FG — ItemCode wajib; item ada → PUT update, baru → POST create
     if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
@@ -7652,7 +7377,6 @@ function doLogin(){
       toast('Memuat data...','info');
       loadAllData().then(function(){
         try{renderItems();}catch(e){}
-        try{renderPrices();}catch(e){}
         try{renderExrates();}catch(e){}
         try{renderDlfoh();}catch(e){}
         try{renderMesin();}catch(e){}
@@ -8598,7 +8322,6 @@ function viewBomDetail(id, src){try{
     <div><span style="color:var(--t3);font-size:.68rem">Status</span><div style="margin-top:.15rem"><span class="badge ${bom.status==='approved'?'badge-approved':bom.status==='rejected'?'badge-rejected':bom.status==='pending'?'badge-pending':'badge-cyan'}">${bom.status||'draft'}</span></div></div>
     <div><span style="color:var(--t3);font-size:.68rem">Customer</span><div>${bom.customer||'—'}</div></div>
     <div><span style="color:var(--t3);font-size:.68rem">Project</span><div>${bom.project||'—'}</div></div>
-    <div><span style="color:var(--t3);font-size:.68rem">Price ID</span><div>${bom.price_id?'<span class="badge badge-amber">'+bom.price_id+'</span>':'—'}</div></div>
     <div><span style="color:var(--t3);font-size:.68rem">Loose Tube Qty</span><div class="mono">${bom.fiber_cnt!=null&&bom.fiber_cnt!==''?Number(bom.fiber_cnt).toLocaleString('id-ID'):'—'}</div></div>
     <div><span style="color:var(--t3);font-size:.68rem">Buffer Qty</span><div class="mono">${bom.buffer_qty!=null&&bom.buffer_qty!==''?Number(bom.buffer_qty).toLocaleString('id-ID'):'—'}</div></div>
     <div><span style="color:var(--t3);font-size:.68rem">Length Qty</span><div class="mono">${bom.fiber_qty!=null&&bom.fiber_qty!==''?Number(bom.fiber_qty).toLocaleString('id-ID'):'—'}</div></div>
@@ -8936,7 +8659,7 @@ function setColVisible(tbl, key, vis){
   // update dropdown counter
   const btn=document.querySelector('#col_dd_'+tbl+' ~ .col-toggle-btn, .col-toggle-btn[onclick*="'+tbl+'"]');
   // re-render the table
-  const renders={item:renderItems,price:renderPrices,exrate:renderExrates,kap:renderKap,bom:renderBom,history:renderHistory};
+  const renders={item:renderItems,exrate:renderExrates,kap:renderKap,bom:renderBom,history:renderHistory};
   if(renders[tbl]) renders[tbl]();
   // rebuild dropdown to update counter
   const wrap=document.getElementById('coltoggle_'+tbl);
@@ -8954,44 +8677,6 @@ function openDetailModal(title, bodyHtml){
   if(el) el.innerHTML = bodyHtml;
   (function(){const _e=ge('bomDetailModal');if(_e)_e.classList.add('open');})();
 }
-
-// ── Purchase Price Detail ──
-function viewPriceDetail(id){
-  // Show audit columns when viewing detail
-  document.querySelectorAll('.price-audit-col').forEach(function(el){el.style.display='';});try{
-  const rec = DB.prices.find(p=>p.id===id);
-  if(!rec) return;
-  const rows = rec.lines.map(l=>`
-    <tr>
-      <td class="mono">${l.item_code||'—'}</td>
-      <td>${l.item_name||'—'}</td>
-      <td class="mono" style="text-align:right">${Number(l.qty||0).toLocaleString('id-ID')}</td>
-      <td style="text-align:center"><span class="badge badge-green">${l.currency||'USD'}</span></td>
-      <td class="mono" style="text-align:right">${fmt_num(l.price||0,3)}</td>
-      <td style="text-align:right"><span class="badge badge-amber">${fmt_num(l.hedging||0,3)}%</span></td>
-      <td style="text-align:right"><span class="badge badge-cyan">${fmt_num(l.landed||0,3)}%</span></td>
-    </tr>
-  `).join('');
-
-  const html = `
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;font-size:.8rem;margin-bottom:1rem;padding:.75rem;background:var(--s2);border-radius:var(--r);border:1px solid var(--b1)">
-      <div><span style="color:var(--t3);font-size:.7rem">Price ID</span><div style="font-family:var(--fm);color:var(--cyan);font-weight:600;margin-top:.15rem">${rec.id}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Created</span><div style="font-size:.75rem;margin-top:.15rem">${rec.created||'—'}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Jumlah Lines</span><div style="margin-top:.15rem"><span class="badge badge-amber">${rec.lines.length} items</span></div></div>
-    </div>
-    <div style="font-family:var(--fm);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:.5rem">Detail Item Price</div>
-    <div style="overflow-x:auto">
-      <table class="tbl" style="min-width:560px">
-        <thead><tr>
-          <th>Item Code</th><th>Item Name</th><th style="text-align:right">Qty</th>
-          <th style="text-align:center">Currency</th><th style="text-align:right">Price/Unit</th>
-          <th style="text-align:right">Hedging%</th><th style="text-align:right">Landed%</th>
-        </tr></thead>
-        <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--t3)">Tidak ada lines</td></tr>'}</tbody>
-      </table>
-    </div>`;
-  openDetailModal('Detail Purchase Price — '+rec.id, html);
-}catch(e){console.warn("viewPriceDetail:",e);}}
 
 // ── Exchange Rate Detail ──
 function viewExrateDetail(id){try{
@@ -9127,7 +8812,6 @@ function updateSaUI(tbl){
 function getAllIds(tbl){
   const maps={
     item:[],
-    price:DB.prices.map(x=>x.id),
     itemprice:DB_itemPrices.map(x=>x.item_code), // item_code sebagai primary key item price
     exrate:DB.exrates.map(x=>x.id),
     dlfoh:DB.dlfoh.map(x=>x.id),
@@ -9147,7 +8831,7 @@ function toggleSelectAll(tbl,checked){
   if(checked){ getAllIds(tbl).forEach(id=>sel.add(id)); }
   else { sel.clear(); }
   // re-render to sync row checkboxes
-  const renders={item:renderItems,price:renderPrices,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg,cogs:renderCogsList,template:renderTpl};
+  const renders={item:renderItems,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg,cogs:renderCogsList,template:renderTpl};
   if(renders[tbl]) renders[tbl]();
   updateSaUI(tbl);
 }
@@ -9178,11 +8862,6 @@ function _bulkDeleteAPI(ids, apiFn, onDone, onErr) {
 }
 
 // deleteSelectedItems dihapus — Master Item sudah tidak ada
-function deleteSelectedPrices(sel){
-  _bulkDeleteAPI([...sel], API.prices.delete.bind(API.prices),
-    function(){ DB.prices=DB.prices.filter(x=>!sel.has(x.id)); renderPrices(); updateCounts(); toast(sel.size+' price dihapus.','info'); },
-    function(){ loadAllData().then(function(){ renderPrices(); updateCounts(); }); });
-}
 function deleteSelectedExrates(sel){
   _bulkDeleteAPI([...sel], API.exrates.delete.bind(API.exrates),
     function(){ DB.exrates=DB.exrates.filter(x=>!sel.has(x.id)); renderExrates(); updateCounts(); toast(sel.size+' exchange rate dihapus.','info'); },
@@ -9338,13 +9017,6 @@ function seedData(){
     {id:'EXR-EUR',currency_id:'EUR',created:'01/01/2025 08:00',updated:'01/07/2025 09:00',
      lines:[{tanggal:'2025-07-01',rate:17300}]},
   ];
-  DB.prices=[
-    {id:'PRC-0001',created:'01/06/2025 10:00',updated:'01/06/2025 10:00',lines:[
-      {item_code:'RM-001',item_name:'Baja Lembaran 1.2mm',qty:1000,currency:'USD',price:1.15,hedging:2,landed:3},
-      {item_code:'RM-002',item_name:'Kawat Tembaga 2mm',qty:5000,currency:'USD',price:4.25,hedging:2,landed:3},
-      {item_code:'RM-003',item_name:'Serat Optik SM',qty:10000,currency:'USD',price:0.85,hedging:1.5,landed:2.5},
-    ]},
-  ];priceSeq=1;
   DB.dlfoh=[
     {id:'DLFOH-DL-001',catid:'DL-001',desc:'Direct Labour Coloring',type:'Labour',rate:95000,created:'01/01/2025 08:00',updated:'01/01/2025 08:00'},
     {id:'DLFOH-FOH-001',catid:'FOH-001',desc:'FOH Mesin Stranding',type:'Machine',rate:185000,created:'01/01/2025 08:00',updated:'01/01/2025 08:00'},
@@ -9363,7 +9035,6 @@ function seedData(){
     {id:'KAP-KAP-0001',kapid:'KAP-0001',item_code:'RM-003',item_name:'Serat Optik SM',tube:6,fiber:12,proses:'Stranding',machine_id:'M-STRAND-01',machine_name:'Mesin Stranding Line 1',jumlah_mesin:2,kecepatan:15.5,dl:3,efisiensi:85,notes:'Mesin utama untuk proses stranding SM',created:'01/01/2025 08:00',updated:'01/01/2025 08:00'},
   ];kapSeq=1;
   try{renderItems();}catch(e){}
-  try{renderPrices();}catch(e){}
   try{renderExrates();}catch(e){}
   try{renderDlfoh();}catch(e){}
   try{renderMesin();}catch(e){}
@@ -9407,7 +9078,6 @@ function seedData(){
         // Load ALL data fresh from server — no seedData
         loadAllData().then(function(){
           try{renderItems();}catch(e){}
-          try{renderPrices();}catch(e){}
           try{renderExrates();}catch(e){}
           try{renderDlfoh();}catch(e){}
           try{renderMesin();}catch(e){}
@@ -9523,7 +9193,6 @@ function updateDbInfoPanel() {
     if (el) el.textContent = (arr || []).length;
   }
   setCnt('dbi_cnt_itemprice',  DB_itemPrices);
-  setCnt('dbi_cnt_price',      DB.prices);
   setCnt('dbi_cnt_exrate',     DB.exrates);
   setCnt('dbi_cnt_dlfoh',      DB.dlfoh);
   setCnt('dbi_cnt_kap',        DB.kap);
@@ -9579,7 +9248,6 @@ document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && typeof loadAllData !== 'undefined' && typeof currentUser !== 'undefined' && currentUser) {
     loadAllData().then(function(){
       try{renderItems();}catch(e){}
-      try{renderPrices();}catch(e){}
       try{renderExrates();}catch(e){}
       try{renderDlfoh();}catch(e){}
       try{renderMesin();}catch(e){}
@@ -9681,7 +9349,6 @@ setInterval(function(){
       <!-- Data per Menu -->
       <div class="dbinfo-section-title">Total Data per Menu</div>
       <div class="dbinfo-row"><span class="dbinfo-label">Item Price</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_itemprice">0</span> record</span></span></div>
-      <div class="dbinfo-row"><span class="dbinfo-label">Harga Material (Price)</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_price">0</span> record</span></span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">Exchange Rate</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_exrate">0</span> record</span></span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">DL / FOH</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_dlfoh">0</span> record</span></span></div>
       <div class="dbinfo-row"><span class="dbinfo-label">Master Route (Kapasitas)</span><span class="dbinfo-val"><span class="dbinfo-count-badge"><span class="cnt" id="dbi_cnt_kap">0</span> record</span></span></div>
@@ -9775,25 +9442,6 @@ function getCogsBomData(bomId){
 
   var materialIDRSum = allLines.reduce(function(s, l) { return s + calcLineIDR(l); }, 0);
   var fiberIDRSum    = fiberLines.reduce(function(s, l) { return s + calcLineIDR(l); }, 0);
-
-  // Fallback: jika material semua 0 tapi BOM punya price_id, hitung dari price list
-  // (tanpa landed/hedging sesuai formula baru)
-  if (materialIDRSum === 0 && bom.price_id && DB.prices) {
-    var priceRec = DB.prices.find(function(p) { return p.id === bom.price_id; });
-    if (priceRec) {
-      allLines.forEach(function(l) {
-        var pl = (priceRec.lines || []).find(function(pl) { return pl.item_code === l.item_code; });
-        if (pl && (l.total_qty || 0) > 0) {
-          // Qty × item price × exchange rate (tanpa landed/hedging)
-          var lineRateFb = getRateForLine(pl.currency || 'USD');
-          l._calc_material_idr = (parseFloat(l.total_qty) || 0) * (parseFloat(pl.price) || 0) * lineRateFb;
-        }
-      });
-      var getMat = function(l) { return calcLineIDR(l) || (parseFloat(l._calc_material_idr) || 0); };
-      fiberIDRSum    = fiberLines.reduce(function(s, l) { return s + getMat(l); }, 0);
-      materialIDRSum = allLines.reduce(function(s, l) { return s + getMat(l); }, 0);
-    }
-  }
 
   var fiberUSD = usdRate > 0 ? fiberIDRSum / usdRate : 0;
   var totalUSD = usdRate > 0 ? materialIDRSum / usdRate : 0;
@@ -11502,13 +11150,12 @@ function geSaveAll(page) {
       if(!prodEl) return;
       var product=prodEl.value.trim()||rec.product||'';
       var customer=(document.getElementById('ge_bom_cust_'+id)||{}).value||rec.customer||'';
-      var price_id=(document.getElementById('ge_bom_price_'+id)||{}).value||rec.price_id||'';
       var payload={product,customer:customer.trim(),
         project:rec.project,fiber_cnt:rec.fiber_cnt,buffer_qty:rec.buffer_qty,fiber_qty:rec.fiber_qty,
-        price_id:price_id.trim()||null,master_bom_id:rec.master_bom_id,
+        master_bom_id:rec.master_bom_id,
         usd_rate_snapshot:getLatestRate('USD')||rec.usd_rate_snapshot,groups:rec.groups||[]};
       p=Promise.resolve(API.bom.update(id,payload))
-        .then(function(){rec.product=product;rec.customer=customer.trim();rec.price_id=price_id.trim()||null;saved++;})
+        .then(function(){rec.product=product;rec.customer=customer.trim();saved++;})
         .catch(function(){errors++;});
 
     } else if(page==='itemfg'){
@@ -11922,12 +11569,11 @@ function _fpApply(page) {
 
 // ── Save: BOM ────────────────────────────────────────────────────
 // PUT /bom/:id  →  { product, customer, project, fiber_cnt, buffer_qty, fiber_qty,
-//                    price_id, master_bom_id, usd_rate_snapshot, groups }
+//                    master_bom_id, usd_rate_snapshot, groups }
 // Hanya bisa edit jika status === 'draft'
 function geSaveBom(id) {
   var product =(document.getElementById('ge_bom_prod_'+id)||{}).value||'';
   var customer=(document.getElementById('ge_bom_cust_'+id)||{}).value||'';
-  var price_id=(document.getElementById('ge_bom_price_'+id)||{}).value||'';
   if(!product.trim()){toast('Product tidak boleh kosong','error');return;}
   var rec=DB.bom.find(function(r){return r.id==id||r.id===id;});
   if(!rec){toast('Data tidak ditemukan','error');return;}
@@ -11936,13 +11582,13 @@ function geSaveBom(id) {
     product:product.trim(), customer:customer.trim(),
     project:rec.project, fiber_cnt:rec.fiber_cnt,
     buffer_qty:rec.buffer_qty, fiber_qty:rec.fiber_qty,
-    price_id:price_id.trim()||null, master_bom_id:rec.master_bom_id,
+    master_bom_id:rec.master_bom_id,
     usd_rate_snapshot:getLatestRate('USD')||rec.usd_rate_snapshot,
     groups:rec.groups||[]
   };
   apiSave(API.bom.update(id,payload), function(){
     if(GE.bom!=='__all__') GE.bom=null;
-    rec.product=product.trim();rec.customer=customer.trim();rec.price_id=price_id.trim()||null;
+    rec.product=product.trim();rec.customer=customer.trim();
     renderBom();
     toast('BOM berhasil disimpan','success');
   });
