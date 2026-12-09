@@ -188,28 +188,31 @@ const TEMPLATES = {
     rows: [
       // KapasitasID dan ItemName tidak perlu diisi — di-generate/lookup otomatis oleh sistem
       // Satu ItemCode bisa punya banyak baris (per MachineLine); SetupTime opsional
-      ['ItemCode','MachineLine','DurationProcess','SetupTime'],
-      ['FG-003','Stranding','2.500','0.500'],
-      ['FG-003','Jacketing','1.000','0.250'],
-      ['FG-004','Jacketing','3.250','0.000'],
+      // TemplateID opsional — link ke machine line template yang digunakan item FG ini
+      ['ItemCode','MachineLine','DurationProcess','SetupTime','TemplateID'],
+      ['FG-003','Stranding','2.500','0.500','TPL-0001'],
+      ['FG-003','Jacketing','1.000','0.250','TPL-0001'],
+      ['FG-004','Jacketing','3.250','0.000',''],
     ],
   },
   masterbom: {
     filename: 'template_masterbom.csv',
     delimiter: ';', // Titik koma agar Excel Indonesia tidak salah baca kolom sebagai satu kolom
     rows: [
-      ['BOMCode','BOMName','FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq'],
-      ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','',''],
+      // TemplateID & Description hanya relevan di baris RowType=BOM (header level per FG item)
+      ['BOMCode','BOMName','FGItemCode','RowType','MachineID','RouteID','CapacityPerHour','OvenHeadPct','FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty','ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty','DLFOHCode','DLFOHType','Pcs','Seq','TemplateID','Description'],
+      ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','','','TPL-0001','Cable Fiber 12F SM'],
     ],
   },
   // Template Item FG: satu baris per item, machine lines dipisahkan "|"
+  // TemplateID = id template machine line; MasterBomID = bomid masterbom; MasterRouteID = kapid kapasitas
   itemfg: {
     filename: 'template_itemfg.csv',
     delimiter: ';', // titik koma agar Excel Indonesia tidak salah baca
     rows: [
-      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine'],
-      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing'],
-      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing'],
+      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine','TemplateID','MasterBomID','MasterRouteID'],
+      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing','TPL-0001','MBOM-0001','KAP-0001'],
+      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing','TPL-0001','MBOM-0002','KAP-0002'],
     ],
   },
 };
