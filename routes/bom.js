@@ -96,14 +96,15 @@ router.get('/masterbom', requireAuth, async (req,res) => {
 
 router.post('/masterbom', requireEdit, async (req,res) => {
   try {
-    const {product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,groups} = req.body;
+    const {product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,template_id,groups} = req.body;
     if(!product) return res.status(400).json({error:'Product Name wajib.'});
     if(!groups?.length) return res.status(400).json({error:'Minimal 1 Machine Line.'});
     const seq   = await nextSeq('masterbom');
     const bomid = 'MBOM-'+String(seq).padStart(4,'0');
     const id    = 'MBOMDOC-'+bomid;
-    await query(`INSERT INTO masterbom (id,bomid,product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id,bomid,product,product_code||'',fiber_cnt||'',buffer_qty||'',fiber_qty||'',no_spec||'',who(req),now(),who(req),now()]);
+    await query(
+      `INSERT INTO masterbom (id,bomid,product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,template_id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [id,bomid,product,product_code||'',fiber_cnt||'',buffer_qty||'',fiber_qty||'',no_spec||'',template_id||'',who(req),now(),who(req),now()]);
     await insertMBomGroups(id,groups);
     res.json({id,bomid});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -111,9 +112,10 @@ router.post('/masterbom', requireEdit, async (req,res) => {
 
 router.put('/masterbom/:id', requireEdit, async (req,res) => {
   try {
-    const {product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,groups} = req.body;
-    await query(`UPDATE masterbom SET product=?,product_code=?,fiber_cnt=?,buffer_qty=?,fiber_qty=?,no_spec=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [product,product_code||'',fiber_cnt||'',buffer_qty||'',fiber_qty||'',no_spec||'',who(req),now(),req.params.id]);
+    const {product,product_code,fiber_cnt,buffer_qty,fiber_qty,no_spec,template_id,groups} = req.body;
+    await query(
+      `UPDATE masterbom SET product=?,product_code=?,fiber_cnt=?,buffer_qty=?,fiber_qty=?,no_spec=?,template_id=?,modified_by=?,modified_dt=? WHERE id=?`,
+      [product,product_code||'',fiber_cnt||'',buffer_qty||'',fiber_qty||'',no_spec||'',template_id||'',who(req),now(),req.params.id]);
     await deleteMBomGroups(req.params.id);
     await insertMBomGroups(req.params.id, groups||[]);
     res.json({ok:true});
@@ -162,31 +164,32 @@ async function insertMBomGroups(mbomId, groups) {
   }
 }
 
-// Helper: simpan routing snapshot ke bom_routing dari kapasitas.notes
+// Helper: simpan routing snapshot ke bom_routing dari kap_lines table
 // Jika masterRouteId (kapid) diberikan, gunakan kapasitas spesifik itu.
 // Fallback ke kapasitas pertama yang cocok item_code.
-// kapasitas.notes berisi JSON: [{machine_line, duration, setup}]
 async function insertBomRoutingFromKap(bomId, itemCode, masterRouteId) {
   // Prioritaskan master_route_id (kapid spesifik), fallback ke item_code
-  let kap = null;
+  let kapId = null;
   if (masterRouteId) {
-    [kap] = await query(`SELECT notes FROM kapasitas WHERE kapid = ? LIMIT 1`, [masterRouteId]);
+    const [kap] = await query(`SELECT id FROM kapasitas WHERE kapid = ? LIMIT 1`, [masterRouteId]);
+    if (kap) kapId = kap.id;
   }
-  if (!kap && itemCode) {
-    // Fallback: kapasitas pertama yang cocok dengan item_code (diurutkan kapid)
-    [kap] = await query(`SELECT notes FROM kapasitas WHERE item_code = ? ORDER BY kapid LIMIT 1`, [itemCode]);
+  if (!kapId && itemCode) {
+    const [kap] = await query(`SELECT id FROM kapasitas WHERE item_code = ? ORDER BY kapid LIMIT 1`, [itemCode]);
+    if (kap) kapId = kap.id;
   }
-  if (!kap) return;
-  let lines = [];
-  try { lines = JSON.parse(kap.notes || '[]'); } catch (e) { return; }
+  if (!kapId) return;
+
+  // Baca dari kap_lines table (pengganti kapasitas.notes JSON)
+  const lines = await query(`SELECT machine_line, process_time, setup_time FROM kap_lines WHERE kap_id=? ORDER BY sort_order`, [kapId]);
 
   let sortIdx = 0;
   for (const r of lines) {
     const machineLine = r.machine_line || '';
-    if (!machineLine) continue; // skip baris tanpa machine_line
+    if (!machineLine) continue;
 
-    const processTime = parseFloat(r.duration) || 0;
-    const setupTime   = parseFloat(r.setup)    || 0;
+    const processTime = parseFloat(r.process_time) || 0;
+    const setupTime   = parseFloat(r.setup_time)   || 0;
     const factor      = 1;
     // total_hour = process_time × factor + setup_time (sama untuk DL, VFOH, FFOH pada machine_line yang sama)
     const totalHour   = processTime * factor + setupTime;

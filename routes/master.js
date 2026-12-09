@@ -404,10 +404,93 @@ router.delete('/mesin/:id', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// ── MACHINE LINE TEMPLATES ──
+
+// GET semua template + lines
+router.get('/machine-line-templates', requireAuth, async (req,res) => {
+  try {
+    const templates = await query(`SELECT * FROM machine_line_templates ORDER BY template_id`);
+    const lines     = await query(`SELECT * FROM machine_line_template_lines ORDER BY template_id, sort_order`);
+    // Grouping lines ke template masing-masing
+    const lineMap = {};
+    for (const l of lines) (lineMap[l.template_id] ??= []).push(l);
+    res.json(templates.map(t => ({...t, lines: lineMap[t.id] || []})));
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// POST buat template baru — template tidak dapat diubah setelah dibuat
+router.post('/machine-line-templates', requireEdit, async (req,res) => {
+  try {
+    const {template_id, template_name, lines} = req.body;
+    if (!template_id || !template_name) return res.status(400).json({error:'Template ID dan Template Name wajib.'});
+    if (!Array.isArray(lines) || lines.length === 0)
+      return res.status(400).json({error:'Minimal satu machine line wajib diisi.'});
+
+    const ex = await query(`SELECT id FROM machine_line_templates WHERE template_id=?`, [template_id]);
+    if (ex.length) return res.status(400).json({error:'Template ID sudah ada.'});
+
+    const seq = await nextSeq('template');
+    const id  = 'TPL-'+String(seq).padStart(4,'0');
+    await query(
+      `INSERT INTO machine_line_templates (id, template_id, template_name, created_by, created_dt, modified_by, modified_dt) VALUES (?,?,?,?,?,?,?)`,
+      [id, template_id, template_name, who(req), now(), who(req), now()]
+    );
+    for (let i = 0; i < lines.length; i++) {
+      const ml = (lines[i].machine_line || '').trim();
+      if (!ml) continue;
+      await query(`INSERT INTO machine_line_template_lines (template_id, machine_line, sort_order) VALUES (?,?,?)`,
+        [id, ml, i]);
+    }
+    res.json({id, template_id, template_name});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
+// DELETE template — tolak jika sudah digunakan
+router.delete('/machine-line-templates/:id', requireDelete, async (req,res) => {
+  try {
+    const [tpl] = await query(`SELECT template_id FROM machine_line_templates WHERE id=?`, [req.params.id]);
+    if (!tpl) return res.status(404).json({error:'Template tidak ditemukan.'});
+    // Cek pemakaian di masterbom, kapasitas, items
+    const used = await Promise.all([
+      query(`SELECT 1 FROM masterbom  WHERE template_id=? LIMIT 1`, [req.params.id]),
+      query(`SELECT 1 FROM kapasitas  WHERE template_id=? LIMIT 1`, [req.params.id]),
+      query(`SELECT 1 FROM items      WHERE is_fg=1 AND master_bom_id!='' LIMIT 1`),
+    ]);
+    if (used[0].length || used[1].length)
+      return res.status(400).json({error:'Template sudah digunakan, tidak dapat dihapus.'});
+    await query(`DELETE FROM machine_line_templates WHERE id=?`, [req.params.id]);
+    res.json({ok:true});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
 // ── KAPASITAS ──
+
+// Helper: load kap_lines untuk satu kap_id
+async function getKapLines(kap_id) {
+  return query(`SELECT id, machine_line, process_time, setup_time, sort_order FROM kap_lines WHERE kap_id=? ORDER BY sort_order, id`, [kap_id]);
+}
+
+// Helper: ganti kap_lines (delete-then-insert)
+async function replaceKapLines(kap_id, lines) {
+  await query(`DELETE FROM kap_lines WHERE kap_id=?`, [kap_id]);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    await query(
+      `INSERT INTO kap_lines (kap_id, machine_line, process_time, setup_time, sort_order) VALUES (?,?,?,?,?)`,
+      [kap_id, l.machine_line || '', l.process_time || 0, l.setup_time || 0, i]
+    );
+  }
+}
+
+// GET semua kapasitas + kap_lines masing-masing
 router.get('/kapasitas', requireAuth, async (req,res) => {
-  try { res.json(await query(`SELECT * FROM kapasitas ORDER BY kapid`)); }
-  catch(e) { res.status(500).json({error:e.message}); }
+  try {
+    const rows  = await query(`SELECT * FROM kapasitas ORDER BY kapid`);
+    const lines = await query(`SELECT * FROM kap_lines ORDER BY kap_id, sort_order, id`);
+    const lineMap = {};
+    for (const l of lines) (lineMap[l.kap_id] ??= []).push(l);
+    res.json(rows.map(r => ({...r, kap_lines: lineMap[r.id] || []})));
+  } catch(e) { res.status(500).json({error:e.message}); }
 });
 
 router.post('/kapasitas', requireEdit, async (req,res) => {
@@ -417,8 +500,11 @@ router.post('/kapasitas', requireEdit, async (req,res) => {
     const ex=await query(`SELECT id FROM kapasitas WHERE kapid=?`,[d.kapid]);
     if(ex.length) return res.status(400).json({error:'Kapasitas ID sudah ada.'});
     const id='KAP-'+d.kapid;
-    await query(`INSERT INTO kapasitas (id,kapid,item_code,item_name,proses,machine_id,machine_name,tube,fiber,kecepatan,dl,efisiensi,notes,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',who(req),now(),who(req),now()]);
+    // Simpan template_id; notes dipertahankan untuk backward-compat tapi tidak lagi jadi sumber data
+    await query(
+      `INSERT INTO kapasitas (id,kapid,item_code,item_name,proses,machine_id,machine_name,tube,fiber,kecepatan,dl,efisiensi,notes,template_id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),who(req),now()]);
+    await replaceKapLines(id, d.kap_lines || []);
     res.json({id,kapid:d.kapid});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -426,8 +512,10 @@ router.post('/kapasitas', requireEdit, async (req,res) => {
 router.put('/kapasitas/:id', requireEdit, async (req,res) => {
   try {
     const d=req.body;
-    await query(`UPDATE kapasitas SET item_code=?,item_name=?,proses=?,machine_id=?,machine_name=?,tube=?,fiber=?,kecepatan=?,dl=?,efisiensi=?,notes=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',who(req),now(),req.params.id]);
+    await query(
+      `UPDATE kapasitas SET item_code=?,item_name=?,proses=?,machine_id=?,machine_name=?,tube=?,fiber=?,kecepatan=?,dl=?,efisiensi=?,notes=?,template_id=?,modified_by=?,modified_dt=? WHERE id=?`,
+      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),req.params.id]);
+    await replaceKapLines(req.params.id, d.kap_lines || []);
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -454,6 +542,17 @@ router.delete('/kapasitas/:id', requireEdit, async (req,res) => {
 
 // ── SEQUENCES ──
 // ── MASTER ITEM FG ──
+
+// Helper: ambil machine lines dari template (untuk auto-sync)
+async function getTemplateMachines(template_id) {
+  if (!template_id) return [];
+  const lines = await query(
+    `SELECT machine_line, sort_order FROM machine_line_template_lines WHERE template_id=? ORDER BY sort_order`,
+    [template_id]
+  );
+  return lines.map(l => ({machine_line: l.machine_line}));
+}
+
 // Helper: load machine lines untuk satu item_code
 async function getFgMachines(item_code) {
   return query(`SELECT id,machine_line,sort_order FROM item_fg_machines WHERE item_code=? ORDER BY sort_order,id`, [item_code]);
@@ -473,9 +572,8 @@ async function replaceFgMachines(item_code, lines) {
 // GET semua FG item + machine lines masing-masing
 router.get('/item-fg', requireAuth, async (req,res) => {
   try {
-    const items = await query(`SELECT id,code,name,uom,loose_tube_qty,fiber_qty,total_fiber_qty,created_by,created_dt,modified_by,modified_dt FROM items WHERE is_fg=1 ORDER BY code`);
+    const items = await query(`SELECT id,code,name,uom,loose_tube_qty,fiber_qty,total_fiber_qty,template_id,master_bom_id,master_route_id,created_by,created_dt,modified_by,modified_dt FROM items WHERE is_fg=1 ORDER BY code`);
     const machines = await query(`SELECT item_code,machine_line,sort_order FROM item_fg_machines ORDER BY sort_order,id`);
-    // Gunakan Map untuk O(n) grouping — lebih efisien dari filter O(n×m)
     const machineMap = {};
     for (const m of machines) (machineMap[m.item_code] ??= []).push(m);
     const result = items.map(it => ({...it, machines: machineMap[it.code] || []}));
@@ -486,7 +584,7 @@ router.get('/item-fg', requireAuth, async (req,res) => {
 // POST buat FG item baru
 router.post('/item-fg', requireEdit, async (req,res) => {
   try {
-    const {code, name, uom, loose_tube_qty, fiber_qty, machines} = req.body;
+    const {code, name, uom, loose_tube_qty, fiber_qty, template_id, master_bom_id, master_route_id, machines} = req.body;
     if (!code || !name || !uom) return res.status(400).json({error:'Item Code, Item Name, dan UOM wajib.'});
     const exists = await query(`SELECT id FROM items WHERE code=?`, [code]);
     if (exists.length) return res.status(400).json({error:'Item Code sudah ada.'});
@@ -496,10 +594,12 @@ router.post('/item-fg', requireEdit, async (req,res) => {
     const fq  = parseInt(fiber_qty)      || 0;
     const tf  = lt * fq;
     await query(
-      `INSERT INTO items (id,code,name,uom,is_fg,loose_tube_qty,fiber_qty,total_fiber_qty,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,1,?,?,?,?,?,?,?)`,
-      [id, code, name, uom, lt, fq, tf, who(req), now(), who(req), now()]
+      `INSERT INTO items (id,code,name,uom,is_fg,loose_tube_qty,fiber_qty,total_fiber_qty,template_id,master_bom_id,master_route_id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,1,?,?,?,?,?,?,?,?,?,?)`,
+      [id, code, name, uom, lt, fq, tf, template_id||'', master_bom_id||'', master_route_id||'', who(req), now(), who(req), now()]
     );
-    await replaceFgMachines(code, machines || []);
+    // Sync machine lines dari template jika template_id diberikan
+    const machinesToSave = machines && machines.length ? machines : await getTemplateMachines(template_id);
+    await replaceFgMachines(code, machinesToSave);
     res.json({id, code, name, uom, loose_tube_qty:lt, fiber_qty:fq, total_fiber_qty:tf});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -509,7 +609,7 @@ router.put('/item-fg/:id', requireEdit, async (req,res) => {
   try {
     const [item] = await query(`SELECT code FROM items WHERE id=? AND is_fg=1`, [req.params.id]);
     if (!item) return res.status(404).json({error:'Item FG tidak ditemukan.'});
-    const {code: newCode, name, uom, loose_tube_qty, fiber_qty, machines} = req.body;
+    const {code: newCode, name, uom, loose_tube_qty, fiber_qty, template_id, master_bom_id, master_route_id, machines} = req.body;
     if (!name) return res.status(400).json({error:'Item Name wajib.'});
     if (!uom)  return res.status(400).json({error:'UOM wajib.'});
 
@@ -519,7 +619,6 @@ router.put('/item-fg/:id', requireEdit, async (req,res) => {
       const nc = newCode.trim();
       const [conflict] = await query(`SELECT 1 FROM items WHERE code=? AND id!=?`, [nc, req.params.id]);
       if (conflict) return res.status(400).json({error:'Item Code "'+nc+'" sudah digunakan.'});
-      // Update referensi machine lines dulu
       await query(`UPDATE item_fg_machines SET item_code=? WHERE item_code=?`, [nc, item.code]);
       await query(`UPDATE items SET code=? WHERE id=?`, [nc, req.params.id]);
       activeCode = nc;
@@ -529,10 +628,11 @@ router.put('/item-fg/:id', requireEdit, async (req,res) => {
     const fq = parseInt(fiber_qty)      || 0;
     const tf = lt * fq;
     await query(
-      `UPDATE items SET name=?,uom=?,loose_tube_qty=?,fiber_qty=?,total_fiber_qty=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [name, uom, lt, fq, tf, who(req), now(), req.params.id]
+      `UPDATE items SET name=?,uom=?,loose_tube_qty=?,fiber_qty=?,total_fiber_qty=?,template_id=?,master_bom_id=?,master_route_id=?,modified_by=?,modified_dt=? WHERE id=?`,
+      [name, uom, lt, fq, tf, template_id||'', master_bom_id||'', master_route_id||'', who(req), now(), req.params.id]
     );
-    await replaceFgMachines(activeCode, machines || []);
+    const machinesToSave = machines && machines.length ? machines : await getTemplateMachines(template_id);
+    await replaceFgMachines(activeCode, machinesToSave);
     res.json({ok:true, code:activeCode});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
@@ -654,7 +754,7 @@ router.post('/role-permissions', requireEdit, async (req,res) => {
     const { permissions } = req.body;
     if (!Array.isArray(permissions)) return res.status(400).json({error:'permissions harus array.'});
 
-    const VALID_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'];
+    const VALID_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide','template'];
     // Ambil semua role valid dari DB (sistem + custom)
     const dbRoles = await query(`SELECT role FROM roles_config WHERE deleted=0`);
     const VALID_ROLES = new Set(dbRoles.map(r => r.role));
