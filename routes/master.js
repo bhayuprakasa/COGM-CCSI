@@ -450,11 +450,11 @@ router.delete('/machine-line-templates/:id', requireDelete, async (req,res) => {
   try {
     const [tpl] = await query(`SELECT template_id FROM machine_line_templates WHERE id=?`, [req.params.id]);
     if (!tpl) return res.status(404).json({error:'Template tidak ditemukan.'});
-    // Cek pemakaian di masterbom, kapasitas, items
+    // Cek pemakaian di masterbom, kapasitas, items (filter by template_id spesifik ini)
     const used = await Promise.all([
       query(`SELECT 1 FROM masterbom  WHERE template_id=? LIMIT 1`, [req.params.id]),
       query(`SELECT 1 FROM kapasitas  WHERE template_id=? LIMIT 1`, [req.params.id]),
-      query(`SELECT 1 FROM items      WHERE is_fg=1 AND master_bom_id!='' LIMIT 1`),
+      query(`SELECT 1 FROM items      WHERE is_fg=1 AND template_id=? LIMIT 1`, [req.params.id]),
     ]);
     if (used[0].length || used[1].length)
       return res.status(400).json({error:'Template sudah digunakan, tidak dapat dihapus.'});
@@ -500,10 +500,10 @@ router.post('/kapasitas', requireEdit, async (req,res) => {
     const ex=await query(`SELECT id FROM kapasitas WHERE kapid=?`,[d.kapid]);
     if(ex.length) return res.status(400).json({error:'Kapasitas ID sudah ada.'});
     const id='KAP-'+d.kapid;
-    // Simpan template_id; notes dipertahankan untuk backward-compat tapi tidak lagi jadi sumber data
+    // notes dikosongkan — kap_lines adalah sumber data routing (notes lama JSON sudah dimigrasikan)
     await query(
       `INSERT INTO kapasitas (id,kapid,item_code,item_name,proses,machine_id,machine_name,tube,fiber,kecepatan,dl,efisiensi,notes,template_id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),who(req),now()]);
+      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,'',d.template_id||'',who(req),now(),who(req),now()]);
     await replaceKapLines(id, d.kap_lines || []);
     res.json({id,kapid:d.kapid});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -512,9 +512,10 @@ router.post('/kapasitas', requireEdit, async (req,res) => {
 router.put('/kapasitas/:id', requireEdit, async (req,res) => {
   try {
     const d=req.body;
+    // notes dikosongkan saat update — kap_lines adalah sumber data, notes lama JSON jadi stale
     await query(
       `UPDATE kapasitas SET item_code=?,item_name=?,proses=?,machine_id=?,machine_name=?,tube=?,fiber=?,kecepatan=?,dl=?,efisiensi=?,notes=?,template_id=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),req.params.id]);
+      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,'',d.template_id||'',who(req),now(),req.params.id]);
     await replaceKapLines(req.params.id, d.kap_lines || []);
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
