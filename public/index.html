@@ -989,6 +989,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-left">
       <div class="stat-row" style="margin-bottom:0">
         <div class="stat-pill"><span class="sp-label">Total Item FG</span><span class="sp-val" id="ifg_count">0</span></div>
+        <!-- Stat pill: jumlah Master Item FG yang statusnya Incompleted -->
+        <div class="stat-pill" style="cursor:pointer" onclick="filterIfgIncompleted()" title="Klik untuk filter Incompleted">
+          <span class="sp-label">⚠ Incompleted</span><span class="sp-val" id="ifg_incompleted_count" style="color:var(--rose,#f43f5e)">0</span>
+        </div>
       </div>
       <div class="sa-wrap" id="sa_wrap_itemfg">
         <input type="checkbox" class="sa-cb" id="sa_cb_itemfg" onchange="toggleSelectAll('itemfg',this.checked)" title="Pilih Semua">
@@ -1052,6 +1056,11 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <input class="finput" type="number" id="ifg_total_fiber" placeholder="0" disabled
             style="background:var(--bg2,#1a1a2e);color:var(--t3,#8888aa);cursor:not-allowed">
         </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:.5rem;padding-top:1.4rem">
+          <!-- Checkbox Incompleted: tandai Item FG yang belum selesai/masih bisa diedit -->
+          <input type="checkbox" id="ifg_incompleted" style="width:1rem;height:1rem;cursor:pointer">
+          <label for="ifg_incompleted" style="cursor:pointer;font-size:.82rem;color:var(--rose,#f43f5e);font-weight:600">⚠ Incompleted <span style="font-weight:400;color:var(--t3)">(Bisa diedit)</span></label>
+        </div>
       </div>
 
       <!-- Machine Lines -->
@@ -1083,6 +1092,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <th style="text-align:right">Fiber/Tube Qty</th>
               <th style="text-align:right">Total Fiber</th>
               <th>Machine Lines</th>
+              <th>Status</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -1099,6 +1109,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-left">
       <div class="stat-row" style="margin-bottom:0">
         <div class="stat-pill"><span class="sp-label">Total Kapasitas</span><span class="sp-val" id="kap_count">0</span></div>
+        <!-- Stat pill: jumlah Master Route yang statusnya Incompleted -->
+        <div class="stat-pill" style="cursor:pointer" onclick="filterKapIncompleted()" title="Klik untuk filter Incompleted">
+          <span class="sp-label">⚠ Incompleted</span><span class="sp-val" id="kap_incompleted_count" style="color:var(--rose,#f43f5e)">0</span>
+        </div>
       </div>
       <div class="sa-wrap" id="sa_wrap_kap">
         <input type="checkbox" class="sa-cb" id="sa_cb_kap" onchange="toggleSelectAll('kap',this.checked)" title="Pilih Semua">
@@ -1158,6 +1172,11 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <div class="flabel">Total Fiber (auto)</div>
           <!-- Dihitung otomatis: Loose Tube × Fiber/Tube, tidak bisa diedit -->
           <input class="finput" type="number" id="kap_total_fiber_qty" placeholder="0" disabled>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:.5rem;padding-top:1.4rem">
+          <!-- Checkbox Incompleted: tandai Master Route yang belum selesai/masih bisa diedit -->
+          <input type="checkbox" id="kap_incompleted" style="width:1rem;height:1rem;cursor:pointer">
+          <label for="kap_incompleted" style="cursor:pointer;font-size:.82rem;color:var(--rose,#f43f5e);font-weight:600">⚠ Incompleted <span style="font-weight:400;color:var(--t3)">(Bisa diedit)</span></label>
         </div>
       </div>
       <!-- Section Line: auto-generate dari Machine Lines Master Item FG -->
@@ -3508,6 +3527,8 @@ function openKapForm(id){try{
   setVal('kap_loose_tube_qty','0');
   setVal('kap_fiber_per_tube_qty','0');
   setVal('kap_total_fiber_qty','0');
+  // Reset checkbox Incompleted ke false saat form baru dibuka
+  const _kapIcb=ge('kap_incompleted'); if(_kapIcb) _kapIcb.checked=false;
   // Reset baris line
   document.getElementById('kap_lines_container').innerHTML='';
   if(id){
@@ -3519,6 +3540,8 @@ function openKapForm(id){try{
       (function(){const _e=ge('kap_created');if(_e)_e.value=rec.created_dt||rec.created||'';})();
       (function(){const _e=ge('kap_item_code');if(_e)_e.value=rec.item_code;})();
       (function(){const _e=ge('kap_item_name');if(_e)_e.value=rec.item_name;})();
+      // Set status Incompleted dari data tersimpan
+      (function(){const _e=ge('kap_incompleted');if(_e)_e.checked=!!(rec.is_incompleted);})();
       // Load fiber spec dari kolom tube/fiber DB
       setVal('kap_loose_tube_qty',rec.tube||0);
       setVal('kap_fiber_per_tube_qty',rec.fiber||0);
@@ -3569,8 +3592,10 @@ function saveKap(){try{
   const fiberPerTube=parseInt((ge('kap_fiber_per_tube_qty')||{value:'0'}).value)||0;
   // Simpan lines sebagai JSON di field notes
   const notes=JSON.stringify(lines);
+  // Ambil nilai checkbox Incompleted — true berarti Master Route belum selesai dan masih bisa diedit
+  const is_incompleted=!!(ge('kap_incompleted')&&ge('kap_incompleted').checked);
   // tube = Loose Tube Qty, fiber = Fiber/Tube Qty (sesuai kolom DB kapasitas)
-  const kpay={item_code,item_name,proses:'',machine_id:'',machine_name:'',tube:looseTube,fiber:fiberPerTube,kecepatan:0,dl:0,efisiensi:0,notes};
+  const kpay={item_code,item_name,proses:'',machine_id:'',machine_name:'',tube:looseTube,fiber:fiberPerTube,kecepatan:0,dl:0,efisiensi:0,notes,is_incompleted};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.kapasitas.update(editId,kpay),function(){toast('Kapasitas diupdate.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
     else{apiSave(API.kapasitas.create(Object.assign({kapid},kpay)),function(){toast('Kapasitas disimpan.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
@@ -3601,11 +3626,13 @@ function renderKap(){try{
     col('kap','ltube')&&'<th style="text-align:right">Loose Tube</th>',
     col('kap','ftube')&&'<th style="text-align:right">Fiber/Tube</th>',
     col('kap','tfiber')&&'<th style="text-align:right">Total Fiber</th>',
-    col('kap','lines')&&'<th>Lines</th>',col('kap','action')&&'<th>Aksi</th>'
+    col('kap','lines')&&'<th>Lines</th>',col('kap','status')&&'<th>Status</th>',col('kap','action')&&'<th>Aksi</th>'
   ].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('kap_tbody');
   const rows=DB.kap.filter(k=>!kapFilter||(k.kapid.toLowerCase().includes(kapFilter)||k.item_code.toLowerCase().includes(kapFilter)));
   setText('kap_count',DB.kap.length);
+  // Hitung dan tampilkan jumlah Master Route yang berstatus Incompleted
+  setText('kap_incompleted_count',DB.kap.filter(k=>k.is_incompleted).length);
   const span=COL_DEFS.kap.filter(c=>colState.kap[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">⚡</div><p>Belum ada data kapasitas mesin.</p></div></td></tr>`;return;}
   tbody.innerHTML=rows.map(k=>{
@@ -3625,9 +3652,28 @@ function renderKap(){try{
     ${col('kap','ftube')?`<td style="text-align:right;font-family:var(--fm)">${Number(k.fiber||0).toLocaleString('id-ID')}</td>`:''}
     ${col('kap','tfiber')?`<td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${((parseInt(k.tube)||0)*(parseInt(k.fiber)||0)).toLocaleString('id-ID')}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
+    ${col('kap','status')?(k.is_incompleted
+      ?`<td style="text-align:center"><span class="badge" style="background:var(--rose,#f43f5e);color:#fff;font-size:.68rem">⚠ Incompleted</span></td>`
+      :`<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>`):''}
     ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`;}).join('');
 }catch(e){console.warn("renderKap:",e);}}
+
+// Toggle filter tampilkan hanya Master Route yang Incompleted
+let _kapIncompletedFilterOn=false;
+function filterKapIncompleted(){try{
+  _kapIncompletedFilterOn=!_kapIncompletedFilterOn;
+  const tbody=ge('kap_tbody'); if(!tbody) return;
+  const src=_kapIncompletedFilterOn?DB.kap.filter(k=>k.is_incompleted):DB.kap;
+  const _orig=DB.kap;
+  DB.kap=src;
+  renderKap();
+  DB.kap=_orig;
+  setText('kap_count',_orig.length);
+  setText('kap_incompleted_count',_orig.filter(k=>k.is_incompleted).length);
+  const pill=document.querySelector('#kap_incompleted_count')&&document.querySelector('#kap_incompleted_count').parentElement;
+  if(pill) pill.style.outline=_kapIncompletedFilterOn?'2px solid var(--rose,#f43f5e)':'';
+}catch(e){console.warn('filterKapIncompleted:',e);}}
 
 // ═══════════════════════════════════════════
 // MASTER ITEM FG
@@ -3713,6 +3759,8 @@ function openItemFgForm(id){
   document.getElementById('ifg_fiber_qty').value       = '0';
   document.getElementById('ifg_total_fiber').value     = '0';
   document.getElementById('ifg_lines_container').innerHTML = '';
+  // Reset checkbox Incompleted ke false saat form baru dibuka
+  const _ifgIcbEl=document.getElementById('ifg_incompleted'); if(_ifgIcbEl) _ifgIcbEl.checked=false;
 
   if (id) {
     document.getElementById('ifg_form_title').textContent = 'Edit Master Item FG';
@@ -3727,6 +3775,8 @@ function openItemFgForm(id){
     document.getElementById('ifg_loose_tube_qty').value = rec.loose_tube_qty||0;
     document.getElementById('ifg_fiber_qty').value       = rec.fiber_qty||0;
     document.getElementById('ifg_total_fiber').value     = rec.total_fiber_qty||0;
+    // Set status Incompleted dari data tersimpan
+    const _ifgIcbEd=document.getElementById('ifg_incompleted'); if(_ifgIcbEd) _ifgIcbEd.checked=!!(rec.is_incompleted);
     (rec.machines||[]).forEach(m => addIfgLine(m.machine_line));
     if (!(rec.machines||[]).length) addIfgLine();
   } else {
@@ -3754,7 +3804,9 @@ function saveItemFg(){
   if (!code) { toast('Item Code wajib diisi.','error'); return; }
   if (!name) { toast('Item Name wajib diisi.','error'); return; }
   if (!uom)  { toast('UOM wajib diisi.','error'); return; }
-  const payload = {code, name, uom, loose_tube_qty:looseTube, fiber_qty:fiberQty, machines};
+  // Ambil nilai checkbox Incompleted — true berarti Item FG belum selesai dan masih bisa diedit
+  const is_incompleted = !!(document.getElementById('ifg_incompleted') && document.getElementById('ifg_incompleted').checked);
+  const payload = {code, name, uom, loose_tube_qty:looseTube, fiber_qty:fiberQty, machines, is_incompleted};
   if (editId) {
     // Update: gunakan endpoint PUT /item-fg/:id
     apiSave(fetch('/api/item-fg/'+editId,{method:'PUT',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify(payload)}).then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update item');})), function(){
@@ -3799,6 +3851,21 @@ function loadItemFg(){
 let ifgFilter='';
 function filterItemFg(v){ ifgFilter=v.toLowerCase(); renderItemFg(); }
 
+// Toggle filter tampilkan hanya Item FG yang Incompleted
+let _ifgIncompletedFilterOn=false;
+function filterIfgIncompleted(){try{
+  _ifgIncompletedFilterOn=!_ifgIncompletedFilterOn;
+  const src=_ifgIncompletedFilterOn?(DB.itemfg||[]).filter(r=>r.is_incompleted):(DB.itemfg||[]);
+  const _orig=DB.itemfg;
+  DB.itemfg=src;
+  renderItemFg();
+  DB.itemfg=_orig;
+  const _ct=document.getElementById('ifg_count'); if(_ct) _ct.textContent=_orig.length;
+  const _ic=document.getElementById('ifg_incompleted_count'); if(_ic) _ic.textContent=(_orig||[]).filter(r=>r.is_incompleted).length;
+  const pill=document.querySelector('#ifg_incompleted_count')&&document.querySelector('#ifg_incompleted_count').parentElement;
+  if(pill) pill.style.outline=_ifgIncompletedFilterOn?'2px solid var(--rose,#f43f5e)':'';
+}catch(e){console.warn('filterIfgIncompleted:',e);}}
+
 // Render tabel daftar
 function renderItemFg(){
   const data = (DB.itemfg||[]).filter(r=>{
@@ -3806,9 +3873,12 @@ function renderItemFg(){
     return (r.code||'').toLowerCase().includes(ifgFilter) || (r.name||'').toLowerCase().includes(ifgFilter);
   });
   document.getElementById('ifg_count').textContent = (DB.itemfg||[]).length;
+  // Hitung dan tampilkan jumlah Item FG yang berstatus Incompleted
+  const _ifgIcCnt=(DB.itemfg||[]).filter(r=>r.is_incompleted).length;
+  const _ifgIcEl=document.getElementById('ifg_incompleted_count');if(_ifgIcEl)_ifgIcEl.textContent=_ifgIcCnt;
   const tbody = document.getElementById('ifg_tbody');
   if (!data.length) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = data.map(r=>{
@@ -3835,6 +3905,9 @@ function renderItemFg(){
       <td style="text-align:right;font-family:var(--fm)">${Number(r.fiber_qty||0).toLocaleString('id-ID')}</td>
       <td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${Number(r.total_fiber_qty||0).toLocaleString('id-ID')}</td>
       <td style="font-size:.72rem">${machines}</td>
+      ${r.is_incompleted
+        ?`<td style="text-align:center"><span class="badge" style="background:var(--rose,#f43f5e);color:#fff;font-size:.68rem">⚠ Incompleted</span></td>`
+        :`<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>`}
       <td><div style="display:flex;gap:.3rem">${actCell}</div></td>
     </tr>`;
   }).join('');
@@ -8589,6 +8662,7 @@ const COL_DEFS = {
     {key:'ftube',   label:'Fiber/Tube'},
     {key:'tfiber',  label:'Total Fiber'},
     {key:'lines',   label:'Lines'},
+    {key:'status',  label:'Status'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   bom: [
