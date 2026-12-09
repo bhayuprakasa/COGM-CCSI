@@ -1441,7 +1441,26 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <div class="flabel req">Customer Name</div>
               <input class="finput" id="bom_customer" placeholder="Nama customer">
             </div>
-            <!-- Price ID hidden (tidak ditampilkan) -->
+            <div class="form-group">
+              <div class="flabel">Project Name</div>
+              <input class="finput" id="bom_project" placeholder="Nama project">
+            </div>
+            <div class="form-group">
+              <div class="flabel">Loose Tube Qty <span style="font-size:.6rem;color:var(--cyan)">(dari Master Item FG)</span></div>
+              <!-- Readonly: hanya diisi otomatis dari Master Item FG, tidak boleh diedit manual -->
+              <input class="finput" type="number" id="bom_fiber_cnt" placeholder="0" readonly>
+            </div>
+            <div class="form-group">
+              <div class="flabel">Fiber / Tube <span style="font-size:.6rem;color:var(--cyan)">(dari Master Item FG)</span></div>
+              <!-- Readonly: hanya diisi otomatis dari Master Item FG, tidak boleh diedit manual -->
+              <input class="finput" type="number" id="bom_buffer_qty" placeholder="0" readonly>
+            </div>
+            <div class="form-group">
+              <div class="flabel req">Length Qty</div>
+              <!-- oninput: update lengthQty semua group dan recalc DL-FOH -->
+              <input class="finput" type="number" id="bom_fiber_qty" placeholder="0" oninput="onBomLengthQtyChange(this.value)">
+            </div>
+            <!-- Price ID dihapus sesuai permintaan -->
             <input type="hidden" id="bom_price_id" value="">
             <!-- Hidden: field lama (project, fiber_cnt, buffer_qty, fiber_qty, master_bom_id, master_route_id) dihapus dari UI -->
             <input type="hidden" id="bom_project" value="">
