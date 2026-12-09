@@ -6883,8 +6883,12 @@ function confirmUpload(){
         code,
         name,
         uom,
-        loose_tube_qty: r['LooseTubeQty']!==undefined ? (parseInt(r['LooseTubeQty'])||0) : undefined,
-        fiber_qty:      r['FiberQty']!==undefined      ? (parseInt(r['FiberQty'])||0)      : undefined,
+        loose_tube_qty:  r['LooseTubeQty']!==undefined  ? (parseInt(r['LooseTubeQty'])||0)        : undefined,
+        fiber_qty:       r['FiberQty']!==undefined       ? (parseInt(r['FiberQty'])||0)             : undefined,
+        // Field baru: link ke template, master BOM, dan master route
+        template_id:     r['TemplateID']!==undefined     ? (r['TemplateID']||'').trim()             : undefined,
+        master_bom_id:   r['MasterBomID']!==undefined    ? (r['MasterBomID']||'').trim()            : undefined,
+        master_route_id: r['MasterRouteID']!==undefined  ? (r['MasterRouteID']||'').trim()          : undefined,
       };
       // Hapus key undefined agar tidak menimpa nilai lama saat update
       Object.keys(payload).forEach(k=>{ if(payload[k]===undefined) delete payload[k]; });
@@ -7028,6 +7032,10 @@ function confirmUpload(){
       const ml=(r['MachineLine']||'').trim();
       const dur=parseNumCSV(r['DurationProcess']);
       const setup=parseNumCSV(r['SetupTime']);
+      // Simpan template_id di level item (kolom TemplateID opsional, diambil dari baris pertama item)
+      if(r['TemplateID']!==undefined && !kapMap[item_code].template_id){
+        kapMap[item_code].template_id=(r['TemplateID']||'').trim();
+      }
       if(ml) kapMap[item_code].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
 
@@ -7065,6 +7073,7 @@ function confirmUpload(){
       return {
         kapid,item_code:k.item_code,item_name:k.item_name,
         proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,
+        template_id:k.template_id||'',
         notes:JSON.stringify(k.lines)
       };
     });
@@ -7146,6 +7155,9 @@ function confirmUpload(){
         fiber_cnt:(r['FiberPerTube']||r['FiberCnt']||'').trim(),
         buffer_qty:(r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim(),
         fiber_qty:(r['FiberQty']||'').trim(),
+        // Field baru: link ke machine line template dan deskripsi bebas
+        template_id:(r['TemplateID']||'').trim(),
+        description:(r['Description']||'').trim(),
         groups:{},
       };
       const bom=bomMap[bomId];
@@ -7155,6 +7167,9 @@ function confirmUpload(){
         if((r['FiberPerTube']||r['FiberCnt']||'').trim()) bom.fiber_cnt=(r['FiberPerTube']||r['FiberCnt']||'').trim();
         if((r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim()) bom.buffer_qty=(r['LooseTubes']||r['BufferQty']||r['LooseTubeQty']||'').trim();
         if((r['FiberQty']||'').trim()) bom.fiber_qty=(r['FiberQty']||'').trim();
+        // Update template_id dan description dari baris BOM jika ada
+        if(r['TemplateID']!==undefined && (r['TemplateID']||'').trim()) bom.template_id=(r['TemplateID']||'').trim();
+        if(r['Description']!==undefined && (r['Description']||'').trim()) bom.description=(r['Description']||'').trim();
         return; // tidak ada machine line group di baris ini
       }
 
@@ -7245,6 +7260,7 @@ function confirmUpload(){
         bomid:bomId, product_code:bom.product_code||bomId,
         product:bom.product, no_spec:bom.no_spec||'', customer:bom.customer, project:bom.project,
         fiber_cnt:bom.fiber_cnt, buffer_qty:bom.buffer_qty, fiber_qty:bom.fiber_qty,
+        template_id:bom.template_id||'', description:bom.description||'',
         groups:groups, existing:existing||null,
       });
     });
@@ -7252,7 +7268,8 @@ function confirmUpload(){
     if(useAPI){
       var apiCalls=newRecords.map(function(mb){
         var data={product_code:mb.product_code,product:mb.product,no_spec:mb.no_spec||'',
-          fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,groups:mb.groups};
+          fiber_cnt:mb.fiber_cnt,buffer_qty:mb.buffer_qty,fiber_qty:mb.fiber_qty,
+          template_id:mb.template_id||'',description:mb.description||'',groups:mb.groups};
         if(mb.existing){
           // Update BOM yang sudah ada (gunakan id DB, bukan FGItemCode)
           return API.masterbom.update(mb.existing.id,data)
