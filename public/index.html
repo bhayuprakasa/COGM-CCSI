@@ -1233,39 +1233,15 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-body">
       <input type="hidden" id="kap_edit_id">
       <div class="sec-head">Identifikasi</div>
-      <div class="form-grid fg-3">
+      <div class="form-grid fg-2">
         <div class="form-group">
           <div class="flabel">Kapasitas ID</div>
           <input class="finput" id="kap_id_disp" readonly placeholder="Auto-generate">
         </div>
-        <div class="form-group">
-          <div class="flabel req">Item Code</div>
-          <!-- Bisa ketik manual atau cari via search modal (FG items) -->
-          <div class="search-field-wrap">
-            <input class="finput" id="kap_item_code" placeholder="Cari item code FG..."
-              oninput="onKapItemCodeInput(this.value)">
-            <span class="search-icon clickable" onclick="openSearchModal('fg_item','kap_item_code','kap_item_name')" title="Cari Item FG">🔍</span>
-          </div>
-        </div>
-        <div class="form-group">
-          <div class="flabel req">Item Name</div>
-          <!-- Auto-fill dari Item Code, bisa diedit manual -->
-          <input class="finput" id="kap_item_name" placeholder="Auto dari item code">
-        </div>
-        <div class="form-group">
-          <div class="flabel">Loose Tube Qty</div>
-          <!-- Auto-fill dari Master Item FG, tidak bisa diedit manual -->
-          <input class="finput" type="number" id="kap_loose_tube_qty" placeholder="0" step="1" min="0" disabled>
-        </div>
-        <div class="form-group">
-          <div class="flabel">Fiber/Tube Qty</div>
-          <!-- Auto-fill dari Master Item FG, tidak bisa diedit manual -->
-          <input class="finput" type="number" id="kap_fiber_per_tube_qty" placeholder="0" step="1" min="0" disabled>
-        </div>
-        <div class="form-group">
-          <div class="flabel">Total Fiber (auto)</div>
-          <!-- Dihitung otomatis: Loose Tube × Fiber/Tube, tidak bisa diedit -->
-          <input class="finput" type="number" id="kap_total_fiber_qty" placeholder="0" disabled>
+        <div class="form-group" style="grid-column:1/-1">
+          <div class="flabel">Deskripsi</div>
+          <!-- Deskripsi bebas untuk Master Route ini -->
+          <textarea class="finput" id="kap_description" rows="2" placeholder="Deskripsi Master Route (opsional)..." style="resize:vertical;min-height:2.5rem"></textarea>
         </div>
       </div>
       <!-- Template selector untuk Kapasitas/Master Route -->
@@ -1343,7 +1319,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
 
         <!-- HEADER -->
         <div class="sec-head" style="margin-top:0">Header</div>
-        <div class="form-grid fg-4">
+        <div class="form-grid fg-3">
           <div class="form-group">
             <div class="flabel">BOM ID</div>
             <input class="finput" id="mbom_id_disp" readonly placeholder="Auto-generate">
@@ -1355,38 +1331,15 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </div>
           <div class="form-group">
             <div class="flabel req">Template Machine Line</div>
-            <!-- Pilih template dulu, baru Item Code; groups auto-generate dari template -->
+            <!-- Pilih template dulu; groups auto-generate dari template -->
             <select class="finput" id="mbom_template_id" onchange="onMBomTemplateChange()">
               <option value="">-- Pilih Template --</option>
             </select>
           </div>
-          <div class="form-group">
-            <div class="flabel req">Item Code</div>
-            <!-- Visible item code field — user bisa ketik manual atau pakai search modal (sama seperti Master Route) -->
-            <div class="search-field-wrap">
-              <input class="finput" id="mbom_product_code" placeholder="Cari item code..." oninput="onMBomProductCodeInput(this.value)">
-              <span class="search-icon clickable" onclick="openSearchModal('fg_item','mbom_product_code','mbom_product')">🔍</span>
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Product Name</div>
-            <!-- Auto-fill dari item code — readonly -->
-            <input class="finput" id="mbom_product" readonly placeholder="Auto dari item code">
-          </div>
-          <div class="form-group">
-            <div class="flabel">Loose Tube Qty</div>
-            <!-- Auto-fill dari Master Item FG (loose_tube_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_fiber_cnt" placeholder="0" readonly>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Fiber / Tube</div>
-            <!-- Auto-fill dari Master Item FG (fiber_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_buffer_qty" placeholder="0" readonly>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Total Fiber Qty</div>
-            <!-- Auto-calculated: Loose Tube Qty × Fiber/Tube — readonly -->
-            <input class="finput" id="mbom_fiber_qty" placeholder="0" readonly>
+          <div class="form-group" style="grid-column:1/-1">
+            <div class="flabel">Deskripsi</div>
+            <!-- Deskripsi bebas untuk Master BOM ini -->
+            <textarea class="finput" id="mbom_description" rows="2" placeholder="Deskripsi Master BOM (opsional)..." style="resize:vertical;min-height:2.5rem"></textarea>
           </div>
           <div class="form-group" style="display:flex;align-items:center;gap:.5rem;padding-top:1.4rem">
             <!-- Checkbox Incompleted: tandai BOM yang belum selesai/masih bisa diedit -->
@@ -3652,11 +3605,7 @@ function openKapForm(id){try{
   setDisp('kap_form_card','');
   setDisp('kap_list_card','none');
   setVal('kap_edit_id','');
-  setVal('kap_item_code','');
-  setVal('kap_item_name','');
-  setVal('kap_loose_tube_qty','0');
-  setVal('kap_fiber_per_tube_qty','0');
-  setVal('kap_total_fiber_qty','0');
+  setVal('kap_description','');
   document.getElementById('kap_lines_container').innerHTML='';
   populateKapTemplateSelect('');
 
@@ -3667,16 +3616,7 @@ function openKapForm(id){try{
       (function(){const _e=ge('kap_edit_id');if(_e)_e.value=id;})();
       (function(){const _e=ge('kap_id_disp');if(_e)_e.value=rec.kapid;})();
       (function(){const _e=ge('kap_created');if(_e)_e.value=rec.created_dt||rec.created||'';})();
-      (function(){const _e=ge('kap_item_code');if(_e)_e.value=rec.item_code;})();
-      (function(){const _e=ge('kap_item_name');if(_e)_e.value=rec.item_name;})();
-      setVal('kap_loose_tube_qty',rec.tube||0);
-      setVal('kap_fiber_per_tube_qty',rec.fiber||0);
-      setVal('kap_total_fiber_qty',(parseInt(rec.tube)||0)*(parseInt(rec.fiber)||0));
-      (function(){
-        var lt=ge('kap_loose_tube_qty'),ft=ge('kap_fiber_per_tube_qty');
-        if(lt){lt.disabled=true;lt.style.background='var(--bg2,#1a1a2e)';lt.style.color='var(--t3,#8888aa)';lt.style.cursor='not-allowed';}
-        if(ft){ft.disabled=true;ft.style.background='var(--bg2,#1a1a2e)';ft.style.color='var(--t3,#8888aa)';ft.style.cursor='not-allowed';}
-      })();
+      setVal('kap_description',rec.notes||'');
       // Set template select
       populateKapTemplateSelect(rec.template_id||'');
       // Load kap_lines dari data (sudah dimuat server sebagai array)
@@ -3704,10 +3644,7 @@ function closeKapForm(){try{formActive('page_kapasitas',false);setDisp('kap_form
 function saveKap(){try{
   const editId=document.getElementById('kap_edit_id').value;
   const kapid=document.getElementById('kap_id_disp').value;
-  const item_code=document.getElementById('kap_item_code').value.trim();
-  const item_name=document.getElementById('kap_item_name').value.trim();
-  if(!item_code){toast('Item Code wajib diisi.','error');return;}
-  if(!item_name){toast('Item Name wajib diisi.','error');return;}
+  const description=(ge('kap_description')||{value:''}).value;
   // Ambil kap_lines dari container (kolom baru: process_time, setup_time per machine line)
   const rawLines = getKapLines();
   const kap_lines = rawLines.map(l=>({
@@ -3716,11 +3653,10 @@ function saveKap(){try{
     setup_time:   l.setup||l.setup_time||0
   }));
   if(!kap_lines.length){toast('Tambahkan minimal satu machine line.','error');return;}
-  const looseTube=parseInt((ge('kap_loose_tube_qty')||{value:'0'}).value)||0;
-  const fiberPerTube=parseInt((ge('kap_fiber_per_tube_qty')||{value:'0'}).value)||0;
   const templateId=(ge('kap_template_id')||{value:''}).value||'';
-  const kpay={item_code,item_name,proses:'',machine_id:'',machine_name:'',
-    tube:looseTube,fiber:fiberPerTube,kecepatan:0,dl:0,efisiensi:0,
+  // notes dipakai sebagai deskripsi (repurpose kolom notes yang ada)
+  const kpay={item_code:'',item_name:'',proses:'',machine_id:'',machine_name:'',
+    tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,notes:description,
     template_id:templateId,kap_lines};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.kapasitas.update(editId,kpay),function(){toast('Master Route diupdate.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
@@ -3743,14 +3679,11 @@ function renderKap(){try{
   const thead=document.getElementById('kap_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'+[
     col('kap','kapid')&&'<th>Kap. ID</th>',col('kap','created')&&'<th>Created</th>',
-    col('kap','icode')&&'<th>Item Code</th>',col('kap','iname')&&'<th>Item Name</th>',
-    col('kap','ltube')&&'<th style="text-align:right">Loose Tube</th>',
-    col('kap','ftube')&&'<th style="text-align:right">Fiber/Tube</th>',
-    col('kap','tfiber')&&'<th style="text-align:right">Total Fiber</th>',
+    col('kap','desc')&&'<th>Deskripsi</th>',
     col('kap','lines')&&'<th>Lines</th>',col('kap','action')&&'<th>Aksi</th>'
   ].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('kap_tbody');
-  const rows=DB.kap.filter(k=>!kapFilter||(k.kapid.toLowerCase().includes(kapFilter)||k.item_code.toLowerCase().includes(kapFilter)));
+  const rows=DB.kap.filter(k=>!kapFilter||(k.kapid.toLowerCase().includes(kapFilter)||(k.notes||'').toLowerCase().includes(kapFilter)));
   setText('kap_count',DB.kap.length);
   const span=COL_DEFS.kap.filter(c=>colState.kap[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">⚡</div><p>Belum ada data kapasitas mesin.</p></div></td></tr>`;return;}
@@ -3766,11 +3699,7 @@ function renderKap(){try{
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('kap',k.id)?' checked':''} onchange="toggleRowSelect('kap','${k.id}',this.checked)"></td>
     ${col('kap','kapid')?`<td><span class="run-num">${k.kapid}</span></td>`:''}
     ${col('kap','created')?`<td class="muted mono" style="font-size:.7rem;white-space:nowrap">${k.created_dt||k.created||'—'}</td>`:''}
-    ${col('kap','icode')?(_ge?`<td><input class="ge-input" id="ge_kap_code_${k.id}" value="${geEsc(k.item_code)}" style="width:110px" placeholder="Item code"></td>`:`<td class="mono">${k.item_code}</td>`):''}
-    ${col('kap','iname')?(_ge?`<td><input class="ge-input" id="ge_kap_name_${k.id}" value="${geEsc(k.item_name)}" style="width:160px" placeholder="Item name"></td>`:`<td style="white-space:nowrap">${k.item_name}</td>`):''}
-    ${col('kap','ltube')?`<td style="text-align:right;font-family:var(--fm)">${Number(k.tube||0).toLocaleString('id-ID')}</td>`:''}
-    ${col('kap','ftube')?`<td style="text-align:right;font-family:var(--fm)">${Number(k.fiber||0).toLocaleString('id-ID')}</td>`:''}
-    ${col('kap','tfiber')?`<td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${((parseInt(k.tube)||0)*(parseInt(k.fiber)||0)).toLocaleString('id-ID')}</td>`:''}
+    ${col('kap','desc')?`<td style="font-size:.8rem;color:var(--t2)">${k.notes||'<span class="muted">—</span>'}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
     ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`;}).join('');
@@ -5887,8 +5816,7 @@ function openMBomForm(id){try{
   formActive('page_masterbom',true);
   mbomGroups=[];
   setVal('mbom_edit_id','');
-  ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
-  ['mbom_fiber_cnt','mbom_buffer_qty','mbom_fiber_qty'].forEach(f=>{const e=ge(f);if(e)e.value='';});
+  ['mbom_no_spec','mbom_description'].forEach(f=>{const e=ge(f);if(e)e.value='';});
   populateMBomTemplateSelect('');
   // Reset checkbox Incompleted ke false saat form baru dibuka
   const _icbEl=ge('mbom_incompleted'); if(_icbEl) _icbEl.checked=false;
@@ -5905,12 +5833,10 @@ function openMBomForm(id){try{
       setVal('mbom_edit_id',id);
       setVal('mbom_id_disp',rec.bomid);
       setVal('mbom_no_spec',rec.no_spec||'');
-      setVal('mbom_product_code',rec.product_code||'');
-      setVal('mbom_product',rec.product||'');
+      setVal('mbom_description',rec.description||'');
       populateMBomTemplateSelect(rec.template_id||'');
       // Set status Incompleted dari data tersimpan
       const _icbEd=ge('mbom_incompleted'); if(_icbEd) _icbEd.checked=!!(rec.is_incompleted);
-      fillMBomFiberFromKap(rec.product_code||'');
       mbomGroups=JSON.parse(JSON.stringify(rec.groups||[]));
       mbomGroups.forEach(function(g){
         if(!g.dlfohLines) g.dlfohLines=[];
@@ -6307,16 +6233,14 @@ function recalcMBomDlfohRow(gIdx,dIdx){
 
 function saveMBom(){try{
   const editId=(ge('mbom_edit_id')||{value:''}).value;
-  const product_code=(ge('mbom_product_code')||{value:''}).value.trim();
-  const product=(ge('mbom_product')||{value:''}).value.trim();
-  if(!product_code){toast('Item Code wajib diisi.','error');return;}
   if(!mbomGroups.length){toast('Tambahkan minimal 1 Machine Line.','error');return;}
-  // Kirim product_code, product (nama), dan no_spec ke API
   const no_spec=(ge('mbom_no_spec')||{value:''}).value.trim();
+  const description=(ge('mbom_description')||{value:''}).value;
   const template_id=(ge('mbom_template_id')||{value:''}).value;
   // Ambil nilai checkbox Incompleted — true berarti BOM belum selesai dan masih bisa diedit
   const is_incompleted=!!(ge('mbom_incompleted')&&ge('mbom_incompleted').checked);
-  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,template_id,is_incompleted,groups:JSON.parse(JSON.stringify(mbomGroups))};
+  // product_code & fiber fields tidak lagi diinput dari form; kirim kosong agar tidak break backend
+  const payload={product_code:'',product:'',fiber_cnt:'',buffer_qty:'',fiber_qty:'',description,no_spec,template_id,is_incompleted,groups:JSON.parse(JSON.stringify(mbomGroups))};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.masterbom.update(editId,payload),function(){toast('Master BOM diupdate.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
     else{apiSave(API.masterbom.create(payload),function(){toast('Master BOM disimpan.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
@@ -8904,11 +8828,7 @@ const COL_DEFS = {
   kap: [
     {key:'kapid',   label:'Kap. ID',      always:true},
     {key:'created', label:'Created'},
-    {key:'icode',   label:'Item Code'},
-    {key:'iname',   label:'Item Name'},
-    {key:'ltube',   label:'Loose Tube'},
-    {key:'ftube',   label:'Fiber/Tube'},
-    {key:'tfiber',  label:'Total Fiber'},
+    {key:'desc',    label:'Deskripsi'},
     {key:'lines',   label:'Lines'},
     {key:'action',  label:'Aksi',         always:true},
   ],
