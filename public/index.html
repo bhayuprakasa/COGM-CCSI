@@ -1007,7 +1007,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="card-body">
-      <!-- Template hanya bisa dibuat, tidak bisa diedit (immutable) -->
+      <input type="hidden" id="tpl_edit_id">
       <div class="sec-head">Identifikasi Template</div>
       <div class="form-grid fg-2">
         <div class="form-group">
@@ -1037,7 +1037,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <option>Wire Rewinding</option>
       </datalist>
       <div class="sec-head" style="margin-top:.9rem">Machine Lines</div>
-      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Pilih dari daftar atau ketik manual jika machine line belum ada. Urutan tidak bisa diubah setelah disimpan.</div>
+      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Pilih dari daftar atau ketik manual jika machine line belum ada.</div>
       <div id="tpl_lines_container" style="display:flex;flex-direction:column;gap:.4rem"></div>
       <button type="button" class="btn btn-secondary btn-sm" onclick="addTplLine()" style="margin-top:.5rem;width:fit-content">+ Tambah Machine Line</button>
     </div>
@@ -3541,24 +3541,37 @@ function renderKap(){try{
 // ═══════════════════════════════════════════
 // TEMPLATE MACHINE LINE
 
-function openTplForm(){
+function openTplForm(id){
   if(!canEditPage('template')){toast('Akses ditolak.','error');return;}
   document.getElementById('tpl_form_card').style.display='';
   document.getElementById('tpl_list_card').style.display='none';
-  // Auto-generate Template ID dari jumlah data yang sudah ada
-  const nextNum=(DB.templates||[]).length+1;
-  const newTplId='TPL-'+String(nextNum).padStart(4,'0');
-  document.getElementById('tpl_id_disp').value=newTplId;
-  document.getElementById('tpl_name_input').value='';
   document.getElementById('tpl_lines_container').innerHTML='';
-  document.getElementById('tpl_form_title').textContent='Tambah Template Machine Line';
-  addTplLine();
+
+  if(id){
+    // Mode edit — isi form dari data yang sudah ada
+    const rec=(DB.templates||[]).find(t=>t.id===id);
+    if(!rec){toast('Template tidak ditemukan.','error');return;}
+    document.getElementById('tpl_edit_id').value=id;
+    document.getElementById('tpl_id_disp').value=rec.template_id;
+    document.getElementById('tpl_name_input').value=rec.template_name||'';
+    (rec.lines||[]).forEach(l=>addTplLine(l.machine_line));
+    document.getElementById('tpl_form_title').textContent='Edit Template Machine Line';
+  } else {
+    // Mode tambah baru
+    document.getElementById('tpl_edit_id').value='';
+    const nextNum=(DB.templates||[]).length+1;
+    document.getElementById('tpl_id_disp').value='TPL-'+String(nextNum).padStart(4,'0');
+    document.getElementById('tpl_name_input').value='';
+    document.getElementById('tpl_form_title').textContent='Tambah Template Machine Line';
+    addTplLine();
+  }
   document.getElementById('tpl_form_card').scrollIntoView({behavior:'smooth'});
 }
 
 function closeTplForm(){
   document.getElementById('tpl_form_card').style.display='none';
   document.getElementById('tpl_list_card').style.display='';
+  document.getElementById('tpl_edit_id').value='';
 }
 
 function addTplLine(machineLine){
@@ -3582,6 +3595,7 @@ function reindexTplLines(){
 }
 
 function saveTpl(){
+  const editId=document.getElementById('tpl_edit_id').value.trim();
   const tplId=document.getElementById('tpl_id_disp').value.trim();
   const tplName=document.getElementById('tpl_name_input').value.trim();
   const lines=Array.from(document.querySelectorAll('#tpl_lines_container .tpl-line-ml'))
@@ -3589,14 +3603,26 @@ function saveTpl(){
   if(!tplId){toast('Template ID wajib diisi.','error');return;}
   if(!tplName){toast('Template Name wajib diisi.','error');return;}
   if(!lines.length){toast('Minimal satu machine line.','error');return;}
-  const payload={template_id:tplId,template_name:tplName,lines};
-  fetch('/api/machine-line-templates',{method:'POST',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify(payload)})
-    .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan template');}))
-    .then(()=>{
-      toast('Template disimpan.','success');
-      closeTplForm();
-      loadAllData().then(()=>{renderTpl();updateCounts();});
-    }).catch(e=>toast(e.message,'error'));
+
+  if(editId){
+    // Mode edit — PUT
+    fetch('/api/machine-line-templates/'+editId,{method:'PUT',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_name:tplName,lines})})
+      .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update template');}))
+      .then(()=>{
+        toast('Template diupdate.','success');
+        closeTplForm();
+        loadAllData().then(()=>{renderTpl();updateCounts();});
+      }).catch(e=>toast(e.message,'error'));
+  } else {
+    // Mode tambah baru — POST
+    fetch('/api/machine-line-templates',{method:'POST',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_id:tplId,template_name:tplName,lines})})
+      .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan template');}))
+      .then(()=>{
+        toast('Template disimpan.','success');
+        closeTplForm();
+        loadAllData().then(()=>{renderTpl();updateCounts();});
+      }).catch(e=>toast(e.message,'error'));
+  }
 }
 
 function deleteTpl(id){
@@ -3628,7 +3654,7 @@ function renderTpl(){
       <td style="font-size:.72rem">${linesHtml}</td>
       <td class="muted" style="font-size:.7rem">${t.created_by||'—'}</td>
       <td class="muted mono" style="font-size:.7rem">${t.created_dt||'—'}</td>
-      <td><div style="display:flex;gap:.3rem">${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>
+      <td><div style="display:flex;gap:.3rem">${canEditPage('template')?`<button class="btn btn-amber btn-xs" onclick="openTplForm('${t.id}')">✏</button>`:''} ${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>
     </tr>`;
   }).join('');
 }
