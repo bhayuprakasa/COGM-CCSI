@@ -1422,7 +1422,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <!-- TOP: Header only (full width) -->
         <div style="margin-bottom:1rem">
           <div class="sec-head" style="margin-top:0">Header</div>
-          <div class="form-grid fg-4">
+          <div class="form-grid fg-3">
             <div class="form-group">
               <div class="flabel">COGS ID</div>
               <input class="finput" id="bom_id_disp" readonly placeholder="Auto-generate">
@@ -1441,43 +1441,15 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <div class="flabel req">Customer Name</div>
               <input class="finput" id="bom_customer" placeholder="Nama customer">
             </div>
-            <div class="form-group">
-              <div class="flabel">Project Name</div>
-              <input class="finput" id="bom_project" placeholder="Nama project">
-            </div>
-            <div class="form-group">
-              <div class="flabel">Loose Tube Qty <span style="font-size:.6rem;color:var(--cyan)">(dari Master BOM)</span></div>
-              <!-- Readonly: hanya diisi otomatis dari Master BOM, tidak boleh diedit manual -->
-              <input class="finput" type="number" id="bom_fiber_cnt" placeholder="0" readonly>
-            </div>
-            <div class="form-group">
-              <div class="flabel">Fiber / Tube <span style="font-size:.6rem;color:var(--cyan)">(dari Master BOM)</span></div>
-              <!-- Readonly: hanya diisi otomatis dari Master BOM, tidak boleh diedit manual -->
-              <input class="finput" type="number" id="bom_buffer_qty" placeholder="0" readonly>
-            </div>
-            <div class="form-group">
-              <div class="flabel req">Length Qty</div>
-              <!-- oninput: update lengthQty semua group dan recalc DL-FOH -->
-              <input class="finput" type="number" id="bom_fiber_qty" placeholder="0" oninput="onBomLengthQtyChange(this.value)">
-            </div>
-            <!-- Price ID dihapus sesuai permintaan -->
+            <!-- Price ID hidden (tidak ditampilkan) -->
             <input type="hidden" id="bom_price_id" value="">
-            <div class="form-group">
-              <div class="flabel">Master BOM ID <span style="font-size:.6rem;color:var(--cyan)">(auto-fill header &amp; lines)</span></div>
-              <div class="search-field-wrap">
-                <input class="finput" id="bom_master_bom_id" placeholder="Pilih Master BOM..." readonly>
-                <span class="search-icon clickable" onclick="openSearchModal('masterbom','bom_master_bom_id',null)">🔍</span>
-              </div>
-            </div>
-            <div class="form-group">
-              <!-- Master Route ID: pilih kapasitas spesifik untuk mengisi Routing DL-FOH -->
-              <div class="flabel">Master Route ID <span style="font-size:.6rem;color:var(--cyan)">(auto-fill routing)</span></div>
-              <div class="search-field-wrap">
-                <input class="finput" id="bom_master_route_id" placeholder="Pilih Master Route..." readonly>
-                <span class="search-icon clickable" onclick="openSearchModal('masterkap','bom_master_route_id',null)">🔍</span>
-              </div>
-            </div>
-            <!-- Rate USD/IDR dipindah ke masing-masing line material -->
+            <!-- Hidden: field lama (project, fiber_cnt, buffer_qty, fiber_qty, master_bom_id, master_route_id) dihapus dari UI -->
+            <input type="hidden" id="bom_project" value="">
+            <input type="hidden" id="bom_fiber_cnt" value="0">
+            <input type="hidden" id="bom_buffer_qty" value="0">
+            <input type="hidden" id="bom_fiber_qty" value="0">
+            <input type="hidden" id="bom_master_bom_id" value="">
+            <input type="hidden" id="bom_master_route_id" value="">
           </div>
         </div>
 
@@ -2952,11 +2924,31 @@ function selectSearchResult(code,name){
       if(codeEl) codeEl.value=code;
       const nameEl=document.getElementById('bom_product');
       if(nameEl) nameEl.value=name;
-      // Auto-fill Loose Tube Qty dan Fiber/Tube dari Master FG (field readonly, diisi via JS)
+      // Auto-fill Loose Tube Qty dan Fiber/Tube dari Master FG
       const fgRec=DB_fgItems.find(p=>p.code===code);
       if(fgRec){
         const lt=ge('bom_fiber_cnt'); if(lt) lt.value=fgRec.loose_tube_qty||0;
         const ft=ge('bom_buffer_qty'); if(ft) ft.value=fgRec.fiber_qty||0;
+      }
+      // Auto-load Master BOM dan Master Route dari DB.itemfg yang direlasikan ke Item FG ini
+      const ifgRec=(DB.itemfg||[]).find(r=>r.code===code);
+      if(ifgRec){
+        // Set length qty default = 1 agar validasi onMasterBomSelect tidak gagal
+        const lqEl=ge('bom_fiber_qty'); if(lqEl) lqEl.value='1';
+        // Load Master BOM: cari by id (master_bom_id menyimpan database id)
+        if(ifgRec.master_bom_id){
+          onMasterBomSelect(ifgRec.master_bom_id);
+        }
+        // Load Master Route: onMasterRouteSelect menerima kapid, bukan database id
+        if(ifgRec.master_route_id){
+          const kapRec=(DB.kap||[]).find(k=>k.id===ifgRec.master_route_id||String(k.id)===String(ifgRec.master_route_id));
+          if(kapRec) onMasterRouteSelect(kapRec.kapid);
+        }
+      } else {
+        // Item FG belum dikonfigurasi Master BOM/Route — reset groups
+        bomGroups=[];
+        renderBomGroups();
+        toast('Item FG belum memiliki Master BOM/Route yang dikonfigurasi.','warn');
       }
       closeSearchModal(); return;
     }
