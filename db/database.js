@@ -407,6 +407,8 @@ async function initSchema() {
       // Template ID pada masterbom dan kapasitas — link ke machine_line_templates
       { table:'masterbom',       col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
       { table:'kapasitas',       col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
+      // Deskripsi bebas untuk masterbom
+      { table:'masterbom',       col:'description',       def:"TEXT" },
       // Link Item FG langsung ke master BOM dan master Route
       { table:'items',           col:'master_bom_id',     def:"VARCHAR(100) DEFAULT ''" },
       { table:'items',           col:'master_route_id',   def:"VARCHAR(100) DEFAULT ''" },
