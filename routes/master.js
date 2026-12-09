@@ -163,60 +163,6 @@ router.delete('/items/:id', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
-// ── PRICES ──
-router.get('/prices', requireAuth, async (req,res) => {
-  try {
-    const prices = await query(`SELECT * FROM prices ORDER BY id`);
-    const lines  = await query(`SELECT * FROM price_lines ORDER BY price_id,id`);
-    // Gunakan Map untuk O(n) grouping — lebih efisien dari filter O(n×m)
-    const lineMap = {};
-    for (const l of lines) (lineMap[l.price_id] ??= []).push(l);
-    res.json(prices.map(p => ({...p, lines: lineMap[p.id] || []})));
-  } catch(e) { res.status(500).json({error:e.message}); }
-});
-
-router.post('/prices', requireEdit, async (req,res) => {
-  try {
-    const {id,lines} = req.body;
-    if(!id) return res.status(400).json({error:'Price ID wajib.'});
-    const ex = await query(`SELECT id FROM prices WHERE id=?`,[id]);
-    if(ex.length) return res.status(400).json({error:'Price ID sudah ada.'});
-    await query(`INSERT INTO prices (id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?)`,
-      [id,who(req),now(),who(req),now()]);
-    await insertPriceLines(id, lines||[]);
-    res.json({id});
-  } catch(e) { res.status(500).json({error:e.message}); }
-});
-
-router.put('/prices/:id', requireEdit, async (req,res) => {
-  try {
-    await query(`UPDATE prices SET modified_by=?,modified_dt=? WHERE id=?`,[who(req),now(),req.params.id]);
-    await query(`DELETE FROM price_lines WHERE price_id=?`,[req.params.id]);
-    await insertPriceLines(req.params.id, req.body.lines||[]);
-    res.json({ok:true});
-  } catch(e) { res.status(500).json({error:e.message}); }
-});
-
-router.delete('/prices/:id', requireEdit, async (req,res) => {
-  try {
-    // Tolak jika price list sudah dipakai di BOM
-    const [used] = await query(`SELECT 1 FROM bom WHERE price_id=? LIMIT 1`, [req.params.id]);
-    if (used) return res.status(400).json({error:'Price list sudah digunakan dalam BOM, tidak dapat dihapus.'});
-
-    const r = await query(`DELETE FROM prices WHERE id=?`,[req.params.id]);
-    if(r.affectedRows===0) return res.status(404).json({error:'Price tidak ditemukan: '+req.params.id});
-    res.json({ok:true});
-  } catch(e) { res.status(500).json({error:e.message}); }
-});
-
-async function insertPriceLines(priceId, lines) {
-  if (!lines.length) return;
-  // Bulk INSERT semua baris sekaligus — 1 query, bukan N query
-  const vals   = lines.map(() => '(?,?,?,?,?,?,?,?)').join(',');
-  const params = lines.flatMap(l => [priceId, l.item_code||'', l.item_name||'', l.qty||0, l.currency||'USD', l.price||0, l.hedging||0, l.landed||0]);
-  await query(`INSERT INTO price_lines (price_id,item_code,item_name,qty,currency,price,hedging,landed) VALUES ${vals}`, params);
-}
-
 // ── EXCHANGE RATES ──
 router.get('/exrates', requireAuth, async (req,res) => {
   try {
