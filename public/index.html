@@ -4109,14 +4109,30 @@ function getLatestConversion(currencyId){
   return currRate/usdRate;
 }
 
-// Routing preview di BOM form — sumber dari kapasitas.notes per item_code
+// Helper: ambil kap_lines dari objek kapasitas, prioritaskan kap_lines (tabel baru),
+// fallback ke notes JSON (data lama). Return array {machine_line, process_time, setup_time}.
+function getKapLinesNormalized(kap) {
+  if (!kap) return [];
+  var lines = kap.kap_lines || [];
+  if (!lines.length && kap.notes) {
+    try {
+      var j = JSON.parse(kap.notes || '[]');
+      if (Array.isArray(j)) lines = j.map(function(l) {
+        return {machine_line: l.machine_line, process_time: parseFloat(l.duration)||0, setup_time: parseFloat(l.setup)||0};
+      });
+    } catch(e) {}
+  }
+  return lines;
+}
+
+// Routing preview di BOM form — sumber dari kapasitas.kap_lines per item_code
 // Nilai aktual (total_hour, total_cost) dihitung server saat BOM disimpan
 function autoLoadBomRouting(itemCode) {
   if (!itemCode) { bomRouting = []; renderBomRouting(); return; }
   const kap = DB.kap.find(k => k.item_code === itemCode);
   if (kap) {
-    let lines = [];
-    try { lines = JSON.parse(kap.notes || '[]'); } catch(e) { lines = []; }
+    // Gunakan helper: kap_lines (baru) atau notes JSON (lama)
+    let lines = getKapLinesNormalized(kap);
 
     // Update prosesTime & setupTime tiap bomGroup dari kapasitas.notes per machine_line
     // lalu regenerasi dlfohLines sesuai master DL-FOH (DL, FFOH, VFOH)
@@ -4125,8 +4141,9 @@ function autoLoadBomRouting(itemCode) {
     bomGroups.forEach(g => {
       const kapLine = lines.find(l => l.machine_line === g.machine_line);
       if (!kapLine) return;
-      const processTime = parseFloat(kapLine.duration) || 0;
-      const setupTime   = parseFloat(kapLine.setup)    || 0;
+      // process_time/setup_time adalah field kap_lines baru; duration/setup adalah fallback format lama
+      const processTime = parseFloat(kapLine.process_time||kapLine.duration) || 0;
+      const setupTime   = parseFloat(kapLine.setup_time||kapLine.setup)      || 0;
       g.prosesTime = processTime;
       g.setupTime  = setupTime;
       // Set lengthQty sesuai machine line:
@@ -4154,8 +4171,8 @@ function autoLoadBomRouting(itemCode) {
 
     // Preview routing flat (Routing DL-FOH section bawah)
     bomRouting = lines.filter(l => l.machine_line).flatMap(l => {
-      const processTime = parseFloat(l.duration) || 0;
-      const setupTime   = parseFloat(l.setup)    || 0;
+      const processTime = parseFloat(l.process_time||l.duration) || 0;
+      const setupTime   = parseFloat(l.setup_time||l.setup)      || 0;
       const totalHour   = processTime + setupTime;
       const dlfohForLine = DB.dlfoh.filter(d => d.machine_line === l.machine_line);
       return dlfohForLine.map(d => ({
@@ -4351,12 +4368,11 @@ function openBomForm(id){try{
             ? DB.kap.find(function(k){return k.kapid===_mrId;})
             : (_itemCode?DB.kap.find(function(k){return k.item_code===_itemCode;}):null);
           if(_kapFbRec){
-            var _kapFbLines=[];
-            try{_kapFbLines=JSON.parse(_kapFbRec.notes||'[]');}catch(e){_kapFbLines=[];}
+            var _kapFbLines=getKapLinesNormalized(_kapFbRec);
             bomGroups.forEach(function(g){
               if(g.setupTime>0) return; // sudah punya setupTime yang valid, skip
               var _kfl=_kapFbLines.find(function(l){return l.machine_line===g.machine_line;});
-              if(_kfl){var _kfst=parseFloat(_kfl.setup)||0;if(_kfst>0) g.setupTime=_kfst;}
+              if(_kfl){var _kfst=parseFloat(_kfl.setup_time||_kfl.setup)||0;if(_kfst>0) g.setupTime=_kfst;}
             });
           }
         }
@@ -4364,13 +4380,12 @@ function openBomForm(id){try{
         // Fallback: kapasitas.notes (jika ada)
         var _kapRec=DB.kap.find(function(k){return k.item_code===_itemCode;});
         if(_kapRec){
-          var _kapLines=[];
-          try{_kapLines=JSON.parse(_kapRec.notes||'[]');}catch(e){_kapLines=[];}
+          var _kapLines=getKapLinesNormalized(_kapRec);
           bomGroups.forEach(function(g){
             var _kl=_kapLines.find(function(l){return l.machine_line===g.machine_line;});
             if(_kl){
-              var _pt=parseFloat(_kl.duration)||0;
-              var _st=parseFloat(_kl.setup)||0;
+              var _pt=parseFloat(_kl.process_time||_kl.duration)||0;
+              var _st=parseFloat(_kl.setup_time||_kl.setup)||0;
               if(_pt>0) g.prosesTime=_pt;
               if(_st>0) g.setupTime=_st;
             }
@@ -6008,16 +6023,15 @@ function addMBomGroup(){
   if(!ml){toast('Pilih Machine Line terlebih dahulu.','error');return;}
   if(mbomGroups.find(g=>g.machine_line===ml)){toast('Machine Line "'+ml+'" sudah ditambahkan.','error');return;}
 
-  // Auto-fill prosesTime & setupTime dari kapasitas.notes sesuai machine_line
+  // Auto-fill prosesTime & setupTime dari kapasitas sesuai machine_line
   var prosesTime=0,setupTime=0;
   const curCode=(ge('mbom_product_code')||{value:''}).value.trim().toUpperCase();
   if(curCode){
     const kap=DB.kap&&DB.kap.find(function(k){return k.item_code===curCode;});
     if(kap){
-      let kapLines=[];
-      try{kapLines=JSON.parse(kap.notes||'[]');}catch(e){kapLines=[];}
+      const kapLines=getKapLinesNormalized(kap);
       const kl=kapLines.find(function(l){return l.machine_line===ml;});
-      if(kl){prosesTime=parseFloat(kl.duration)||0;setupTime=parseFloat(kl.setup)||0;}
+      if(kl){prosesTime=parseFloat(kl.process_time||kl.duration)||0;setupTime=parseFloat(kl.setup_time||kl.setup)||0;}
     }
   }
 
