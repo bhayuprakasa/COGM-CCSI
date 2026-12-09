@@ -647,6 +647,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="nav-item" id="nav_cogs" onclick="goPage('cogs')"><span class="ni">📊</span> COGS Summary</div>
   <div class="nav-section">Panduan</div>
   <div class="nav-item" onclick="goPage('guide')"><span class="ni">📖</span> Panduan Sistem</div>
+  <div class="nav-item" onclick="goPage('guide_price')" style="padding-left:1.75rem;font-size:.78rem"><span class="ni">💲</span> ↳ Kelola Item Price</div>
   <div class="nav-section">Admin</div>
   <div class="nav-item" id="nav_roles" onclick="goPage('roles')"><span class="ni">🔑</span> Access Role</div>
   <div style="flex:1"></div>
@@ -1781,6 +1782,151 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   </div>
 </div>
 
+<!-- ══════════════ GUIDE: ITEM PRICE PAGE ══════════════ -->
+<div class="page" id="page_guide_price">
+  <div style="max-width:860px;margin:0 auto;padding:.5rem 0 2rem">
+
+    <!-- Breadcrumb -->
+    <div style="font-size:.72rem;color:var(--t3);margin-bottom:1rem">
+      <span style="cursor:pointer;color:var(--cyan)" onclick="goPage('guide')">📖 Panduan Sistem</span>
+      <span style="margin:0 .4rem">›</span>
+      <span>💲 Kelola Item Price</span>
+    </div>
+
+    <!-- Intro -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-head">
+        <div class="card-title"><span class="card-title-icon">💲</span> Panduan Kelola Item Price</div>
+      </div>
+      <div class="card-body">
+        <p style="font-size:.82rem;color:var(--t2);margin:0 0 .5rem">
+          Menu <strong>Item Price</strong> digunakan untuk mengelola data harga material/bahan baku yang menjadi dasar perhitungan <em>Direct Material Cost</em> pada COGS.
+          Setiap perubahan harga akan langsung mempengaruhi kalkulasi BOM yang belum di-approve.
+        </p>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.75rem">
+          <span style="font-size:.72rem;padding:.25rem .6rem;background:var(--s3);border:1px solid var(--cyan2);border-radius:4px;color:var(--cyan)">✅ Tambah Item</span>
+          <span style="font-size:.72rem;padding:.25rem .6rem;background:var(--s3);border:1px solid var(--cyan2);border-radius:4px;color:var(--cyan)">✏️ Ubah / Update</span>
+          <span style="font-size:.72rem;padding:.25rem .6rem;background:var(--s3);border:1px solid var(--cyan2);border-radius:4px;color:var(--cyan)">🗑️ Hapus Item</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAMBAH -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-head">
+        <div class="card-title"><span class="card-title-icon">➕</span> Menambah Item Price Baru</div>
+      </div>
+      <div class="card-body">
+        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
+          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
+          <li>Klik tombol <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">+ Tambah Item Price</span> di pojok kanan atas.</li>
+          <li>Isi formulir yang muncul:
+            <ul style="margin-top:.25rem;line-height:1.9">
+              <li><strong>Kode Item</strong> — kode unik material (contoh: <code>MAT-001</code>). Tidak boleh duplikat.</li>
+              <li><strong>Nama Item</strong> — deskripsi material.</li>
+              <li><strong>Satuan</strong> — unit pengukuran (kg, pcs, m, dll).</li>
+              <li><strong>Harga</strong> — harga per satuan. Masukkan angka tanpa titik/koma ribuan.</li>
+              <li><strong>Mata Uang</strong> — pilih <code>IDR</code> atau <code>USD</code>.</li>
+              <li><strong>Keterangan</strong> — opsional, catatan tambahan.</li>
+            </ul>
+          </li>
+          <li>Klik <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">💾 Simpan</span> untuk menyimpan data.</li>
+          <li>Data akan langsung muncul di tabel Item Price dan siap digunakan di Master BOM.</li>
+        </ol>
+        <div style="margin-top:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--cyan);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
+          ⚠️ <strong>Catatan:</strong> Kode Item bersifat unik dan tidak dapat diubah setelah disimpan. Pastikan kode sudah sesuai konvensi perusahaan sebelum menyimpan.
+        </div>
+      </div>
+    </div>
+
+    <!-- UBAH / UPDATE -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-head">
+        <div class="card-title"><span class="card-title-icon">✏️</span> Mengubah / Update Item Price</div>
+      </div>
+      <div class="card-body">
+        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
+          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
+          <li>Temukan item yang akan diubah menggunakan kolom <strong>pencarian</strong> di atas tabel, atau scroll secara manual.</li>
+          <li>Klik ikon <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">✏️ Edit</span> pada baris item yang dituju.</li>
+          <li>Form akan terbuka dengan data yang sudah terisi. Ubah field yang perlu diperbarui:
+            <ul style="margin-top:.25rem;line-height:1.9">
+              <li><strong>Harga</strong> — dapat diubah kapan saja. Perubahan harga bersifat <em>langsung aktif</em>.</li>
+              <li><strong>Nama Item, Satuan, Mata Uang, Keterangan</strong> — dapat diubah.</li>
+              <li><strong>Kode Item</strong> — <span style="color:var(--rose,#f43f5e)">tidak dapat diubah</span> setelah data tersimpan.</li>
+            </ul>
+          </li>
+          <li>Klik <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">💾 Simpan</span> untuk menyimpan perubahan.</li>
+          <li>Perubahan harga akan langsung mempengaruhi semua dokumen BOM yang masih berstatus <strong>Draft / Belum Approved</strong>.</li>
+        </ol>
+        <div style="margin-top:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--amber,#f59e0b);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
+          ⚠️ <strong>Perhatian:</strong> Dokumen COGS yang sudah <strong>Approved</strong> tidak terpengaruh perubahan harga. Hanya dokumen berstatus <em>Draft / Calculated</em> yang akan menggunakan harga terbaru.
+        </div>
+      </div>
+    </div>
+
+    <!-- HAPUS -->
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-head">
+        <div class="card-title"><span class="card-title-icon">🗑️</span> Menghapus Item Price</div>
+      </div>
+      <div class="card-body">
+        <div style="margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--rose,#f43f5e);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
+          🚫 <strong>Peringatan:</strong> Item yang sudah digunakan di Master BOM <strong>tidak disarankan dihapus</strong>. Hapus hanya jika item benar-benar sudah tidak aktif dan tidak dirujuk oleh dokumen manapun.
+        </div>
+        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">Hapus Satu Item:</div>
+        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0 0 1rem;padding-left:1.25rem">
+          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
+          <li>Temukan item yang akan dihapus.</li>
+          <li>Klik ikon <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">🗑️ Hapus</span> pada baris item tersebut.</li>
+          <li>Muncul dialog konfirmasi — klik <strong>OK / Konfirmasi</strong> untuk melanjutkan penghapusan.</li>
+          <li>Item akan dihapus dari daftar dan tidak dapat digunakan kembali di BOM baru.</li>
+        </ol>
+        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">Hapus Banyak Item Sekaligus (Bulk Delete):</div>
+        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
+          <li>Centang checkbox di kolom paling kiri pada baris-baris yang ingin dihapus.</li>
+          <li>Atau centang <strong>checkbox header</strong> (paling atas) untuk memilih semua item yang terlihat.</li>
+          <li>Tombol <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">🗑 Hapus Terpilih (<em>n</em>)</span> akan aktif di bagian atas tabel.</li>
+          <li>Klik tombol tersebut, lalu konfirmasi pada dialog yang muncul.</li>
+          <li>Semua item yang dipilih akan dihapus sekaligus.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Tips & Shortcut -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><span class="card-title-icon">💡</span> Tips &amp; Pintasan</div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;font-size:.8rem;color:var(--t2)">
+          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem">
+            <div style="font-weight:700;color:var(--cyan);margin-bottom:.35rem">🔍 Pencarian Cepat</div>
+            Gunakan kolom Search di atas tabel untuk menyaring berdasarkan kode atau nama item. Pencarian berjalan otomatis saat Anda mengetik.
+          </div>
+          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem">
+            <div style="font-weight:700;color:var(--cyan);margin-bottom:.35rem">📋 Sortir Kolom</div>
+            Klik header kolom (<em>Kode, Nama, Harga, dll</em>) untuk mengurutkan data secara ascending ↑ atau descending ↓.
+          </div>
+          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem">
+            <div style="font-weight:700;color:var(--cyan);margin-bottom:.35rem">💱 Harga USD</div>
+            Item dengan mata uang USD akan otomatis dikonversi ke IDR menggunakan kurs dari menu <strong>Exchange Rate</strong> pada tanggal transaksi BOM.
+          </div>
+          <div style="border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem">
+            <div style="font-weight:700;color:var(--cyan);margin-bottom:.35rem">🔗 Terintegrasi</div>
+            Data Item Price langsung terhubung ke <strong>Master BOM</strong>. Pastikan kode item di Price dan BOM identik agar kalkulasi COGS akurat.
+          </div>
+        </div>
+        <div style="margin-top:1rem;text-align:center">
+          <button class="btn btn-primary btn-sm" onclick="goPage('price')">💲 Buka Menu Item Price</button>
+          <button class="btn btn-secondary btn-sm" style="margin-left:.5rem" onclick="goPage('guide')">📖 Kembali ke Panduan Sistem</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
 <!-- ══════════════ COGS SUMMARY PAGE ══════════════ -->
 <div class="page" id="page_cogs">
   <div class="actions-bar">
@@ -2374,6 +2520,7 @@ const pageTitles={
   cogs:'📊 <span>COGS Summary</span>',
   roles:'🔑 <span>Access Role</span>',
   guide:'📖 <span>Panduan Sistem</span>',
+  guide_price:'📖 <span>Panduan Kelola Item Price</span>',
 };
 function goPage(id){
   // Access check
@@ -6921,13 +7068,13 @@ function showUploadResult(msg, added, updated, skipped, skippedReasons){
 let FORM_PERMISSIONS = {};
 
 const ROLES_CONFIG = {
-  admin:             {label:'Administrator',          pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide'], canApprove:true,  canEdit:true},
-  editor:            {label:'Editor',                 pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide'],         canApprove:false, canEdit:true},
-  finance_director:  {label:'Finance Director',       pages:['bom','history','guide'],                                                                           canApprove:true,  canEdit:false},
-  sales_director:    {label:'Sales & Mktg Director',  pages:['bom','history','guide'],                                                                           canApprove:true,  canEdit:false},
-  vp_director:       {label:'VP Director',            pages:['bom','history','guide'],                                                                           canApprove:true,  canEdit:false},
-  approver:          {label:'Approver (Legacy)',       pages:['bom','history','guide'],                                                                           canApprove:true,  canEdit:false},
-  viewer:            {label:'Viewer',                  pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide'],         canApprove:false, canEdit:false},
+  admin:             {label:'Administrator',          pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide','guide_price'], canApprove:true,  canEdit:true},
+  editor:            {label:'Editor',                 pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide','guide_price'],         canApprove:false, canEdit:true},
+  finance_director:  {label:'Finance Director',       pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
+  sales_director:    {label:'Sales & Mktg Director',  pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
+  vp_director:       {label:'VP Director',            pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
+  approver:          {label:'Approver (Legacy)',       pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
+  viewer:            {label:'Viewer',                  pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide','guide_price'],         canApprove:false, canEdit:false},
 };
 
 const ALL_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles'];
