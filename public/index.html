@@ -1222,51 +1222,41 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="card-body">
         <input type="hidden" id="mbom_edit_id">
 
-        <!-- HEADER (no Machine Line here) -->
+        <!-- HEADER -->
         <div class="sec-head" style="margin-top:0">Header</div>
-        <div class="form-grid fg-4">
+        <div class="form-grid fg-2">
           <div class="form-group">
             <div class="flabel">BOM ID</div>
             <input class="finput" id="mbom_id_disp" readonly placeholder="Auto-generate">
           </div>
           <div class="form-group">
-            <!-- No Spec: nomor spesifikasi produk, diinput manual -->
             <div class="flabel">No Spec</div>
             <input class="finput" id="mbom_no_spec" placeholder="Nomor spesifikasi...">
           </div>
-          <div class="form-group">
-            <div class="flabel req">Item Code</div>
-            <!-- Visible item code field — user bisa ketik manual atau pakai search modal (sama seperti Master Route) -->
-            <div class="search-field-wrap">
-              <input class="finput" id="mbom_product_code" placeholder="Cari item code..." oninput="onMBomProductCodeInput(this.value)">
-              <span class="search-icon clickable" onclick="openSearchModal('fg_item','mbom_product_code','mbom_product')">🔍</span>
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Product Name</div>
-            <!-- Auto-fill dari item code — readonly -->
-            <input class="finput" id="mbom_product" readonly placeholder="Auto dari item code">
-          </div>
-          <div class="form-group">
-            <div class="flabel">Loose Tube Qty</div>
-            <!-- Auto-fill dari Master Item FG (loose_tube_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_fiber_cnt" placeholder="0" readonly>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Fiber / Tube</div>
-            <!-- Auto-fill dari Master Item FG (fiber_qty) berdasarkan item_code — readonly -->
-            <input class="finput" type="number" id="mbom_buffer_qty" placeholder="0" readonly>
-          </div>
-          <div class="form-group">
-            <div class="flabel">Total Fiber Qty</div>
-            <!-- Auto-calculated: Loose Tube Qty × Fiber/Tube — readonly -->
-            <input class="finput" id="mbom_fiber_qty" placeholder="0" readonly>
-          </div>
         </div>
 
-        <!-- MACHINE LINE GROUPS: auto-generate dari Master Item FG -->
+        <!-- MACHINE LINE GROUPS: tambah manual -->
         <div class="sec-head" style="margin-top:1rem">Lines — Material (per Machine Line)</div>
-        <div style="font-size:.72rem;color:var(--t3);margin-bottom:.75rem">Group Machine Line diambil otomatis dari Machine Lines pada Master Item FG saat Item Code dipilih.</div>
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;flex-wrap:wrap">
+          <select class="finput" id="mbom_new_ml_sel" style="flex:1;min-width:200px;max-width:320px">
+            <option value="">— Pilih Machine Line —</option>
+            <option value="Armouring">Armouring</option>
+            <option value="Assembly">Assembly</option>
+            <option value="Buffering">Buffering</option>
+            <option value="Cable Rewinder">Cable Rewinder</option>
+            <option value="Colouring">Colouring</option>
+            <option value="Crusher">Crusher</option>
+            <option value="Jacketing">Jacketing</option>
+            <option value="Jacketing 2">Jacketing 2</option>
+            <option value="Pipe Line">Pipe Line</option>
+            <option value="Rigid Strander">Rigid Strander</option>
+            <option value="Stainless Steel Tubing">Stainless Steel Tubing</option>
+            <option value="Stranding">Stranding</option>
+            <option value="Tubular">Tubular</option>
+            <option value="Wire Rewinding">Wire Rewinding</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="addMBomGroup()">+ Tambah Machine Line</button>
+        </div>
         <div id="mbom_groups_container"></div>
       </div>
     </div>
@@ -5560,9 +5550,8 @@ function openMBomForm(id){try{
   formActive('page_masterbom',true);
   mbomGroups=[];
   setVal('mbom_edit_id','');
-  ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
-  ['mbom_fiber_cnt','mbom_buffer_qty','mbom_fiber_qty'].forEach(f=>{const e=ge(f);if(e)e.value='';});
-  // mbom_new_ml_sel dihapus — line diambil dari Master FG
+  const nsEl=ge('mbom_no_spec');if(nsEl)nsEl.value='';
+  const mlSel=ge('mbom_new_ml_sel');if(mlSel)mlSel.value='';
 
   if(id){
     // Show form with loading state
@@ -5576,10 +5565,6 @@ function openMBomForm(id){try{
       setVal('mbom_edit_id',id);
       setVal('mbom_id_disp',rec.bomid);
       setVal('mbom_no_spec',rec.no_spec||'');
-      setVal('mbom_product_code',rec.product_code||'');
-      setVal('mbom_product',rec.product||'');
-      // Sync Loose Tube & Fiber/Tube dari Master Item FG agar selalu sesuai master
-      fillMBomFiberFromKap(rec.product_code||'');
       mbomGroups=JSON.parse(JSON.stringify(rec.groups||[]));
       mbomGroups.forEach(function(g){
         if(!g.dlfohLines) g.dlfohLines=[];
@@ -5737,20 +5722,7 @@ function addMBomGroup(){
   if(!ml){toast('Pilih Machine Line terlebih dahulu.','error');return;}
   if(mbomGroups.find(g=>g.machine_line===ml)){toast('Machine Line "'+ml+'" sudah ditambahkan.','error');return;}
 
-  // Auto-fill prosesTime & setupTime dari kapasitas.notes sesuai machine_line
-  var prosesTime=0,setupTime=0;
-  const curCode=(ge('mbom_product_code')||{value:''}).value.trim().toUpperCase();
-  if(curCode){
-    const kap=DB.kap&&DB.kap.find(function(k){return k.item_code===curCode;});
-    if(kap){
-      let kapLines=[];
-      try{kapLines=JSON.parse(kap.notes||'[]');}catch(e){kapLines=[];}
-      const kl=kapLines.find(function(l){return l.machine_line===ml;});
-      if(kl){prosesTime=parseFloat(kl.duration)||0;setupTime=parseFloat(kl.setup)||0;}
-    }
-  }
-
-  mbomGroups.push({machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:prosesTime,setupTime:setupTime,lengthQty:1,dlLot:1,fohLot:1});
+  mbomGroups.push({machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1});
   if(sel) sel.value='';
   renderMBomGroups();
 }
@@ -5766,7 +5738,7 @@ function renderMBomGroups(){
   const container=ge('mbom_groups_container');
   if(!container) return;
   if(!mbomGroups.length){
-    container.innerHTML='<div style="text-align:center;padding:1.5rem;color:var(--t3);border:1px dashed var(--b1);border-radius:var(--r);font-size:.82rem">Pilih Item Code FG di atas untuk auto-generate group Machine Line dari Master Item FG.</div>';
+    container.innerHTML='<div style="text-align:center;padding:1.5rem;color:var(--t3);border:1px dashed var(--b1);border-radius:var(--r);font-size:.82rem">Gunakan tombol <b>+ Tambah Machine Line</b> di atas untuk menambah Machine Line.</div>';
     return;
   }
   container.innerHTML=mbomGroups.map((g,gIdx)=>`
@@ -5973,13 +5945,9 @@ function recalcMBomDlfohRow(gIdx,dIdx){
 
 function saveMBom(){try{
   const editId=(ge('mbom_edit_id')||{value:''}).value;
-  const product_code=(ge('mbom_product_code')||{value:''}).value.trim();
-  const product=(ge('mbom_product')||{value:''}).value.trim();
-  if(!product_code){toast('Item Code wajib diisi.','error');return;}
   if(!mbomGroups.length){toast('Tambahkan minimal 1 Machine Line.','error');return;}
-  // Kirim product_code, product (nama), dan no_spec ke API
   const no_spec=(ge('mbom_no_spec')||{value:''}).value.trim();
-  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,groups:JSON.parse(JSON.stringify(mbomGroups))};
+  const payload={no_spec,groups:JSON.parse(JSON.stringify(mbomGroups))};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.masterbom.update(editId,payload),function(){toast('Master BOM diupdate.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
     else{apiSave(API.masterbom.create(payload),function(){toast('Master BOM disimpan.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
@@ -5989,11 +5957,8 @@ function saveMBom(){try{
   // derive machine_lines summary for list display
   const machine_lines=mbomGroups.map(g=>g.machine_line);
   const data={
-    id:editId||('MBOMDOC-'+bomid), bomid, product,
+    id:editId||('MBOMDOC-'+bomid), bomid,
     machine_lines,
-    fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,
-    buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,
-    fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,
     groups:JSON.parse(JSON.stringify(mbomGroups)),
     lines:mbomGroups.flatMap(g=>g.lines),
     created:now, created_by:who, updated:now, modified_by:who,
