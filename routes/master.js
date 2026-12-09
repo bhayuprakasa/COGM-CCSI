@@ -391,6 +391,34 @@ router.post('/machine-line-templates', requireEdit, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
+// PUT update template — izinkan ubah nama dan machine lines
+router.put('/machine-line-templates/:id', requireEdit, async (req,res) => {
+  try {
+    const {template_name, lines} = req.body;
+    if (!template_name) return res.status(400).json({error:'Template Name wajib.'});
+    if (!Array.isArray(lines) || lines.length === 0)
+      return res.status(400).json({error:'Minimal satu machine line wajib diisi.'});
+
+    const [tpl] = await query(`SELECT id FROM machine_line_templates WHERE id=?`, [req.params.id]);
+    if (!tpl) return res.status(404).json({error:'Template tidak ditemukan.'});
+
+    // Update nama template
+    await query(
+      `UPDATE machine_line_templates SET template_name=?, modified_by=?, modified_dt=? WHERE id=?`,
+      [template_name, who(req), now(), req.params.id]
+    );
+    // Ganti machine lines (delete-then-insert)
+    await query(`DELETE FROM machine_line_template_lines WHERE template_id=?`, [req.params.id]);
+    for (let i = 0; i < lines.length; i++) {
+      const ml = (lines[i].machine_line || '').trim();
+      if (!ml) continue;
+      await query(`INSERT INTO machine_line_template_lines (template_id, machine_line, sort_order) VALUES (?,?,?)`,
+        [req.params.id, ml, i]);
+    }
+    res.json({ok:true});
+  } catch(e) { res.status(500).json({error:e.message}); }
+});
+
 // DELETE template — tolak jika sudah digunakan
 router.delete('/machine-line-templates/:id', requireDelete, async (req,res) => {
   try {
