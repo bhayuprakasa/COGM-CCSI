@@ -410,6 +410,8 @@ async function initSchema() {
       // Link Item FG langsung ke master BOM dan master Route
       { table:'items',           col:'master_bom_id',     def:"VARCHAR(100) DEFAULT ''" },
       { table:'items',           col:'master_route_id',   def:"VARCHAR(100) DEFAULT ''" },
+      // Link Item FG ke machine line template
+      { table:'items',           col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
     ];
 
     // ── Drop tabel yang sudah tidak terpakai ──
