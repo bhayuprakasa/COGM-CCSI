@@ -7643,8 +7643,8 @@ function showUploadResult(msg, added, updated, skipped, skippedReasons){
 let FORM_PERMISSIONS = {};
 
 const ROLES_CONFIG = {
-  admin:             {label:'Administrator',          pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide','guide_price'], canApprove:true,  canEdit:true},
-  editor:            {label:'Editor',                 pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide','guide_price'],         canApprove:false, canEdit:true},
+  admin:             {label:'Administrator',          pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','guide','guide_price','template'], canApprove:true,  canEdit:true},
+  editor:            {label:'Editor',                 pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide','guide_price','template'],         canApprove:false, canEdit:true},
   finance_director:  {label:'Finance Director',       pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
   sales_director:    {label:'Sales & Mktg Director',  pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
   vp_director:       {label:'VP Director',            pages:['bom','history','guide','guide_price'],                                                                           canApprove:true,  canEdit:false},
@@ -7652,7 +7652,7 @@ const ROLES_CONFIG = {
   viewer:            {label:'Viewer',                  pages:['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','guide','guide_price'],         canApprove:false, canEdit:false},
 };
 
-const ALL_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles'];
+const ALL_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','template'];
 
 let USERS = [
   {id:'u1', username:'admin',    password:'admin123',  nama:'Administrator',       role:'admin',            customPages:[]},
