@@ -1817,24 +1817,120 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="card-title"><span class="card-title-icon">➕</span> Menambah Item Price Baru</div>
       </div>
       <div class="card-body">
-        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
-          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
-          <li>Klik tombol <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">+ Tambah Item Price</span> di pojok kanan atas.</li>
-          <li>Isi formulir yang muncul:
-            <ul style="margin-top:.25rem;line-height:1.9">
-              <li><strong>Kode Item</strong> — kode unik material (contoh: <code>MAT-001</code>). Tidak boleh duplikat.</li>
-              <li><strong>Nama Item</strong> — deskripsi material.</li>
-              <li><strong>Satuan</strong> — unit pengukuran (kg, pcs, m, dll).</li>
-              <li><strong>Harga</strong> — harga per satuan. Masukkan angka tanpa titik/koma ribuan.</li>
-              <li><strong>Mata Uang</strong> — pilih <code>IDR</code> atau <code>USD</code>.</li>
-              <li><strong>Keterangan</strong> — opsional, catatan tambahan.</li>
-            </ul>
-          </li>
-          <li>Klik <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">💾 Simpan</span> untuk menyimpan data.</li>
-          <li>Data akan langsung muncul di tabel Item Price dan siap digunakan di Master BOM.</li>
-        </ol>
-        <div style="margin-top:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--cyan);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
-          ⚠️ <strong>Catatan:</strong> Kode Item bersifat unik dan tidak dapat diubah setelah disimpan. Pastikan kode sudah sesuai konvensi perusahaan sebelum menyimpan.
+
+        <!-- Langkah 1 & 2: Tombol Tambah -->
+        <div style="display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px">
+            <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">① Klik menu Item Price di sidebar</div>
+            <!-- Mockup Sidebar -->
+            <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);padding:.5rem;font-size:.7rem;width:160px">
+              <div style="color:var(--t3);font-size:.6rem;font-weight:700;padding:.2rem .3rem;text-transform:uppercase;letter-spacing:.06em">Master Data</div>
+              <div style="padding:.3rem .5rem;color:var(--t3)">💱 Exchange Rate</div>
+              <div style="padding:.3rem .5rem;color:var(--t3)">🏭 DL-FOH</div>
+              <div style="padding:.3rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700;display:flex;align-items:center;gap:.3rem">
+                <span>💲</span> Item Price
+                <span style="margin-left:auto;font-size:.55rem;background:var(--cyan);color:var(--s1);padding:.1rem .3rem;border-radius:3px">aktif</span>
+              </div>
+              <div style="padding:.3rem .5rem;color:var(--t3)">🧵 Master Item FG</div>
+            </div>
+          </div>
+          <div style="flex:2;min-width:260px">
+            <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">② Klik tombol "+ Tambah Item Price"</div>
+            <!-- Mockup Actions Bar -->
+            <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);padding:.5rem .6rem;display:flex;justify-content:space-between;align-items:center;gap:.4rem">
+              <div style="font-size:.65rem;color:var(--t3)">Total Item Price <strong style="color:var(--t1)">24</strong></div>
+              <div style="display:flex;gap:.35rem;align-items:center">
+                <div style="font-size:.65rem;padding:.2rem .45rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px;color:var(--t3)">⬆ Upload CSV</div>
+                <div style="font-size:.65rem;padding:.2rem .45rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px;color:var(--t3)">✎ Edit Grid</div>
+                <div style="font-size:.65rem;padding:.25rem .55rem;background:var(--cyan);color:#0a0a14;border-radius:4px;font-weight:700;box-shadow:0 0 0 2px var(--cyan),0 0 8px var(--cyan2);position:relative">
+                  + Tambah Item Price
+                  <!-- Pointer arrow -->
+                  <div style="position:absolute;top:-18px;right:10px;font-size:.85rem;color:var(--cyan)">👆</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Langkah 3: Form -->
+        <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">③ Isi formulir yang muncul</div>
+        <!-- Mockup Form -->
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem;margin-bottom:.75rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--cyan);border-bottom:1px solid var(--b2);padding-bottom:.4rem;margin-bottom:.6rem">$ Set Harga Item</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.4rem">
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Item Code <span style="color:#f43f5e">*</span></div>
+              <div style="background:var(--s3);border:1px solid var(--cyan2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">RM-001</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Item Name <span style="color:#f43f5e">*</span></div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">Copper Wire 2.5mm</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">UOM</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">KG</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Tipe Material</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">Other ▾</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.4rem">
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Currency <span style="color:#f43f5e">*</span></div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">USD ▾</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Price / Unit <span style="color:#f43f5e">*</span></div>
+              <div style="background:var(--s3);border:1px solid var(--cyan2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">8.50</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Hedging (%)</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">2.00</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Landed (%) <span style="color:#f43f5e">*</span></div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">3.50</div>
+            </div>
+          </div>
+          <div style="margin-bottom:.5rem">
+            <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Keterangan</div>
+            <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t3);font-style:italic">Keterangan / catatan tambahan (opsional)</div>
+          </div>
+          <!-- Tombol Simpan -->
+          <div style="display:flex;justify-content:flex-end;gap:.4rem;border-top:1px solid var(--b2);padding-top:.4rem">
+            <div style="font-size:.65rem;padding:.25rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px;color:var(--t3)">Batal</div>
+            <div style="font-size:.65rem;padding:.25rem .55rem;background:var(--cyan);color:#0a0a14;border-radius:4px;font-weight:700;box-shadow:0 0 0 2px var(--cyan),0 0 8px var(--cyan2)">
+              💾 Simpan ④
+            </div>
+          </div>
+        </div>
+
+        <!-- Langkah 5: Hasil -->
+        <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">⑤ Item muncul di tabel</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden;margin-bottom:.75rem">
+          <table style="width:100%;border-collapse:collapse;font-size:.65rem">
+            <thead>
+              <tr style="background:var(--s3);color:var(--t3)">
+                <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Code</th>
+                <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Name</th>
+                <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">UOM</th>
+                <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Currency</th>
+                <th style="padding:.3rem .4rem;text-align:right;border-bottom:1px solid var(--b2)">Price/Unit</th>
+                <th style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="color:var(--t3)"><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2)">FIB-001</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2)">Optical Fiber SM</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2)">MTR</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2)">USD</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2);text-align:right">12.00</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--b2)"><div style="display:flex;gap:.2rem"><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">🗑</span></div></td></tr>
+              <tr style="background:rgba(6,182,212,.07);color:var(--t2);font-weight:600"><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2);color:var(--cyan)">RM-001 ✨</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2)">Copper Wire 2.5mm</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2)">KG</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2)">USD</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2);text-align:right">8.50</td><td style="padding:.25rem .4rem;border-bottom:1px solid var(--cyan2)"><div style="display:flex;gap:.2rem"><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">🗑</span></div></td></tr>
+              <tr style="color:var(--t3)"><td style="padding:.25rem .4rem">INS-002</td><td style="padding:.25rem .4rem">Loose Tube HDPE</td><td style="padding:.25rem .4rem">MTR</td><td style="padding:.25rem .4rem">IDR</td><td style="padding:.25rem .4rem;text-align:right">4,500</td><td style="padding:.25rem .4rem"><div style="display:flex;gap:.2rem"><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">🗑</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--cyan);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
+          ⚠️ <strong>Catatan:</strong> <strong>Item Code</strong> bersifat unik dan tidak dapat diubah setelah disimpan. Pastikan kode sudah sesuai konvensi perusahaan.
+          Field wajib bertanda <span style="color:#f43f5e">*</span>: Item Code, Item Name, Currency, Price/Unit, dan Landed (%).
         </div>
       </div>
     </div>
@@ -1845,21 +1941,92 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div class="card-title"><span class="card-title-icon">✏️</span> Mengubah / Update Item Price</div>
       </div>
       <div class="card-body">
-        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
-          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
-          <li>Temukan item yang akan diubah menggunakan kolom <strong>pencarian</strong> di atas tabel, atau scroll secara manual.</li>
-          <li>Klik ikon <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">✏️ Edit</span> pada baris item yang dituju.</li>
-          <li>Form akan terbuka dengan data yang sudah terisi. Ubah field yang perlu diperbarui:
-            <ul style="margin-top:.25rem;line-height:1.9">
-              <li><strong>Harga</strong> — dapat diubah kapan saja. Perubahan harga bersifat <em>langsung aktif</em>.</li>
-              <li><strong>Nama Item, Satuan, Mata Uang, Keterangan</strong> — dapat diubah.</li>
-              <li><strong>Kode Item</strong> — <span style="color:var(--rose,#f43f5e)">tidak dapat diubah</span> setelah data tersimpan.</li>
-            </ul>
-          </li>
-          <li>Klik <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--cyan2);color:var(--cyan);border-radius:4px;font-weight:700">💾 Simpan</span> untuk menyimpan perubahan.</li>
-          <li>Perubahan harga akan langsung mempengaruhi semua dokumen BOM yang masih berstatus <strong>Draft / Belum Approved</strong>.</li>
-        </ol>
-        <div style="margin-top:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--amber,#f59e0b);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
+
+        <!-- Langkah 1 & 2: Cari item -->
+        <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">① Cari item di tabel</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden;margin-bottom:.75rem">
+          <!-- Search bar mockup -->
+          <div style="padding:.4rem .6rem;background:var(--s3);border-bottom:1px solid var(--b2);display:flex;align-items:center;gap:.4rem">
+            <div style="font-size:.6rem;color:var(--t3)">🔍</div>
+            <div style="font-size:.65rem;color:var(--cyan);font-family:monospace;background:var(--s2);border:1px solid var(--cyan2);border-radius:3px;padding:.2rem .4rem;flex:1">copper</div>
+            <div style="font-size:.6rem;color:var(--t3)">🔧 Filter</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:.65rem">
+            <thead><tr style="background:var(--s3);color:var(--t3)">
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Code</th>
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Name</th>
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Currency</th>
+              <th style="padding:.3rem .4rem;text-align:right;border-bottom:1px solid var(--b2)">Price/Unit</th>
+              <th style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)">Aksi</th>
+            </tr></thead>
+            <tbody>
+              <tr style="background:rgba(6,182,212,.05);color:var(--t2)">
+                <td style="padding:.3rem .4rem">RM-001</td>
+                <td style="padding:.3rem .4rem"><span style="background:rgba(6,182,212,.2);color:var(--cyan);padding:0 2px;border-radius:2px">Copper</span> Wire 2.5mm</td>
+                <td style="padding:.3rem .4rem">USD</td>
+                <td style="padding:.3rem .4rem;text-align:right">8.50</td>
+                <td style="padding:.3rem .4rem">
+                  <div style="display:flex;gap:.2rem">
+                    <span style="padding:.15rem .3rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span>
+                    <span style="padding:.15rem .3rem;background:#78350f22;border:1px solid #d97706;border-radius:3px;color:#d97706;font-weight:700;box-shadow:0 0 0 1px #d97706;position:relative">
+                      ✏
+                      <span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:.6rem;color:var(--cyan);white-space:nowrap">② klik ini</span>
+                    </span>
+                    <span style="padding:.15rem .3rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px;color:var(--t3)">🗑</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Langkah 3: Form edit terbuka -->
+        <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">③ Form terbuka — ubah field yang perlu diperbarui</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem;margin-bottom:.75rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--cyan);border-bottom:1px solid var(--b2);padding-bottom:.4rem;margin-bottom:.6rem">$ Edit Harga Item</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.4rem">
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Item Code <span style="font-size:.55rem;color:#f43f5e">(terkunci 🔒)</span></div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t3);font-family:monospace;opacity:.6;cursor:not-allowed">RM-001</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Item Name</div>
+              <div style="background:var(--s3);border:1px solid var(--cyan2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">Copper Wire 2.5mm</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">UOM</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">KG</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Tipe Material</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">Other ▾</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.5rem">
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Currency</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2)">USD ▾</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Price / Unit ✏️ <span style="color:var(--cyan)">← ubah ini</span></div>
+              <div style="background:var(--s3);border:2px solid var(--cyan);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--cyan);font-family:monospace;font-weight:700">9.25</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Hedging (%)</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">2.00</div>
+            </div>
+            <div>
+              <div style="font-size:.6rem;color:var(--t3);margin-bottom:2px">Landed (%)</div>
+              <div style="background:var(--s3);border:1px solid var(--b2);border-radius:3px;padding:.25rem .4rem;font-size:.65rem;color:var(--t2);font-family:monospace">3.50</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:.4rem;border-top:1px solid var(--b2);padding-top:.4rem">
+            <div style="font-size:.65rem;padding:.25rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px;color:var(--t3)">Batal</div>
+            <div style="font-size:.65rem;padding:.25rem .55rem;background:var(--cyan);color:#0a0a14;border-radius:4px;font-weight:700;box-shadow:0 0 0 2px var(--cyan),0 0 8px var(--cyan2)">💾 Simpan ④</div>
+          </div>
+        </div>
+
+        <div style="padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--amber,#f59e0b);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
           ⚠️ <strong>Perhatian:</strong> Dokumen COGS yang sudah <strong>Approved</strong> tidak terpengaruh perubahan harga. Hanya dokumen berstatus <em>Draft / Calculated</em> yang akan menggunakan harga terbaru.
         </div>
       </div>
@@ -1874,22 +2041,78 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div style="margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-left:3px solid var(--rose,#f43f5e);border-radius:0 4px 4px 0;font-size:.75rem;color:var(--t3)">
           🚫 <strong>Peringatan:</strong> Item yang sudah digunakan di Master BOM <strong>tidak disarankan dihapus</strong>. Hapus hanya jika item benar-benar sudah tidak aktif dan tidak dirujuk oleh dokumen manapun.
         </div>
-        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">Hapus Satu Item:</div>
-        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0 0 1rem;padding-left:1.25rem">
-          <li>Buka menu <strong>💲 Item Price</strong> dari sidebar kiri.</li>
-          <li>Temukan item yang akan dihapus.</li>
-          <li>Klik ikon <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">🗑️ Hapus</span> pada baris item tersebut.</li>
-          <li>Muncul dialog konfirmasi — klik <strong>OK / Konfirmasi</strong> untuk melanjutkan penghapusan.</li>
-          <li>Item akan dihapus dari daftar dan tidak dapat digunakan kembali di BOM baru.</li>
-        </ol>
-        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">Hapus Banyak Item Sekaligus (Bulk Delete):</div>
-        <ol style="font-size:.82rem;color:var(--t2);line-height:2;margin:0;padding-left:1.25rem">
-          <li>Centang checkbox di kolom paling kiri pada baris-baris yang ingin dihapus.</li>
-          <li>Atau centang <strong>checkbox header</strong> (paling atas) untuk memilih semua item yang terlihat.</li>
-          <li>Tombol <span style="font-size:.72rem;padding:.15rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px">🗑 Hapus Terpilih (<em>n</em>)</span> akan aktif di bagian atas tabel.</li>
-          <li>Klik tombol tersebut, lalu konfirmasi pada dialog yang muncul.</li>
-          <li>Semua item yang dipilih akan dihapus sekaligus.</li>
-        </ol>
+
+        <!-- Hapus satu item -->
+        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">A. Hapus Satu Item</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden;margin-bottom:.75rem">
+          <table style="width:100%;border-collapse:collapse;font-size:.65rem">
+            <thead><tr style="background:var(--s3);color:var(--t3)">
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Code</th>
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Name</th>
+              <th style="padding:.3rem .4rem;text-align:right;border-bottom:1px solid var(--b2)">Price/Unit</th>
+              <th style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)">Aksi</th>
+            </tr></thead>
+            <tbody>
+              <tr style="color:var(--t3)"><td style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)">FIB-001</td><td style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)">Optical Fiber SM</td><td style="padding:.3rem .4rem;border-bottom:1px solid var(--b2);text-align:right">12.00</td><td style="padding:.3rem .4rem;border-bottom:1px solid var(--b2)"><div style="display:flex;gap:.2rem"><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">🗑</span></div></td></tr>
+              <tr style="background:rgba(244,63,94,.06);color:var(--t2)">
+                <td style="padding:.3rem .4rem;border-bottom:1px solid rgba(244,63,94,.3)">RM-001</td>
+                <td style="padding:.3rem .4rem;border-bottom:1px solid rgba(244,63,94,.3)">Copper Wire 2.5mm</td>
+                <td style="padding:.3rem .4rem;border-bottom:1px solid rgba(244,63,94,.3);text-align:right">9.25</td>
+                <td style="padding:.3rem .4rem;border-bottom:1px solid rgba(244,63,94,.3)">
+                  <div style="display:flex;gap:.2rem">
+                    <span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span>
+                    <span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span>
+                    <span style="padding:.15rem .3rem;background:rgba(244,63,94,.18);border:1px solid #f43f5e;border-radius:3px;color:#f43f5e;font-weight:700;box-shadow:0 0 0 1px #f43f5e;position:relative">
+                      🗑
+                      <span style="position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:.58rem;color:var(--cyan);white-space:nowrap">① klik ini</span>
+                    </span>
+                  </div>
+                </td>
+              </tr>
+              <tr style="color:var(--t3)"><td style="padding:.3rem .4rem">INS-002</td><td style="padding:.3rem .4rem">Loose Tube HDPE</td><td style="padding:.3rem .4rem;text-align:right">4,500</td><td style="padding:.3rem .4rem"><div style="display:flex;gap:.2rem"><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">👁</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">✏</span><span style="padding:.1rem .25rem;background:var(--s3);border:1px solid var(--b2);border-radius:3px">🗑</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Mockup dialog konfirmasi -->
+        <div style="font-size:.75rem;font-weight:700;color:var(--cyan);margin-bottom:.4rem">② Konfirmasi penghapusan</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);padding:.6rem .75rem;margin-bottom:.75rem;max-width:320px">
+          <div style="font-size:.7rem;font-weight:700;color:var(--t1);margin-bottom:.35rem">⚠ Konfirmasi Hapus</div>
+          <div style="font-size:.65rem;color:var(--t3);margin-bottom:.5rem">Hapus item <strong style="color:var(--t2)">RM-001 — Copper Wire 2.5mm</strong>? Tindakan ini tidak dapat dibatalkan.</div>
+          <div style="display:flex;gap:.4rem;justify-content:flex-end">
+            <div style="font-size:.65rem;padding:.25rem .5rem;background:var(--s3);border:1px solid var(--b2);border-radius:4px;color:var(--t3)">Batal</div>
+            <div style="font-size:.65rem;padding:.25rem .55rem;background:#f43f5e;color:#fff;border-radius:4px;font-weight:700">🗑 Hapus</div>
+          </div>
+        </div>
+
+        <!-- Bulk Delete -->
+        <div style="font-size:.8rem;font-weight:700;color:var(--t2);margin-bottom:.5rem">B. Hapus Banyak Sekaligus (Bulk Delete)</div>
+        <div style="background:var(--s2);border:1px solid var(--b2);border-radius:var(--r1);overflow:hidden;margin-bottom:.5rem">
+          <!-- Actions bar dengan bulk delete aktif -->
+          <div style="padding:.4rem .6rem;background:var(--s3);border-bottom:1px solid var(--b2);display:flex;align-items:center;gap:.5rem">
+            <div style="display:flex;align-items:center;gap:.3rem;font-size:.65rem;color:var(--t2)">
+              <input type="checkbox" checked style="accent-color:var(--cyan);cursor:pointer" readonly>
+              <span>Pilih Semua</span>
+            </div>
+            <div style="font-size:.65rem;padding:.2rem .5rem;background:rgba(244,63,94,.18);border:1px solid #f43f5e;border-radius:4px;color:#f43f5e;font-weight:700;box-shadow:0 0 0 1px #f43f5e">
+              🗑 Hapus Terpilih (3)
+              <span style="font-size:.55rem;margin-left:.2rem;color:var(--cyan)">← ③ klik ini</span>
+            </div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:.65rem">
+            <thead><tr style="background:var(--s3);color:var(--t3)">
+              <th style="padding:.3rem .4rem;border-bottom:1px solid var(--b2);width:24px"><input type="checkbox" checked style="accent-color:var(--cyan)" readonly></th>
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Code</th>
+              <th style="padding:.3rem .4rem;text-align:left;border-bottom:1px solid var(--b2)">Item Name</th>
+              <th style="padding:.3rem .4rem;text-align:right;border-bottom:1px solid var(--b2)">Price/Unit</th>
+            </tr></thead>
+            <tbody>
+              <tr style="background:rgba(244,63,94,.06);color:var(--t2)"><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)"><input type="checkbox" checked style="accent-color:#f43f5e" readonly></td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)">FIB-001</td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)">Optical Fiber SM</td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2);text-align:right">12.00</td></tr>
+              <tr style="background:rgba(244,63,94,.06);color:var(--t2)"><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)"><input type="checkbox" checked style="accent-color:#f43f5e" readonly></td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)">RM-001</td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2)">Copper Wire 2.5mm</td><td style="padding:.25rem .4rem;border-bottom:1px solid rgba(244,63,94,.2);text-align:right">9.25</td></tr>
+              <tr style="background:rgba(244,63,94,.06);color:var(--t2)"><td style="padding:.25rem .4rem"><input type="checkbox" checked style="accent-color:#f43f5e" readonly></td><td style="padding:.25rem .4rem">INS-002</td><td style="padding:.25rem .4rem">Loose Tube HDPE</td><td style="padding:.25rem .4rem;text-align:right">4,500</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:.72rem;color:var(--t3);margin-bottom:.75rem">① Centang checkbox tiap baris yang ingin dihapus &nbsp;→&nbsp; ② Tombol "🗑 Hapus Terpilih (n)" muncul &nbsp;→&nbsp; ③ Klik &nbsp;→&nbsp; ④ Konfirmasi</div>
       </div>
     </div>
 
