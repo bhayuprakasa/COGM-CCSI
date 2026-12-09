@@ -1292,6 +1292,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="ab-left">
       <div class="stat-row" style="margin-bottom:0">
         <div class="stat-pill"><span class="sp-label">Total Master BOM</span><span class="sp-val" id="mbom_count">0</span></div>
+        <!-- Stat pill: jumlah Master BOM yang statusnya Incompleted -->
+        <div class="stat-pill" style="cursor:pointer" onclick="filterMBomIncompleted()" title="Klik untuk filter Incompleted">
+          <span class="sp-label">⚠ Incompleted</span><span class="sp-val" id="mbom_incompleted_count" style="color:var(--rose,#f43f5e)">0</span>
+        </div>
       </div>
       <div class="sa-wrap" id="sa_wrap_masterbom">
         <input type="checkbox" class="sa-cb" id="sa_cb_masterbom" onchange="toggleSelectAll('masterbom',this.checked)" title="Pilih Semua">
@@ -1367,6 +1371,11 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <!-- Auto-calculated: Loose Tube Qty × Fiber/Tube — readonly -->
             <input class="finput" id="mbom_fiber_qty" placeholder="0" readonly>
           </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:.5rem;padding-top:1.4rem">
+            <!-- Checkbox Incompleted: tandai BOM yang belum selesai/masih bisa diedit -->
+            <input type="checkbox" id="mbom_incompleted" style="width:1rem;height:1rem;cursor:pointer">
+            <label for="mbom_incompleted" style="cursor:pointer;font-size:.82rem;color:var(--rose,#f43f5e);font-weight:600">⚠ Incompleted <span style="font-weight:400;color:var(--t3)">(Bisa diedit)</span></label>
+          </div>
         </div>
 
         <!-- MACHINE LINE GROUPS: auto-generate dari Template Machine Line -->
@@ -1395,6 +1404,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <th>Product</th>
             <th>Machine Lines</th>
             <th>Jumlah Item</th>
+            <th>Status</th>
             <th>Created By</th>
             <th>Created</th>
             <th>Aksi</th>
@@ -5860,6 +5870,8 @@ function openMBomForm(id){try{
   ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
   ['mbom_fiber_cnt','mbom_buffer_qty','mbom_fiber_qty'].forEach(f=>{const e=ge(f);if(e)e.value='';});
   populateMBomTemplateSelect('');
+  // Reset checkbox Incompleted ke false saat form baru dibuka
+  const _icbEl=ge('mbom_incompleted'); if(_icbEl) _icbEl.checked=false;
 
   if(id){
     // Show form with loading state
@@ -5876,6 +5888,8 @@ function openMBomForm(id){try{
       setVal('mbom_product_code',rec.product_code||'');
       setVal('mbom_product',rec.product||'');
       populateMBomTemplateSelect(rec.template_id||'');
+      // Set status Incompleted dari data tersimpan
+      const _icbEd=ge('mbom_incompleted'); if(_icbEd) _icbEd.checked=!!(rec.is_incompleted);
       fillMBomFiberFromKap(rec.product_code||'');
       mbomGroups=JSON.parse(JSON.stringify(rec.groups||[]));
       mbomGroups.forEach(function(g){
@@ -6280,7 +6294,9 @@ function saveMBom(){try{
   // Kirim product_code, product (nama), dan no_spec ke API
   const no_spec=(ge('mbom_no_spec')||{value:''}).value.trim();
   const template_id=(ge('mbom_template_id')||{value:''}).value;
-  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,template_id,groups:JSON.parse(JSON.stringify(mbomGroups))};
+  // Ambil nilai checkbox Incompleted — true berarti BOM belum selesai dan masih bisa diedit
+  const is_incompleted=!!(ge('mbom_incompleted')&&ge('mbom_incompleted').checked);
+  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,template_id,is_incompleted,groups:JSON.parse(JSON.stringify(mbomGroups))};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.masterbom.update(editId,payload),function(){toast('Master BOM diupdate.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
     else{apiSave(API.masterbom.create(payload),function(){toast('Master BOM disimpan.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
@@ -6403,8 +6419,11 @@ function viewMBomDetail(id){try{
 function renderMBom(){try{
   const tbody=ge('mbom_tbody'); if(!tbody) return;
   setText('mbom_count',DB.masterbom.length);
+  // Hitung dan tampilkan jumlah Master BOM yang berstatus Incompleted
+  const incompletedCount=DB.masterbom.filter(b=>b.is_incompleted).length;
+  setText('mbom_incompleted_count',incompletedCount);
   const rows=DB.masterbom.filter(b=>!mbomFilter||(b.bomid.toLowerCase().includes(mbomFilter)||b.product.toLowerCase().includes(mbomFilter)));
-  if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty-state"><div class="es-icon">&#128208;</div><p>Belum ada Master BOM.</p></div></td></tr>';return;}
+  if(!rows.length){tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">&#128208;</div><p>Belum ada Master BOM.</p></div></td></tr>';return;}
   tbody.innerHTML=rows.map(b=>{
     // Machine lines: from groups array or machine_lines array
     const mlines=(b.machine_lines&&b.machine_lines.length)
@@ -6424,6 +6443,10 @@ function renderMBom(){try{
            :'<td><strong>'+b.product+'</strong></td>')
       +'<td>'+mlines.map(ml=>mlBadge(ml)).join(' ')+'</td>'
       +'<td style="text-align:center"><span class="badge badge-amber">'+itemCount+' item</span></td>'
+      // Kolom status: tampilkan badge Incompleted (merah) atau Complete (hijau)
+      +(b.is_incompleted
+        ?'<td style="text-align:center"><span class="badge" style="background:var(--rose,#f43f5e);color:#fff;font-size:.68rem">⚠ Incompleted</span></td>'
+        :'<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>')
       +'<td class="audit-cell">'+createdBy+'</td>'
       +'<td class="audit-cell">'+createdDt+'</td>'
       +(_ge?'<td><div style="display:flex;gap:.3rem">'
@@ -6439,6 +6462,31 @@ function renderMBom(){try{
       +'</tr>';
   }).join('');
 }catch(e){console.warn('renderMBom:',e);}}
+
+// Toggle filter tampilkan hanya Master BOM yang Incompleted
+let _mbomIncompletedFilterOn=false;
+function filterMBomIncompleted(){try{
+  _mbomIncompletedFilterOn=!_mbomIncompletedFilterOn;
+  const tbody=ge('mbom_tbody'); if(!tbody) return;
+  const src=_mbomIncompletedFilterOn?DB.masterbom.filter(b=>b.is_incompleted):DB.masterbom;
+  if(!src.length){
+    tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">&#9888;</div><p>'
+      +(_mbomIncompletedFilterOn?'Tidak ada Master BOM berstatus Incompleted.':'Belum ada Master BOM.')
+      +'</p></div></td></tr>';
+    return;
+  }
+  // Re-render hanya dengan data yang difilter — gunakan renderMBom dengan override sementara
+  const _orig=DB.masterbom;
+  DB.masterbom=src;
+  renderMBom();
+  DB.masterbom=_orig;
+  // Restore count agar tidak salah setelah filter
+  setText('mbom_count',_orig.length);
+  setText('mbom_incompleted_count',_orig.filter(b=>b.is_incompleted).length);
+  // Beri tanda visual pada pill saat filter aktif
+  const pill=document.querySelector('#mbom_incompleted_count').parentElement;
+  if(pill) pill.style.outline=_mbomIncompletedFilterOn?'2px solid var(--rose,#f43f5e)':'';
+}catch(e){console.warn('filterMBomIncompleted:',e);}}
 
 // ── Auto-fill BOM from Master BOM ──
 function onMasterBomSelect(mbomId){
