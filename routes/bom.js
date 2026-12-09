@@ -132,11 +132,13 @@ router.delete('/masterbom/:id', requireEdit, async (req,res) => {
 });
 
 async function deleteMBomGroups(mbomId) {
-  const grps = await query(`SELECT id FROM masterbom_groups WHERE masterbom_id=?`,[mbomId]);
-  for (const g of grps) {
-    await query(`DELETE FROM masterbom_lines WHERE group_id=?`,[g.id]);
+  const grps = await query(`SELECT id FROM masterbom_groups WHERE masterbom_id=?`, [mbomId]);
+  if (grps.length) {
+    const ids   = grps.map(g => g.id);
+    const inSql = ids.map(() => '?').join(',');
+    await query(`DELETE FROM masterbom_lines WHERE group_id IN (${inSql})`, ids);
   }
-  await query(`DELETE FROM masterbom_groups WHERE masterbom_id=?`,[mbomId]);
+  await query(`DELETE FROM masterbom_groups WHERE masterbom_id=?`, [mbomId]);
 }
 
 async function insertMBomGroups(mbomId, groups) {
@@ -181,33 +183,47 @@ async function insertBomRoutingFromKap(bomId, itemCode, masterRouteId) {
 
   // Baca dari kap_lines table (pengganti kapasitas.notes JSON)
   const lines = await query(`SELECT machine_line, process_time, setup_time FROM kap_lines WHERE kap_id=? ORDER BY sort_order`, [kapId]);
+  if (!lines.length) return;
 
+  // Pre-fetch semua dlfoh untuk semua machine_line sekaligus — hindari N+1 query
+  const machineLineSet = [...new Set(lines.map(r => r.machine_line).filter(Boolean))];
+  if (!machineLineSet.length) return;
+
+  const inSql = machineLineSet.map(() => '?').join(',');
+  const allDlfoh = await query(
+    `SELECT catid, type, rate, rate_process, rate_setup, machine_line FROM dlfoh WHERE machine_line IN (${inSql}) ORDER BY machine_line, catid`,
+    machineLineSet
+  );
+  const dlfohByLine = {};
+  for (const d of allDlfoh) (dlfohByLine[d.machine_line] ??= []).push(d);
+
+  // Susun semua baris routing
+  const routingRows = [];
   let sortIdx = 0;
   for (const r of lines) {
     const machineLine = r.machine_line || '';
     if (!machineLine) continue;
-
     const processTime = parseFloat(r.process_time) || 0;
     const setupTime   = parseFloat(r.setup_time)   || 0;
     const factor      = 1;
-    // total_hour = process_time × factor + setup_time (sama untuk DL, VFOH, FFOH pada machine_line yang sama)
     const totalHour   = processTime * factor + setupTime;
-
-    // Ambil semua DL-FOH yang terdaftar untuk machine_line ini — rate general per machine_line
-    const dlfohList = await query(
-      `SELECT catid, type, rate FROM dlfoh WHERE machine_line = ? ORDER BY catid`,
-      [machineLine]
-    );
-
-    for (const d of dlfohList) {
-      const totalCost = totalHour * (parseFloat(d.rate) || 0);
-      await query(
-        `INSERT INTO bom_routing (bom_id, cat, type, process_time, setup_time, factor, total_hour, total_cost, sort_order)
-         VALUES (?,?,?,?,?,?,?,?,?)`,
-        [bomId, d.catid, d.type, processTime, setupTime, factor, totalHour, totalCost, sortIdx++]
-      );
+    for (const d of (dlfohByLine[machineLine] || [])) {
+      // Formula konsisten dengan recalculate: process*rate_process + setup*rate_setup
+      const rp        = parseFloat(d.rate_process) || parseFloat(d.rate) || 0;
+      const rs        = parseFloat(d.rate_setup)   || parseFloat(d.rate) || 0;
+      const totalCost = processTime * factor * rp + setupTime * rs;
+      routingRows.push([bomId, d.catid, d.type, processTime, setupTime, factor, totalHour, totalCost, sortIdx++]);
     }
   }
+
+  if (!routingRows.length) return;
+
+  // Bulk INSERT semua routing sekaligus
+  const vals = routingRows.map(() => '(?,?,?,?,?,?,?,?,?)').join(',');
+  await query(
+    `INSERT INTO bom_routing (bom_id,cat,type,process_time,setup_time,factor,total_hour,total_cost,sort_order) VALUES ${vals}`,
+    routingRows.flat()
+  );
 }
 
 // ── BOM ──
@@ -478,12 +494,16 @@ router.post('/bom/:id/approve', requireApprove, async (req,res) => {
 });
 
 async function deleteBomGroups(bomId) {
-  const grps = await query(`SELECT id FROM bom_groups WHERE bom_id=?`,[bomId]);
-  for (const g of grps) {
-    await query(`DELETE FROM bom_lines WHERE group_id=?`,[g.id]);
-    await query(`DELETE FROM bom_dlfoh WHERE group_id=?`,[g.id]);
+  const grps = await query(`SELECT id FROM bom_groups WHERE bom_id=?`, [bomId]);
+  if (grps.length) {
+    const ids   = grps.map(g => g.id);
+    const inSql = ids.map(() => '?').join(',');
+    await Promise.all([
+      query(`DELETE FROM bom_lines WHERE group_id IN (${inSql})`, ids),
+      query(`DELETE FROM bom_dlfoh  WHERE group_id IN (${inSql})`, ids),
+    ]);
   }
-  await query(`DELETE FROM bom_groups WHERE bom_id=?`,[bomId]);
+  await query(`DELETE FROM bom_groups WHERE bom_id=?`, [bomId]);
 }
 
 async function insertBomGroups(bomId, groups) {

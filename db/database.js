@@ -510,10 +510,13 @@ async function initSchema() {
       { table: 'bom_lines',        index: 'idx_bom_lines_group',        col: 'group_id' },
       { table: 'bom_dlfoh',        index: 'idx_bom_dlfoh_group',        col: 'group_id' },
       { table: 'item_price_logs',  index: 'idx_item_price_logs_code',   col: 'item_code' },
+      // Index untuk kolom lookup di tabel bom — dipakai saat filter BOM by master BOM/route
+      { table: 'bom',              index: 'idx_bom_master_bom_id',      col: 'master_bom_id' },
+      { table: 'bom',              index: 'idx_bom_master_route_id',    col: 'master_route_id' },
     ];
     const [existingIndexes] = await conn.execute(
       `SELECT TABLE_NAME, INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
-       WHERE TABLE_SCHEMA = ? AND INDEX_NAME IN (?,?,?,?)`,
+       WHERE TABLE_SCHEMA = ? AND INDEX_NAME IN (${indexesToAdd.map(() => '?').join(',')})`,
       [cfg.database, ...indexesToAdd.map(i => i.index)]
     );
     const existingIdxSet = new Set(existingIndexes.map(r => `${r.TABLE_NAME}.${r.INDEX_NAME}`));
