@@ -268,6 +268,37 @@ async function initSchema() {
         FOREIGN KEY (bom_id) REFERENCES bom(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
+      // Template kombinasi machine line — mendefinisikan urutan proses per jenis produk
+      `CREATE TABLE IF NOT EXISTS machine_line_templates (
+        id VARCHAR(100) PRIMARY KEY,
+        template_id VARCHAR(50) UNIQUE NOT NULL,
+        template_name VARCHAR(255) NOT NULL,
+        created_by VARCHAR(100), created_dt VARCHAR(50),
+        modified_by VARCHAR(100), modified_dt VARCHAR(50)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+      // Baris machine line dalam satu template
+      `CREATE TABLE IF NOT EXISTS machine_line_template_lines (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        template_id VARCHAR(100) NOT NULL,
+        machine_line VARCHAR(100) NOT NULL,
+        sort_order INT DEFAULT 0,
+        INDEX idx_mlt_lines_tpl (template_id),
+        FOREIGN KEY (template_id) REFERENCES machine_line_templates(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
+      // Lines kapasitas per machine line — pengganti JSON di kolom notes
+      `CREATE TABLE IF NOT EXISTS kap_lines (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        kap_id VARCHAR(100) NOT NULL,
+        machine_line VARCHAR(100) NOT NULL DEFAULT '',
+        process_time DECIMAL(15,6) DEFAULT 0,
+        setup_time DECIMAL(10,4) DEFAULT 0,
+        sort_order INT DEFAULT 0,
+        INDEX idx_kap_lines_kap (kap_id),
+        FOREIGN KEY (kap_id) REFERENCES kapasitas(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+
       // Header dokumen COGS Summary
       `CREATE TABLE IF NOT EXISTS cogs_summary (
         id VARCHAR(100) PRIMARY KEY,
@@ -373,6 +404,12 @@ async function initSchema() {
       { table:'roles_config',    col:'deleted',           def:'TINYINT(1) DEFAULT 0' },
       // Izin hapus data terpisah dari edit — role dengan can_delete=1 bisa delete meski can_edit=0
       { table:'roles_config',    col:'can_delete',        def:'TINYINT(1) DEFAULT 0' },
+      // Template ID pada masterbom dan kapasitas — link ke machine_line_templates
+      { table:'masterbom',       col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
+      { table:'kapasitas',       col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
+      // Link Item FG langsung ke master BOM dan master Route
+      { table:'items',           col:'master_bom_id',     def:"VARCHAR(100) DEFAULT ''" },
+      { table:'items',           col:'master_route_id',   def:"VARCHAR(100) DEFAULT ''" },
     ];
 
     // ── Drop tabel yang sudah tidak terpakai ──
@@ -420,7 +457,7 @@ async function initSchema() {
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = ?
          AND TABLE_NAME IN ('masterbom_lines','bom_lines','bom','items','item_prices','masterbom','dlfoh','kapasitas','roles_config')
-         AND COLUMN_NAME IN ('modified_by','modified_dt','usd_rate_snapshot','is_fg','loose_tube_qty','fiber_qty','fiber_per_tube_qty','total_fiber_qty','item_name','uom','product_code','item_code','machine_line','usd_rate','no_spec','scrap_fix','master_route_id','setup_proses','setup','rate_process','rate_setup','keterangan','material_type','deleted','can_delete')`,
+         AND COLUMN_NAME IN ('modified_by','modified_dt','usd_rate_snapshot','is_fg','loose_tube_qty','fiber_qty','fiber_per_tube_qty','total_fiber_qty','item_name','uom','product_code','item_code','machine_line','usd_rate','no_spec','scrap_fix','master_route_id','setup_proses','setup','rate_process','rate_setup','keterangan','material_type','deleted','can_delete','template_id','master_bom_id')`,
       [cfg.database]
     );
     const existSet = new Set(existing.map(r => `${r.TABLE_NAME.toLowerCase()}.${r.COLUMN_NAME.toLowerCase()}`));
@@ -502,8 +539,30 @@ async function initSchema() {
     }
     console.log('   ✅ Roles config seeded');
 
+    // ── Migration: kapasitas.notes (JSON) → kap_lines table ──
+    // Jalankan sekali: hanya row yang belum punya kap_lines dan punya JSON di notes
+    const [kapRows] = await conn.execute(
+      `SELECT k.id, k.notes FROM kapasitas k
+       LEFT JOIN kap_lines kl ON kl.kap_id = k.id
+       WHERE kl.id IS NULL AND k.notes IS NOT NULL AND k.notes != '' AND k.notes != '[]'`
+    );
+    for (const row of kapRows) {
+      let lines = [];
+      try { lines = JSON.parse(row.notes); } catch { continue; }
+      if (!Array.isArray(lines) || lines.length === 0) continue;
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        await conn.execute(
+          `INSERT INTO kap_lines (kap_id, machine_line, process_time, setup_time, sort_order)
+           VALUES (?, ?, ?, ?, ?)`,
+          [row.id, l.machine_line || '', l.process_time || 0, l.setup_time || 0, i]
+        );
+      }
+      console.log(`   ✅ Migrated kap_lines for kapasitas.id=${row.id}`);
+    }
+
     // ── Seed sequences ──
-    for (const name of ['item','price','kap','masterbom','bom','cogs']) {
+    for (const name of ['item','price','kap','masterbom','bom','cogs','template']) {
       await conn.execute(`INSERT IGNORE INTO sequences (name,value) VALUES (?,0)`, [name]);
     }
 

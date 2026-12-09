@@ -638,6 +638,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="nav-item active" onclick="goPage('price')"><span class="ni">💲</span> Item Price</div>
   <div class="nav-item" onclick="goPage('exrate')"><span class="ni">💱</span> Exchange Rate</div>
   <div class="nav-item" onclick="goPage('dlfoh')"><span class="ni">🏭</span> DL-FOH</div>
+  <div class="nav-item" onclick="goPage('template')"><span class="ni">🔧</span> Template Machine Line</div>
   <div class="nav-item" onclick="goPage('itemfg')"><span class="ni">🧵</span> Master Item FG</div>
   <div class="nav-item" onclick="goPage('kapasitas')"><span class="ni">⚡</span> Master Route</div>
   <div class="nav-item" onclick="goPage('masterbom')"><span class="ni">📐</span> Master BOM</div>
@@ -983,6 +984,71 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   </div>
 </div>
 
+<!-- ══════════ PAGE: TEMPLATE MACHINE LINE ══════════ -->
+<div class="page" id="page_template">
+  <div class="actions-bar">
+    <div class="ab-left">
+      <div class="stat-row" style="margin-bottom:0">
+        <div class="stat-pill"><span class="sp-label">Total Template</span><span class="sp-val" id="tpl_count">0</span></div>
+      </div>
+    </div>
+    <div class="ab-right">
+      <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()">+ Tambah Template</button>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div class="card" id="tpl_form_card" style="display:none">
+    <div class="card-head">
+      <div class="card-title"><span class="card-title-icon">🔧</span><span id="tpl_form_title">Tambah Template Machine Line</span></div>
+      <div style="display:flex;gap:.4rem">
+        <button class="btn btn-secondary btn-sm" onclick="closeTplForm()">Batal</button>
+        <button class="btn btn-primary btn-sm" onclick="saveTpl()">Simpan</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- Template hanya bisa dibuat, tidak bisa diedit (immutable) -->
+      <div class="sec-head">Identifikasi Template</div>
+      <div class="form-grid fg-2">
+        <div class="form-group">
+          <div class="flabel req">Template ID</div>
+          <input class="finput" id="tpl_id_input" placeholder="Contoh: TEMPLATE-OPTIC-4ML">
+        </div>
+        <div class="form-group">
+          <div class="flabel req">Template Name</div>
+          <input class="finput" id="tpl_name_input" placeholder="Deskripsi singkat template ini">
+        </div>
+      </div>
+      <div class="sec-head" style="margin-top:.9rem">Machine Lines</div>
+      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Tambahkan machine line sesuai urutan proses. Urutan tidak bisa diubah setelah disimpan.</div>
+      <div id="tpl_lines_container" style="display:flex;flex-direction:column;gap:.4rem"></div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="addTplLine()" style="margin-top:.5rem;width:fit-content">+ Tambah Machine Line</button>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="card" id="tpl_list_card">
+    <div class="card-head">
+      <div class="card-title"><span class="card-title-icon">🔧</span> Daftar Template Machine Line</div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr>
+            <th>Template ID</th>
+            <th>Template Name</th>
+            <th>Machine Lines</th>
+            <th>Created By</th>
+            <th>Created</th>
+            <th>Aksi</th>
+          </tr></thead>
+          <tbody id="tpl_tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══════════ PAGE: MASTER ITEM FG ══════════ -->
 <div class="page" id="page_itemfg">
   <div class="actions-bar">
@@ -1054,11 +1120,33 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         </div>
       </div>
 
-      <!-- Machine Lines -->
-      <div class="sec-head" style="margin-top:.9rem">Machine Lines</div>
-      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Klik ↑ ↓ untuk mengubah urutan. Klik ✕ untuk menghapus baris.</div>
-      <div id="ifg_lines_container" style="display:flex;flex-direction:column;gap:.4rem"></div>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="addIfgLine()" style="margin-top:.5rem;width:fit-content">+ Tambah Machine Line</button>
+      <!-- Template & Auto Machine Lines -->
+      <div class="sec-head" style="margin-top:.9rem">Template & Machine Lines</div>
+      <div class="form-grid fg-3">
+        <div class="form-group">
+          <div class="flabel req">Template Machine Line</div>
+          <!-- Pilih template; machine lines auto-muncul di bawah -->
+          <select class="finput" id="ifg_template_id" onchange="onIfgTemplateChange()">
+            <option value="">-- Pilih Template --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <div class="flabel">Master BOM</div>
+          <!-- Filtered by template_id — hanya BOM dengan template sama yang muncul -->
+          <select class="finput" id="ifg_master_bom_id">
+            <option value="">-- Pilih Master BOM --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <div class="flabel">Master Route</div>
+          <!-- Filtered by template_id — hanya Route dengan template sama yang muncul -->
+          <select class="finput" id="ifg_master_route_id">
+            <option value="">-- Pilih Master Route --</option>
+          </select>
+        </div>
+      </div>
+      <div style="font-size:.72rem;color:var(--t3);margin:.4rem 0 .3rem">Machine Lines dari template (read-only):</div>
+      <div id="ifg_lines_container" style="display:flex;flex-wrap:wrap;gap:.35rem"></div>
     </div>
   </div>
 
@@ -1082,7 +1170,10 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
               <th style="text-align:right">Loose Tube Qty</th>
               <th style="text-align:right">Fiber/Tube Qty</th>
               <th style="text-align:right">Total Fiber</th>
+              <th>Template</th>
               <th>Machine Lines</th>
+              <th>Master BOM</th>
+              <th>Master Route</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -1160,9 +1251,16 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <input class="finput" type="number" id="kap_total_fiber_qty" placeholder="0" disabled>
         </div>
       </div>
-      <!-- Section Line: auto-generate dari Machine Lines Master Item FG -->
-      <div class="sec-head" style="margin-top:.9rem">Line</div>
-      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.4rem">Line diambil otomatis dari Machine Lines pada Master Item FG saat Item Code dipilih.</div>
+      <!-- Template selector untuk Kapasitas/Master Route -->
+      <div class="form-group" style="margin-top:.5rem;max-width:380px">
+        <div class="flabel">Template Machine Line</div>
+        <select class="finput" id="kap_template_id" onchange="onKapTemplateChange()">
+          <option value="">-- Pilih Template --</option>
+        </select>
+      </div>
+      <!-- Section Line: setup_time & process_time per machine line dari template -->
+      <div class="sec-head" style="margin-top:.9rem">Route per Machine Line</div>
+      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.4rem">Machine line diambil dari template. Isi Setup Time (jam) dan Process Time (jam) per machine line.</div>
       <div id="kap_lines_container" style="display:flex;flex-direction:column;gap:.5rem"></div>
     </div>
   </div>
@@ -1226,7 +1324,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="card-body">
         <input type="hidden" id="mbom_edit_id">
 
-        <!-- HEADER (no Machine Line here) -->
+        <!-- HEADER -->
         <div class="sec-head" style="margin-top:0">Header</div>
         <div class="form-grid fg-4">
           <div class="form-group">
@@ -1237,6 +1335,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <!-- No Spec: nomor spesifikasi produk, diinput manual -->
             <div class="flabel">No Spec</div>
             <input class="finput" id="mbom_no_spec" placeholder="Nomor spesifikasi...">
+          </div>
+          <div class="form-group">
+            <div class="flabel req">Template Machine Line</div>
+            <!-- Pilih template dulu, baru Item Code; groups auto-generate dari template -->
+            <select class="finput" id="mbom_template_id" onchange="onMBomTemplateChange()">
+              <option value="">-- Pilih Template --</option>
+            </select>
           </div>
           <div class="form-group">
             <div class="flabel req">Item Code</div>
@@ -1273,9 +1378,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           </div>
         </div>
 
-        <!-- MACHINE LINE GROUPS: auto-generate dari Master Item FG -->
+        <!-- MACHINE LINE GROUPS: auto-generate dari Template Machine Line -->
         <div class="sec-head" style="margin-top:1rem">Lines — Material (per Machine Line)</div>
-        <div style="font-size:.72rem;color:var(--t3);margin-bottom:.75rem">Group Machine Line diambil otomatis dari Machine Lines pada Master Item FG saat Item Code dipilih.</div>
+        <div style="font-size:.72rem;color:var(--t3);margin-bottom:.75rem">Group Machine Line diambil otomatis dari Template yang dipilih.</div>
         <div id="mbom_groups_container"></div>
       </div>
     </div>
@@ -2452,10 +2557,10 @@ window.serverLogout = async function() {
 
 // ── Load ALL data from server → fully replace in-memory DB ──
 window.loadAllData = async function() {
-  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolesConfig, rolePerms] = await Promise.all([
-    apiGet('/item-prices'),       // item_prices sekarang menggantikan items sebagai master data
-    apiGet('/items/fg'),          // master FG (is_fg=1) untuk dropdown item code di Master BOM
-    apiGet('/item-fg'),           // Master Item FG lengkap beserta machine lines — dibutuhkan oleh Master BOM
+  const [itemPrices, fgItems, itemfg, prices, exrates, dlfoh, mesin, kapasitas, masterbom, bom, history, seqs, cogs, rolesConfig, rolePerms, templates] = await Promise.all([
+    apiGet('/item-prices'),           // item_prices sekarang menggantikan items sebagai master data
+    apiGet('/items/fg'),              // master FG (is_fg=1) untuk dropdown item code di Master BOM
+    apiGet('/item-fg'),               // Master Item FG lengkap beserta machine lines
     apiGet('/prices'),
     apiGet('/exrates'),
     apiGet('/dlfoh'),
@@ -2466,21 +2571,23 @@ window.loadAllData = async function() {
     apiGet('/bom/history'),
     apiGet('/sequences'),
     apiGet('/cogs'),
-    apiGet('/roles-config'),      // daftar role (sistem + custom)
-    apiGet('/role-permissions'),  // akses per menu per role
+    apiGet('/roles-config'),          // daftar role (sistem + custom)
+    apiGet('/role-permissions'),      // akses per menu per role
+    apiGet('/machine-line-templates'),// Template Machine Line
   ]);
 
   // Fully replace — never merge with seed/sample data
-  DB_itemPrices = itemPrices || [];  // item_prices sebagai sumber lookup item
-  DB_fgItems    = fgItems    || [];  // master FG untuk lookup item code di Master BOM
-  DB.itemfg     = itemfg     || [];  // Master Item FG dengan machines — wajib untuk auto-generate group di Master BOM
-  DB.items      = [];                // tidak lagi digunakan — lookup pakai DB_itemPrices
-  DB.prices     = prices     || [];
-  DB.exrates    = exrates    || [];
-  DB.dlfoh      = dlfoh      || [];  // refresh setelah setiap loadAllData
-  DB.mesin      = mesin      || [];
-  DB.kap        = kapasitas  || [];
-  DB.masterbom  = masterbom  || [];
+  DB_itemPrices  = itemPrices  || [];  // item_prices sebagai sumber lookup item
+  DB_fgItems     = fgItems     || [];  // master FG untuk lookup item code di Master BOM
+  DB.itemfg      = itemfg      || [];  // Master Item FG dengan machines
+  DB.items       = [];                 // tidak lagi digunakan — lookup pakai DB_itemPrices
+  DB.prices      = prices      || [];
+  DB.exrates     = exrates     || [];
+  DB.dlfoh       = dlfoh       || [];  // refresh setelah setiap loadAllData
+  DB.mesin       = mesin       || [];
+  DB.kap         = kapasitas   || [];
+  DB.masterbom   = masterbom   || [];
+  DB.templates   = templates   || [];  // Template Machine Line
   DB.bom        = bom        || [];
   DB.bomHistory = history    || [];
   DB.cogs       = cogs       || [];
@@ -3497,6 +3604,31 @@ function getKapLines(){
   }));
 }
 
+// Populate template dropdown di Kapasitas form
+function populateKapTemplateSelect(currentTplId){
+  const sel = document.getElementById('kap_template_id');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Pilih Template --</option>';
+  (DB.templates||[]).forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.template_id + ' — ' + t.template_name;
+    if (t.id === currentTplId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// Saat template berubah di Kapasitas form — generate baris kap_lines dari template
+function onKapTemplateChange(){
+  const tplId = document.getElementById('kap_template_id').value;
+  const container = document.getElementById('kap_lines_container');
+  container.innerHTML = '';
+  if (!tplId) return;
+  const tpl = (DB.templates||[]).find(t => t.id === tplId);
+  if (!tpl) return;
+  (tpl.lines||[]).forEach((l,i) => addKapLine(l.machine_line, 0, 0));
+}
+
 function openKapForm(id){try{
   if(!canEditPage('kapasitas')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   formActive('page_kapasitas',true);
@@ -3508,8 +3640,9 @@ function openKapForm(id){try{
   setVal('kap_loose_tube_qty','0');
   setVal('kap_fiber_per_tube_qty','0');
   setVal('kap_total_fiber_qty','0');
-  // Reset baris line
   document.getElementById('kap_lines_container').innerHTML='';
+  populateKapTemplateSelect('');
+
   if(id){
     setText('kap_form_title','Edit Master Route');
     var rec=DB.kap.find(function(x){return x.id===id;});
@@ -3519,22 +3652,24 @@ function openKapForm(id){try{
       (function(){const _e=ge('kap_created');if(_e)_e.value=rec.created_dt||rec.created||'';})();
       (function(){const _e=ge('kap_item_code');if(_e)_e.value=rec.item_code;})();
       (function(){const _e=ge('kap_item_name');if(_e)_e.value=rec.item_name;})();
-      // Load fiber spec dari kolom tube/fiber DB
       setVal('kap_loose_tube_qty',rec.tube||0);
       setVal('kap_fiber_per_tube_qty',rec.fiber||0);
       setVal('kap_total_fiber_qty',(parseInt(rec.tube)||0)*(parseInt(rec.fiber)||0));
-      // Disable tube & fiber qty saat edit — nilai diambil dari Master Item FG
       (function(){
         var lt=ge('kap_loose_tube_qty'),ft=ge('kap_fiber_per_tube_qty');
         if(lt){lt.disabled=true;lt.style.background='var(--bg2,#1a1a2e)';lt.style.color='var(--t3,#8888aa)';lt.style.cursor='not-allowed';}
         if(ft){ft.disabled=true;ft.style.background='var(--bg2,#1a1a2e)';ft.style.color='var(--t3,#8888aa)';ft.style.cursor='not-allowed';}
       })();
-      // Parse lines dari notes (disimpan sebagai JSON)
-      var lines=[];
-      try{lines=JSON.parse(rec.notes||'[]');}catch(e){lines=[];}
-      // dlfoh_cat tidak lagi diperlukan (rate DL/FOH general per machine_line)
-      if(lines.length){lines.forEach(function(l){addKapLine(l.machine_line,l.duration,l.setup||0);});}
-      else{addKapLine();}
+      // Set template select
+      populateKapTemplateSelect(rec.template_id||'');
+      // Load kap_lines dari data (sudah dimuat server sebagai array)
+      var kapLines = rec.kap_lines || [];
+      // Fallback ke notes JSON jika kap_lines kosong (data lama belum migrasi)
+      if (!kapLines.length && rec.notes) {
+        try { const j=JSON.parse(rec.notes||'[]'); kapLines=j.map(l=>({machine_line:l.machine_line,process_time:l.duration||0,setup_time:l.setup||0})); } catch(e){}
+      }
+      if(kapLines.length){ kapLines.forEach(function(l){addKapLine(l.machine_line,l.process_time||0,l.setup_time||0);}); }
+      else { addKapLine(); }
     } else {
       toast('Data tidak ditemukan.','error');
       setDisp('kap_form_card','none');
@@ -3544,10 +3679,7 @@ function openKapForm(id){try{
   } else {
     const newKapId='KAP-'+(DB.kap.length+1).toString().padStart(4,'0');
     (function(){const _e=ge('kap_id_disp');if(_e)_e.value=newKapId;})();
-    // created date dipakai saat simpan, field sudah dihapus dari UI
     setText('kap_form_title','Tambah Master Route');
-    // Field Loose Tube & Fiber/Tube tetap disabled — diisi otomatis dari Item Code FG
-    // Baris line akan auto-generate setelah Item Code dipilih dari Master FG
   }
   document.getElementById('kap_form_card').scrollIntoView({behavior:'smooth'});
 }catch(e){console.warn("openKapForm:",e);}}
@@ -3555,35 +3687,32 @@ function closeKapForm(){try{formActive('page_kapasitas',false);setDisp('kap_form
 function saveKap(){try{
   const editId=document.getElementById('kap_edit_id').value;
   const kapid=document.getElementById('kap_id_disp').value;
-  // Ambil created dari DB jika edit, atau generate baru jika tambah
-  const _kapCreatedEl=document.getElementById('kap_created');
-  const created=_kapCreatedEl?_kapCreatedEl.value:(editId?((DB.kap.find(x=>x.id===editId)||{}).created_dt||nowStr()):nowStr());
   const item_code=document.getElementById('kap_item_code').value.trim();
   const item_name=document.getElementById('kap_item_name').value.trim();
   if(!item_code){toast('Item Code wajib diisi.','error');return;}
   if(!item_name){toast('Item Name wajib diisi.','error');return;}
-  const lines=getKapLines();
-  if(!lines.length){toast('Pilih Item Code FG yang memiliki Machine Lines terlebih dahulu.','error');return;}
-  // Ambil nilai fiber spec dari form
+  // Ambil kap_lines dari container (kolom baru: process_time, setup_time per machine line)
+  const rawLines = getKapLines();
+  const kap_lines = rawLines.map(l=>({
+    machine_line: l.machine_line||'',
+    process_time: l.duration||l.process_time||0,
+    setup_time:   l.setup||l.setup_time||0
+  }));
+  if(!kap_lines.length){toast('Tambahkan minimal satu machine line.','error');return;}
   const looseTube=parseInt((ge('kap_loose_tube_qty')||{value:'0'}).value)||0;
   const fiberPerTube=parseInt((ge('kap_fiber_per_tube_qty')||{value:'0'}).value)||0;
-  // Simpan lines sebagai JSON di field notes
-  const notes=JSON.stringify(lines);
-  // tube = Loose Tube Qty, fiber = Fiber/Tube Qty (sesuai kolom DB kapasitas)
-  const kpay={item_code,item_name,proses:'',machine_id:'',machine_name:'',tube:looseTube,fiber:fiberPerTube,kecepatan:0,dl:0,efisiensi:0,notes};
+  const templateId=(ge('kap_template_id')||{value:''}).value||'';
+  const kpay={item_code,item_name,proses:'',machine_id:'',machine_name:'',
+    tube:looseTube,fiber:fiberPerTube,kecepatan:0,dl:0,efisiensi:0,
+    template_id:templateId,kap_lines};
   if(typeof API!=='undefined'){
-    if(editId){apiSave(API.kapasitas.update(editId,kpay),function(){toast('Kapasitas diupdate.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
-    else{apiSave(API.kapasitas.create(Object.assign({kapid},kpay)),function(){toast('Kapasitas disimpan.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
+    if(editId){apiSave(API.kapasitas.update(editId,kpay),function(){toast('Master Route diupdate.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
+    else{apiSave(API.kapasitas.create(Object.assign({kapid},kpay)),function(){toast('Master Route disimpan.','success');closeKapForm();loadAllData().then(function(){renderKap();updateCounts();});});return;}
   }
+  // fallback offline (jarang dipakai)
   const payload=Object.assign({updated:nowStr()},kpay);
-  if(editId){
-    const rec=DB.kap.find(k=>k.id===editId);
-    if(rec) Object.assign(rec,payload);
-    toast('Master Route diupdate.','success');
-  } else {
-    DB.kap.push({id:'KAP-'+kapid,kapid,created,...payload});
-    toast('Master Route disimpan.','success');
-  }
+  if(editId){const rec=DB.kap.find(k=>k.id===editId);if(rec)Object.assign(rec,payload);}
+  else{DB.kap.push({id:'KAP-'+kapid,kapid,...payload});}
   closeKapForm(); renderKap(); updateCounts();
 }catch(e){console.warn("saveKap:",e);}}
 function deleteKap(id){if(!confirm('Hapus?')) return;
@@ -3610,8 +3739,9 @@ function renderKap(){try{
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">⚡</div><p>Belum ada data kapasitas mesin.</p></div></td></tr>`;return;}
   tbody.innerHTML=rows.map(k=>{
     const _ge=GE.kap==='__all__'||GE.kap===k.id;
-    // Parse lines dari notes
-    var klines=[];try{klines=JSON.parse(k.notes||'[]');}catch(e){klines=[];}
+    // Gunakan kap_lines (array dari server) — fallback ke notes JSON untuk data lama
+    var klines=k.kap_lines||[];
+    if(!klines.length && k.notes){try{klines=JSON.parse(k.notes||'[]');}catch(e){}}
     var linesSummary=klines.length?klines.map(function(l){
       return mlBadge(l.machine_line,'font-size:.65rem');
     }).join(' '):'<span class="muted">—</span>';
@@ -3630,6 +3760,97 @@ function renderKap(){try{
 }catch(e){console.warn("renderKap:",e);}}
 
 // ═══════════════════════════════════════════
+// TEMPLATE MACHINE LINE
+
+function openTplForm(){
+  if(!canEditPage('template')){toast('Akses ditolak.','error');return;}
+  document.getElementById('tpl_form_card').style.display='';
+  document.getElementById('tpl_list_card').style.display='none';
+  document.getElementById('tpl_id_input').value='';
+  document.getElementById('tpl_name_input').value='';
+  document.getElementById('tpl_lines_container').innerHTML='';
+  document.getElementById('tpl_form_title').textContent='Tambah Template Machine Line';
+  addTplLine();
+  document.getElementById('tpl_form_card').scrollIntoView({behavior:'smooth'});
+}
+
+function closeTplForm(){
+  document.getElementById('tpl_form_card').style.display='none';
+  document.getElementById('tpl_list_card').style.display='';
+}
+
+function addTplLine(machineLine){
+  const container=document.getElementById('tpl_lines_container');
+  const idx=container.querySelectorAll('.tpl-line-row').length;
+  const row=document.createElement('div');
+  row.className='tpl-line-row';
+  row.style.cssText='display:flex;gap:.5rem;align-items:center;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:.4rem .6rem';
+  row.innerHTML=`
+    <span style="color:var(--t3);font-size:.75rem;min-width:24px;text-align:center">${idx+1}</span>
+    <input class="finput tpl-line-ml" style="flex:1" placeholder="Nama machine line, contoh: Colouring" value="${machineLine||''}">
+    <button type="button" onclick="this.closest('.tpl-line-row').remove();reindexTplLines()"
+      style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1.1rem;padding:.1rem .3rem">✕</button>`;
+  container.appendChild(row);
+}
+
+function reindexTplLines(){
+  document.querySelectorAll('#tpl_lines_container .tpl-line-row').forEach((row,i)=>{
+    const sp=row.querySelector('span');if(sp)sp.textContent=i+1;
+  });
+}
+
+function saveTpl(){
+  const tplId=document.getElementById('tpl_id_input').value.trim();
+  const tplName=document.getElementById('tpl_name_input').value.trim();
+  const lines=Array.from(document.querySelectorAll('#tpl_lines_container .tpl-line-ml'))
+    .map(inp=>inp.value.trim()).filter(Boolean).map(ml=>({machine_line:ml}));
+  if(!tplId){toast('Template ID wajib diisi.','error');return;}
+  if(!tplName){toast('Template Name wajib diisi.','error');return;}
+  if(!lines.length){toast('Minimal satu machine line.','error');return;}
+  const payload={template_id:tplId,template_name:tplName,lines};
+  fetch('/api/machine-line-templates',{method:'POST',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify(payload)})
+    .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan template');}))
+    .then(()=>{
+      toast('Template disimpan.','success');
+      closeTplForm();
+      loadAllData().then(()=>{renderTpl();updateCounts();});
+    }).catch(e=>toast(e.message,'error'));
+}
+
+function deleteTpl(id){
+  if(!confirm('Hapus template ini? Tidak dapat dibatalkan.')) return;
+  fetch('/api/machine-line-templates/'+id,{method:'DELETE',headers:{'x-token':getToken()}})
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.error){toast(d.error,'error');return;}
+      toast('Template dihapus.','info');
+      DB.templates=(DB.templates||[]).filter(t=>t.id!==id);
+      renderTpl();updateCounts();
+    }).catch(e=>toast(e.message,'error'));
+}
+
+function renderTpl(){
+  const tbody=document.getElementById('tpl_tbody');
+  if(!tbody) return;
+  const data=DB.templates||[];
+  document.getElementById('tpl_count').textContent=data.length;
+  if(!data.length){
+    tbody.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="es-icon">🔧</div><p>Belum ada Template Machine Line.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML=data.map(t=>{
+    const linesHtml=(t.lines||[]).map(l=>mlBadge(l.machine_line,'font-size:.65rem')).join(' ')||'<span class="muted">—</span>';
+    return`<tr>
+      <td class="mono">${t.template_id}</td>
+      <td>${t.template_name}</td>
+      <td style="font-size:.72rem">${linesHtml}</td>
+      <td class="muted" style="font-size:.7rem">${t.created_by||'—'}</td>
+      <td class="muted mono" style="font-size:.7rem">${t.created_dt||'—'}</td>
+      <td><div style="display:flex;gap:.3rem">${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>
+    </tr>`;
+  }).join('');
+}
+
 // MASTER ITEM FG
 // ═══════════════════════════════════════════
 
@@ -3663,38 +3884,66 @@ function buildIfgLineRow(machineLine, idx){
 }
 
 // Tambah satu baris ke container
-function addIfgLine(machineLine){
+// Render read-only machine line badges dari template
+function renderIfgTemplateMachines(templateId){
   const container = document.getElementById('ifg_lines_container');
-  const idx = container.querySelectorAll('.ifg-line-row').length;
-  container.appendChild(buildIfgLineRow(machineLine || (KAP_MACHINE_LINES[0]||''), idx));
-}
-
-// Pindahkan baris: dir = -1 (atas) atau +1 (bawah)
-function moveIfgLine(btn, dir){
-  const row = btn.closest('.ifg-line-row');
-  const container = row.parentElement;
-  const rows = Array.from(container.querySelectorAll('.ifg-line-row'));
-  const i = rows.indexOf(row);
-  const target = rows[i + dir];
-  if (!target) return;
-  if (dir === -1) container.insertBefore(row, target);
-  else container.insertBefore(target, row);
-  reindexIfgLines();
-}
-
-// Perbarui nomor urut tampilan setelah reorder/delete
-function reindexIfgLines(){
-  Array.from(document.querySelectorAll('#ifg_lines_container .ifg-line-row')).forEach((row, i)=>{
-    const numEl = row.querySelector('span');
-    if (numEl) numEl.textContent = i + 1;
+  container.innerHTML = '';
+  if (!templateId) return;
+  const tpl = (DB.templates||[]).find(t => t.id === templateId);
+  if (!tpl) return;
+  (tpl.lines||[]).forEach(l=>{
+    const span = document.createElement('span');
+    span.className = 'badge badge-teal';
+    span.style.cssText = 'font-size:.7rem;padding:.2rem .6rem';
+    span.textContent = l.machine_line;
+    container.appendChild(span);
   });
 }
 
-// Ambil semua baris sebagai array [{machine_line}]
-function getIfgLines(){
-  return Array.from(document.querySelectorAll('#ifg_lines_container .ifg-line-row')).map(row=>({
-    machine_line: row.querySelector('.ifg-line-ml').value
-  }));
+// Populate template dropdown di Item FG form
+function populateIfgTemplateSelect(currentTplId){
+  const sel = document.getElementById('ifg_template_id');
+  sel.innerHTML = '<option value="">-- Pilih Template --</option>';
+  (DB.templates||[]).forEach(t=>{
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.template_id + ' — ' + t.template_name;
+    if (t.id === currentTplId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// Populate Master BOM/Route dropdowns filtered by template
+function populateIfgBomRouteSelects(templateId, currentBomId, currentRouteId){
+  const bomSel   = document.getElementById('ifg_master_bom_id');
+  const routeSel = document.getElementById('ifg_master_route_id');
+  bomSel.innerHTML   = '<option value="">-- Pilih Master BOM --</option>';
+  routeSel.innerHTML = '<option value="">-- Pilih Master Route --</option>';
+
+  const boms = (DB.masterbom||[]).filter(b => !templateId || b.template_id === templateId);
+  boms.forEach(b=>{
+    const opt = document.createElement('option');
+    opt.value = b.id;
+    opt.textContent = b.bomid + ' — ' + (b.product||'');
+    if (b.id === currentBomId) opt.selected = true;
+    bomSel.appendChild(opt);
+  });
+
+  const routes = (DB.kap||[]).filter(k => !templateId || k.template_id === templateId);
+  routes.forEach(k=>{
+    const opt = document.createElement('option');
+    opt.value = k.id;
+    opt.textContent = k.kapid + (k.item_name ? ' — '+k.item_name : '');
+    if (k.id === currentRouteId) opt.selected = true;
+    routeSel.appendChild(opt);
+  });
+}
+
+// Handler saat template berubah di Item FG form
+function onIfgTemplateChange(){
+  const tplId = document.getElementById('ifg_template_id').value;
+  renderIfgTemplateMachines(tplId);
+  populateIfgBomRouteSelects(tplId, '', '');
 }
 
 // Buka form tambah/edit
@@ -3714,6 +3963,8 @@ function openItemFgForm(id){
   document.getElementById('ifg_total_fiber').value     = '0';
   document.getElementById('ifg_lines_container').innerHTML = '';
 
+  populateIfgTemplateSelect('');
+
   if (id) {
     document.getElementById('ifg_form_title').textContent = 'Edit Master Item FG';
     const rec = (DB.itemfg||[]).find(x => x.id === id);
@@ -3721,17 +3972,19 @@ function openItemFgForm(id){
     document.getElementById('ifg_edit_id').value   = rec.id;
     document.getElementById('ifg_edit_code').value = rec.code;
     document.getElementById('ifg_code').value      = rec.code;
-    document.getElementById('ifg_code').readOnly   = true; // code tidak bisa diubah setelah simpan
+    document.getElementById('ifg_code').readOnly   = true;
     document.getElementById('ifg_name').value      = rec.name;
     document.getElementById('ifg_uom').value       = rec.uom||'';
     document.getElementById('ifg_loose_tube_qty').value = rec.loose_tube_qty||0;
     document.getElementById('ifg_fiber_qty').value       = rec.fiber_qty||0;
     document.getElementById('ifg_total_fiber').value     = rec.total_fiber_qty||0;
-    (rec.machines||[]).forEach(m => addIfgLine(m.machine_line));
-    if (!(rec.machines||[]).length) addIfgLine();
+    // Set template dropdown lalu render machines & BOM/Route options
+    populateIfgTemplateSelect(rec.template_id||'');
+    renderIfgTemplateMachines(rec.template_id||'');
+    populateIfgBomRouteSelects(rec.template_id||'', rec.master_bom_id||'', rec.master_route_id||'');
   } else {
     document.getElementById('ifg_form_title').textContent = 'Tambah Master Item FG';
-    addIfgLine(); // satu baris default
+    populateIfgBomRouteSelects('', '', '');
   }
   document.getElementById('ifg_form_card').scrollIntoView({behavior:'smooth'});
 }
@@ -3744,19 +3997,22 @@ function closeItemFgForm(){
 
 // Simpan (create/update)
 function saveItemFg(){
-  const editId   = document.getElementById('ifg_edit_id').value;
-  const code     = document.getElementById('ifg_code').value.trim();
-  const name     = document.getElementById('ifg_name').value.trim();
-  const uom      = document.getElementById('ifg_uom').value.trim();
-  const looseTube= parseInt(document.getElementById('ifg_loose_tube_qty').value)||0;
-  const fiberQty = parseInt(document.getElementById('ifg_fiber_qty').value)||0;
-  const machines = getIfgLines();
+  const editId       = document.getElementById('ifg_edit_id').value;
+  const code         = document.getElementById('ifg_code').value.trim();
+  const name         = document.getElementById('ifg_name').value.trim();
+  const uom          = document.getElementById('ifg_uom').value.trim();
+  const looseTube    = parseInt(document.getElementById('ifg_loose_tube_qty').value)||0;
+  const fiberQty     = parseInt(document.getElementById('ifg_fiber_qty').value)||0;
+  const templateId   = document.getElementById('ifg_template_id').value;
+  const masterBomId  = document.getElementById('ifg_master_bom_id').value;
+  const masterRouteId= document.getElementById('ifg_master_route_id').value;
   if (!code) { toast('Item Code wajib diisi.','error'); return; }
   if (!name) { toast('Item Name wajib diisi.','error'); return; }
   if (!uom)  { toast('UOM wajib diisi.','error'); return; }
-  const payload = {code, name, uom, loose_tube_qty:looseTube, fiber_qty:fiberQty, machines};
+  // machines dikirim kosong; backend akan auto-sync dari template
+  const payload = {code, name, uom, loose_tube_qty:looseTube, fiber_qty:fiberQty,
+    template_id:templateId, master_bom_id:masterBomId, master_route_id:masterRouteId, machines:[]};
   if (editId) {
-    // Update: gunakan endpoint PUT /item-fg/:id
     apiSave(fetch('/api/item-fg/'+editId,{method:'PUT',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify(payload)}).then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update item');})), function(){
       toast('Master Item FG diupdate.','success');
       closeItemFgForm();
@@ -3770,6 +4026,10 @@ function saveItemFg(){
     });
   }
 }
+
+// addIfgLine/getIfgLines dipertahankan untuk backward-compat (tidak digunakan form utama lagi)
+function addIfgLine(machineLine){ /* deprecated — machines diambil dari template */ }
+function getIfgLines(){ return []; }
 
 // Hapus
 function deleteItemFg(id){
@@ -3808,13 +4068,18 @@ function renderItemFg(){
   document.getElementById('ifg_count').textContent = (DB.itemfg||[]).length;
   const tbody = document.getElementById('ifg_tbody');
   if (!data.length) {
-    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="12"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = data.map(r=>{
     const _ge = GE.itemfg==='__all__' || GE.itemfg===r.id;
     const machines = (r.machines||[]).map(m=>mlBadge(m.machine_line,'font-size:.65rem')).join(' ') || '<span class="muted">—</span>';
-    // Kolom item_code dan item_name editable saat GE mode aktif
+    const tpl = (DB.templates||[]).find(t=>t.id===r.template_id);
+    const tplLabel = tpl ? `<span class="badge badge-blue" style="font-size:.65rem">${tpl.template_id}</span>` : '<span class="muted">—</span>';
+    const mbom = (DB.masterbom||[]).find(b=>b.id===r.master_bom_id);
+    const mbomLabel = mbom ? `<span class="mono" style="font-size:.65rem">${mbom.bomid}</span>` : '<span class="muted">—</span>';
+    const route = (DB.kap||[]).find(k=>k.id===r.master_route_id);
+    const routeLabel = route ? `<span class="mono" style="font-size:.65rem">${route.kapid}</span>` : '<span class="muted">—</span>';
     const codeCell = _ge
       ? `<input class="ge-input" id="ge_ifg_code_${r.id}" value="${geEsc(r.code||'')}" style="width:100px">`
       : `<span class="mono">${r.code}</span>`;
@@ -3834,7 +4099,10 @@ function renderItemFg(){
       <td style="text-align:right;font-family:var(--fm)">${Number(r.loose_tube_qty||0).toLocaleString('id-ID')}</td>
       <td style="text-align:right;font-family:var(--fm)">${Number(r.fiber_qty||0).toLocaleString('id-ID')}</td>
       <td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${Number(r.total_fiber_qty||0).toLocaleString('id-ID')}</td>
+      <td style="font-size:.72rem">${tplLabel}</td>
       <td style="font-size:.72rem">${machines}</td>
+      <td style="font-size:.72rem">${mbomLabel}</td>
+      <td style="font-size:.72rem">${routeLabel}</td>
       <td><div style="display:flex;gap:.3rem">${actCell}</div></td>
     </tr>`;
   }).join('');
@@ -5305,7 +5573,6 @@ function setDisp(id,v){const e=ge(id);if(e)e.style.display=v;}
 // Toggle class form-active pada page — menyembunyikan actions-bar saat form create/edit terbuka
 function formActive(pageId,on){var pg=document.getElementById(pageId);if(pg)pg.classList.toggle('form-active',on);}
 function updateCounts(){try{
-  // item_count dihapus — Master Item sudah tidak ada
   setText('price_count',DB.prices.length);
   setText('exrate_count',DB.exrates.length);
   setText('dlfoh_count',DB.dlfoh.length);
@@ -5313,6 +5580,7 @@ function updateCounts(){try{
   setText('kap_count',DB.kap.length);
   setText('mbom_count',DB.masterbom.length);
   setText('bom_count',DB.bom.length);
+  setText('tpl_count',(DB.templates||[]).length);
 }catch(e){console.warn("updateCounts:",e);}}
 
 
@@ -5565,6 +5833,35 @@ function renderApprovalTrack(bom){
 let mbomGroups=[];
 let mbomSeq=0;
 
+// Handler saat template berubah di Master BOM form — generate groups dari template
+function onMBomTemplateChange(){
+  const tplId = (ge('mbom_template_id')||{value:''}).value;
+  const isNewForm = !(ge('mbom_edit_id')||{value:''}).value;
+  if (!isNewForm || !tplId) return;
+  const tpl = (DB.templates||[]).find(t=>t.id===tplId);
+  if (!tpl) return;
+  const existingByMl={};
+  mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
+  mbomGroups=(tpl.lines||[]).map(function(l){
+    return existingByMl[l.machine_line]||{machine_line:l.machine_line,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
+  });
+  if(mbomGroups.length) renderMBomGroups();
+}
+
+// Populate template dropdown di Master BOM form
+function populateMBomTemplateSelect(currentTplId){
+  const sel=ge('mbom_template_id');
+  if(!sel) return;
+  sel.innerHTML='<option value="">-- Pilih Template --</option>';
+  (DB.templates||[]).forEach(t=>{
+    const opt=document.createElement('option');
+    opt.value=t.id;
+    opt.textContent=t.template_id+' — '+t.template_name;
+    if(t.id===currentTplId) opt.selected=true;
+    sel.appendChild(opt);
+  });
+}
+
 function openMBomForm(id){try{
   if(!canEditPage('masterbom')){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   formActive('page_masterbom',true);
@@ -5572,9 +5869,9 @@ function openMBomForm(id){try{
   setVal('mbom_edit_id','');
   ['mbom_product','mbom_product_code','mbom_no_spec'].forEach(f=>{const e=ge(f);if(e)e.value='';});
   ['mbom_fiber_cnt','mbom_buffer_qty','mbom_fiber_qty'].forEach(f=>{const e=ge(f);if(e)e.value='';});
+  populateMBomTemplateSelect('');
   // Reset checkbox Incompleted ke false saat form baru dibuka
   const _icbEl=ge('mbom_incompleted'); if(_icbEl) _icbEl.checked=false;
-  // mbom_new_ml_sel dihapus — line diambil dari Master FG
 
   if(id){
     // Show form with loading state
@@ -5590,9 +5887,9 @@ function openMBomForm(id){try{
       setVal('mbom_no_spec',rec.no_spec||'');
       setVal('mbom_product_code',rec.product_code||'');
       setVal('mbom_product',rec.product||'');
+      populateMBomTemplateSelect(rec.template_id||'');
       // Set status Incompleted dari data tersimpan
       const _icbEd=ge('mbom_incompleted'); if(_icbEd) _icbEd.checked=!!(rec.is_incompleted);
-      // Sync Loose Tube & Fiber/Tube dari Master Item FG agar selalu sesuai master
       fillMBomFiberFromKap(rec.product_code||'');
       mbomGroups=JSON.parse(JSON.stringify(rec.groups||[]));
       mbomGroups.forEach(function(g){
@@ -5680,20 +5977,21 @@ function onMBomProductCodeInput(val){
 
   const isNewForm=!(ge('mbom_edit_id')||{}).value;
   if(isNewForm){
-    // Auto-generate groups dari Machine Lines Master Item FG saat create baru
-    // Pertahankan lines yang sudah diisi user jika machine_line sama
-    // Bandingkan case-insensitive karena item code bisa disimpan lowercase
+    // Auto-generate groups dari Template Machine Line (via Item FG) saat create baru
     const ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===(code||'').toUpperCase();});
-    if(ifgRec&&(ifgRec.machines||[]).length){
+    const tplId = ifgRec ? (ifgRec.template_id||'') : (ge('mbom_template_id')||{value:''}).value;
+    const tpl = tplId ? (DB.templates||[]).find(t=>t.id===tplId) : null;
+    const machineLines = tpl ? (tpl.lines||[]).map(l=>l.machine_line) : (ifgRec ? (ifgRec.machines||[]).map(m=>m.machine_line) : []);
+    if(machineLines.length){
       const existingByMl={};
       mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
-      mbomGroups=ifgRec.machines.map(function(m){
-        // Reuse existing group jika ada agar lines yang sudah diisi user tidak hilang
-        return existingByMl[m.machine_line]||{machine_line:m.machine_line,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
+      mbomGroups=machineLines.map(function(ml){
+        return existingByMl[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
       });
+      // Auto-set template_id di form header jika belum dipilih
+      if(tplId){const tplSel=ge('mbom_template_id');if(tplSel&&!tplSel.value)tplSel.value=tplId;}
     }
   }
-  // Sync prosesTime & setupTime tiap group yang sudah ada dari kapasitas.notes
   syncMBomGroupsFromKap(code);
   if(mbomGroups.length) renderMBomGroups();
 }
@@ -5716,18 +6014,20 @@ function fillMBomFiberFromKap(code){
 // Harus dipanggil SETELAH mbomGroups terisi (bukan sebelumnya)
 function syncMBomGroupsFromKap(code){
   if(!code||!mbomGroups.length) return;
-  // Case-insensitive lookup agar konsisten dengan autoLoadBomRouting di BOM
   var _uc=(code||'').toUpperCase();
   const kap=DB.kap&&DB.kap.find(function(k){return (k.item_code||'').toUpperCase()===_uc;});
   if(!kap) return;
-  let kapLines=[];
-  try{kapLines=JSON.parse(kap.notes||'[]');}catch(e){return;}
+  // Gunakan kap_lines (table baru) — fallback ke notes JSON untuk data lama
+  let kapLines=kap.kap_lines||[];
+  if(!kapLines.length && kap.notes){
+    try{kapLines=JSON.parse(kap.notes||'[]').map(l=>({machine_line:l.machine_line,process_time:l.duration||0,setup_time:l.setup||0}));}catch(e){}
+  }
   if(!kapLines.length) return;
   mbomGroups.forEach(function(g){
     const kl=kapLines.find(function(l){return l.machine_line===g.machine_line;});
     if(!kl) return;
-    const pt=parseFloat(kl.duration)||0;
-    const st=parseFloat(kl.setup)||0;
+    const pt=parseFloat(kl.process_time||kl.duration)||0;
+    const st=parseFloat(kl.setup_time||kl.setup)||0;
     // Selalu override dari kapasitas.notes agar konsisten dengan COGS Calculated
     g.prosesTime=pt;
     g.setupTime=st;
@@ -5993,9 +6293,10 @@ function saveMBom(){try{
   if(!mbomGroups.length){toast('Tambahkan minimal 1 Machine Line.','error');return;}
   // Kirim product_code, product (nama), dan no_spec ke API
   const no_spec=(ge('mbom_no_spec')||{value:''}).value.trim();
+  const template_id=(ge('mbom_template_id')||{value:''}).value;
   // Ambil nilai checkbox Incompleted — true berarti BOM belum selesai dan masih bisa diedit
   const is_incompleted=!!(ge('mbom_incompleted')&&ge('mbom_incompleted').checked);
-  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,is_incompleted,groups:JSON.parse(JSON.stringify(mbomGroups))};
+  const payload={product_code,product,fiber_cnt:(ge('mbom_fiber_cnt')||{value:''}).value,buffer_qty:(ge('mbom_buffer_qty')||{value:''}).value,fiber_qty:(ge('mbom_fiber_qty')||{value:''}).value,no_spec,template_id,is_incompleted,groups:JSON.parse(JSON.stringify(mbomGroups))};
   if(typeof API!=='undefined'){
     if(editId){apiSave(API.masterbom.update(editId,payload),function(){toast('Master BOM diupdate.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
     else{apiSave(API.masterbom.create(payload),function(){toast('Master BOM disimpan.','success');closeMBomForm();loadAllData().then(function(){renderMBom();updateCounts();});});}
@@ -8874,7 +9175,7 @@ function toggleSelectAll(tbl,checked){
   if(checked){ getAllIds(tbl).forEach(id=>sel.add(id)); }
   else { sel.clear(); }
   // re-render to sync row checkboxes
-  const renders={item:renderItems,price:renderPrices,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg,cogs:renderCogsList};
+  const renders={item:renderItems,price:renderPrices,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory,itemfg:renderItemFg,cogs:renderCogsList,template:renderTpl};
   if(renders[tbl]) renders[tbl]();
   updateSaUI(tbl);
 }
@@ -10266,6 +10567,7 @@ var _origGoPagePrice=null;
     if(pageId==='dlfoh')     reload('dlfoh',     function(l){DB.dlfoh=l;  renderDlfoh&&renderDlfoh();});
     if(pageId==='itemfg')    { loadItemFg&&loadItemFg(); }
     if(pageId==='kapasitas') reload('kapasitas', function(l){DB.kap=l;    renderKap&&renderKap();});
+    if(pageId==='template')  reload('machine-line-templates',function(l){DB.templates=l;renderTpl&&renderTpl();updateCounts&&updateCounts();});
   };
 })();
 
@@ -10332,15 +10634,14 @@ function onKapItemCodeInput(val){
     if(ftEl){ftEl.disabled=false;ftEl.readOnly=false;ftEl.style.background='';ftEl.style.color='';ftEl.style.cursor='';}
   }
   calcKapTotalFiber();
-  // Auto-generate baris Line dari Machine Lines Master Item FG
-  // Ambil data mesin dari DB.itemfg (bukan DB_fgItems yang tidak punya machines)
-  // Bandingkan case-insensitive karena item code bisa disimpan lowercase
+  // Auto-set template dan generate kap_lines dari template item FG
   var ifgRec=(DB.itemfg||[]).find(function(r){return (r.code||'').toUpperCase()===code;});
-  var container=document.getElementById('kap_lines_container');
-  if(!container) return;
-  container.innerHTML='';
-  if(ifgRec&&(ifgRec.machines||[]).length){
-    ifgRec.machines.forEach(function(m){addKapLine(m.machine_line,'','');});
+  if(ifgRec && ifgRec.template_id){
+    // Set template dropdown
+    var tplSel=ge('kap_template_id');
+    if(tplSel) tplSel.value=ifgRec.template_id;
+    // Generate lines dari template
+    onKapTemplateChange();
   }
 }
 
