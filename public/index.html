@@ -993,6 +993,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
+      <button class="btn btn-ghost" data-page="template" data-action="add" onclick="openUploadModal('template')">⬆ Upload CSV</button>
       <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()">+ Tambah Template</button>
     </div>
   </div>
@@ -6513,6 +6514,8 @@ const UPLOAD_CONFIG={
                      'FiberPerTube','LooseTubes','WasteNum','WasteDen','Qty','WasteQty',
                      'ItemCode','ItemName','UOM','UOMQty','FiberQty','LooseTubeQty',
                      'DLFOHCode','DLFOHType','Pcs','Seq',
+                     // Field baru header BOM
+                     'TemplateID','Description',
                      // Kolom format lama (backward compatible)
                      'BomID','NoSpec','Product','Customer','Project','FiberCnt','BufferQty',
                      'MachineLine','KapID','Speed','KapPct','DLLot','FOHLot',
@@ -6537,18 +6540,37 @@ const UPLOAD_CONFIG={
   // Item FG: satu baris per item FG, machine lines dipisahkan "|"
   itemfg:{
     title:'Upload Master Item FG',
-    // ItemCode, ItemName, UOM wajib; LooseTubeQty, FiberQty, MachineLine opsional
+    // ItemCode, ItemName, UOM wajib; kolom lain opsional
     columns:['ItemCode','ItemName','UOM'],
-    optionalColumns:['LooseTubeQty','FiberQty','MachineLine'],
+    optionalColumns:['LooseTubeQty','FiberQty','MachineLine','TemplateID','MasterBomID','MasterRouteID'],
     delimiter:';', // titik koma — sama seperti itemprice
     info:'Delimiter: <b>titik koma (;)</b>. Kolom wajib: <b>ItemCode</b>, <b>ItemName</b>, <b>UOM</b>. '
-      +'Kolom opsional: <b>LooseTubeQty</b> (integer), <b>FiberQty</b> (integer/tube), '
-      +'<b>MachineLine</b> (pisahkan dengan <code>|</code> untuk beberapa line, cth: <code>Colouring|Stranding|Jacketing</code>). '
+      +'Kolom opsional: <b>LooseTubeQty</b>, <b>FiberQty</b>, '
+      +'<b>MachineLine</b> (pisahkan <code>|</code> untuk beberapa line), '
+      +'<b>TemplateID</b> (template_id dari Template Machine Line), '
+      +'<b>MasterBomID</b> (bomid dari Master BOM, cth: <code>MBOM-0001</code>), '
+      +'<b>MasterRouteID</b> (kapid dari Master Route, cth: <code>KAP-0001</code>). '
       +'Item yang sudah ada akan diupdate; item baru akan ditambahkan.',
     sample:[
-      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine'],
-      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing'],
-      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing'],
+      ['ItemCode','ItemName','UOM','LooseTubeQty','FiberQty','MachineLine','TemplateID','MasterBomID','MasterRouteID'],
+      ['FG-001','Cable Fiber SM 12F','MTR','12','12','Colouring|Buffering|Stranding|Jacketing','TPL-0001','MBOM-0001','KAP-0001'],
+      ['FG-002','Cable Fiber SM 24F','MTR','24','12','Colouring|Buffering|Stranding|Jacketing','TPL-0001','MBOM-0002','KAP-0002'],
+    ]
+  },
+  // Template Machine Line: satu baris per template, machine lines dipisahkan "|"
+  template:{
+    title:'Upload Template Machine Line',
+    columns:['TemplateName','MachineLine'],
+    optionalColumns:[],
+    delimiter:';',
+    info:'Delimiter: <b>titik koma (;)</b>. Kolom wajib: <b>TemplateName</b> (nama/deskripsi template), '
+      +'<b>MachineLine</b> (daftar machine line dipisahkan <code>|</code>, urutan sesuai sort order, '
+      +'cth: <code>Colouring|Buffering|Stranding|Jacketing</code>). '
+      +'Hanya buat template baru — template yang sudah ada tidak diubah.',
+    sample:[
+      ['TemplateName','MachineLine'],
+      ['Template SM 12F','Colouring|Buffering|Stranding|Jacketing'],
+      ['Template SM 24F','Colouring|Buffering|Stranding|Jacketing'],
     ]
   },
   // Item Price: satu harga per item_code
@@ -6570,7 +6592,7 @@ const UPLOAD_CONFIG={
 
 function openUploadModal(type){try{
   // Mapping upload type → page name untuk permission check
-  const UPLOAD_PAGE_MAP={itemprice:'price',dlfoh:'dlfoh',kap:'kapasitas',masterbom:'masterbom',itemfg:'itemfg'};
+  const UPLOAD_PAGE_MAP={itemprice:'price',dlfoh:'dlfoh',kap:'kapasitas',masterbom:'masterbom',itemfg:'itemfg',template:'template'};
   const permPage=UPLOAD_PAGE_MAP[type]||type;
   if(!canEditPage(permPage)){toast('Akses ditolak. Anda hanya memiliki akses lihat.','error');return;}
   uploadType=type;
@@ -6912,9 +6934,18 @@ function confirmUpload(){
         loose_tube_qty:  r['LooseTubeQty']!==undefined  ? (parseInt(r['LooseTubeQty'])||0)        : undefined,
         fiber_qty:       r['FiberQty']!==undefined       ? (parseInt(r['FiberQty'])||0)             : undefined,
         // Field baru: link ke template, master BOM, dan master route
-        template_id:     r['TemplateID']!==undefined     ? (r['TemplateID']||'').trim()             : undefined,
-        master_bom_id:   r['MasterBomID']!==undefined    ? (r['MasterBomID']||'').trim()            : undefined,
-        master_route_id: r['MasterRouteID']!==undefined  ? (r['MasterRouteID']||'').trim()          : undefined,
+        // TemplateID: cari internal id dari template_id string
+        template_id: r['TemplateID']!==undefined
+          ? ((DB.templates||[]).find(t=>t.template_id===(r['TemplateID']||'').trim())||{}).id||(r['TemplateID']||'').trim()
+          : undefined,
+        // MasterBomID: cari internal DB id dari bomid string agar lookup renderItemFg bisa menemukan
+        master_bom_id: r['MasterBomID']!==undefined
+          ? ((DB.masterbom||[]).find(b=>b.bomid===(r['MasterBomID']||'').trim())||{}).id||(r['MasterBomID']||'').trim()
+          : undefined,
+        // MasterRouteID: cari internal DB id dari kapid string
+        master_route_id: r['MasterRouteID']!==undefined
+          ? ((DB.kap||[]).find(k=>k.kapid===(r['MasterRouteID']||'').trim())||{}).id||(r['MasterRouteID']||'').trim()
+          : undefined,
       };
       // Hapus key undefined agar tidak menimpa nilai lama saat update
       Object.keys(payload).forEach(k=>{ if(payload[k]===undefined) delete payload[k]; });
@@ -7127,6 +7158,39 @@ function confirmUpload(){
       else{DB.kap.push({id:'KAP-'+kapid,kapid,created:nowStr(),...payload});added++;}
     });
     renderKap(); updateCounts();
+  }
+  else if(uploadType==='template'){
+    // Upload Template Machine Line — buat template baru dari CSV
+    // Format: satu baris per template, machine lines dipisahkan "|"
+    // Template yang sudah ada (cek nama) tidak diubah — hanya buat baru
+    if(!uploadParsedData.length){toast('Tidak ada data untuk diimport.','error');return;}
+    if(!useAPI){toast('Tidak ada koneksi API.','error');return;}
+    const promises=[];
+    uploadParsedData.forEach(r=>{
+      const tplName=(r['TemplateName']||'').trim();
+      const mlRaw=(r['MachineLine']||'').trim();
+      if(!tplName||!mlRaw){skipped++;skippedReasons.push((tplName||'(no name)')+': TemplateName dan MachineLine wajib');return;}
+      // Parse machine lines dari pipe-separated
+      const lines=mlRaw.split('|').map((ml,i)=>({machine_line:ml.trim(),sort_order:i})).filter(l=>l.machine_line);
+      if(!lines.length){skipped++;skippedReasons.push(tplName+': MachineLine kosong');return;}
+      // Cek apakah template dengan nama ini sudah ada
+      const existing=(DB.templates||[]).find(t=>(t.template_name||'').toLowerCase()===tplName.toLowerCase());
+      if(existing){skipped++;skippedReasons.push(tplName+': Template sudah ada (tidak diubah)');return;}
+      promises.push(
+        fetch('/api/machine-line-templates',{method:'POST',
+          headers:{'Content-Type':'application/json','x-token':getToken()},
+          body:JSON.stringify({template_name:tplName,lines})})
+        .then(r2=>r2.ok?r2.json():r2.json().then(d=>{throw new Error(d.error||'Gagal simpan');}))
+        .then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(tplName+': '+(e&&e.message||'Gagal simpan'));})
+      );
+    });
+    Promise.allSettled(promises).then(()=>{
+      closeUploadModal();
+      loadAllData().then(()=>{renderTpl();updateCounts();
+        showUploadResult('Import selesai: '+added+' ditambah'+(skipped?', '+skipped+' dilewati':''),added,0,skipped,skippedReasons);
+      });
+    });
+    return;
   }
   else if(uploadType==='mesin'){
     const rows_mesin=[];
