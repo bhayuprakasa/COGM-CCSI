@@ -4392,6 +4392,17 @@ function openBomForm(id){try{
           });
         }
       }
+      // Auto-regenerate dlfohLines dari Master Route jika SEMUA grup masih kosong
+      // (terjadi saat BOM lama disimpan sebelum kap_lines terisi — tidak overwrite data manual)
+      {
+        var _hasMr=(ge('bom_master_route_id')||{value:''}).value||'';
+        var _kapAutoRec=_hasMr?DB.kap.find(function(k){return k.kapid===_hasMr||k.id===_hasMr;}):null;
+        var _allEmpty=bomGroups.length>0 && bomGroups.every(function(g){return !g.dlfohLines||!g.dlfohLines.length;});
+        if(_kapAutoRec && _allEmpty){
+          autoLoadBomRoutingFromKap(_kapAutoRec);
+          return; // autoLoadBomRoutingFromKap sudah panggil renderBomGroups + renderBomRouting
+        }
+      }
       renderBomGroups();
       renderBomRouting();
     };
@@ -6577,18 +6588,18 @@ function onMasterRouteSelect(kapId) {
 // Juga update prosesTime & setupTime di bomGroups sesuai machine_line yang cocok
 function autoLoadBomRoutingFromKap(kap) {
   if (!kap) { bomRouting = []; renderBomRouting(); return; }
-  let lines = [];
-  try { lines = JSON.parse(kap.notes || '[]'); } catch(e) { lines = []; }
+  // Gunakan helper: kap_lines (baru) atau notes JSON (lama)
+  const lines = getKapLinesNormalized(kap);
 
   const _fQty  = parseFloat((ge('bom_fiber_qty') ||{value:'0'}).value)||1;
   const _ltQty = parseFloat((ge('bom_fiber_cnt')||{value:'0'}).value)||1;
 
-  // Update prosesTime & setupTime tiap bomGroup dari notes per machine_line
+  // Update prosesTime & setupTime tiap bomGroup dari kap_lines per machine_line
   bomGroups.forEach(g => {
     const kapLine = lines.find(l => l.machine_line === g.machine_line);
     if (!kapLine) return;
-    const processTime = parseFloat(kapLine.duration) || 0;
-    const setupTime   = parseFloat(kapLine.setup)    || 0;
+    const processTime = parseFloat(kapLine.process_time||kapLine.duration) || 0;
+    const setupTime   = parseFloat(kapLine.setup_time||kapLine.setup)      || 0;
     g.prosesTime = processTime;
     g.setupTime  = setupTime;
     g.lengthQty  = getLengthQtyForMachineLine(g.machine_line, _fQty, _ltQty);
@@ -6614,8 +6625,8 @@ function autoLoadBomRoutingFromKap(kap) {
 
   // Build flat routing preview (tabel Routing DL-FOH bawah)
   bomRouting = lines.filter(l => l.machine_line).flatMap(l => {
-    const processTime = parseFloat(l.duration) || 0;
-    const setupTime   = parseFloat(l.setup)    || 0;
+    const processTime = parseFloat(l.process_time||l.duration) || 0;
+    const setupTime   = parseFloat(l.setup_time||l.setup)      || 0;
     const totalHour   = processTime + setupTime;
     return DB.dlfoh
       .filter(d => d.machine_line === l.machine_line)
