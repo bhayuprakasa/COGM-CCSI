@@ -5720,8 +5720,6 @@ function addMBomGroup(){
   const sel=ge('mbom_new_ml_sel');
   const ml=sel?sel.value:'';
   if(!ml){toast('Pilih Machine Line terlebih dahulu.','error');return;}
-  if(mbomGroups.find(g=>g.machine_line===ml)){toast('Machine Line "'+ml+'" sudah ditambahkan.','error');return;}
-
   mbomGroups.push({machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1});
   if(sel) sel.value='';
   renderMBomGroups();
