@@ -1011,8 +1011,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sec-head">Identifikasi Template</div>
       <div class="form-grid fg-2">
         <div class="form-group">
-          <div class="flabel req">Template ID</div>
-          <input class="finput" id="tpl_id_input" placeholder="Contoh: TEMPLATE-OPTIC-4ML">
+          <div class="flabel">Template ID</div>
+          <input class="finput" id="tpl_id_disp" readonly placeholder="Auto-generate">
         </div>
         <div class="form-group">
           <div class="flabel req">Template Name</div>
@@ -3766,7 +3766,10 @@ function openTplForm(){
   if(!canEditPage('template')){toast('Akses ditolak.','error');return;}
   document.getElementById('tpl_form_card').style.display='';
   document.getElementById('tpl_list_card').style.display='none';
-  document.getElementById('tpl_id_input').value='';
+  // Auto-generate Template ID dari jumlah data yang sudah ada
+  const nextNum=(DB.templates||[]).length+1;
+  const newTplId='TPL-'+String(nextNum).padStart(4,'0');
+  document.getElementById('tpl_id_disp').value=newTplId;
   document.getElementById('tpl_name_input').value='';
   document.getElementById('tpl_lines_container').innerHTML='';
   document.getElementById('tpl_form_title').textContent='Tambah Template Machine Line';
@@ -3800,7 +3803,7 @@ function reindexTplLines(){
 }
 
 function saveTpl(){
-  const tplId=document.getElementById('tpl_id_input').value.trim();
+  const tplId=document.getElementById('tpl_id_disp').value.trim();
   const tplName=document.getElementById('tpl_name_input').value.trim();
   const lines=Array.from(document.querySelectorAll('#tpl_lines_container .tpl-line-ml'))
     .map(inp=>inp.value.trim()).filter(Boolean).map(ml=>({machine_line:ml}));
