@@ -6499,17 +6499,17 @@ const UPLOAD_CONFIG={
     ]
   },
   kap:{
-    title:'Upload Master Master Route',
-    columns:['ItemCode','MachineLine','DurationProcess'],
-    optionalColumns:['SetupTime'], // opsional
-    info:'Satu <b>ItemCode</b> dapat memiliki beberapa baris (lines).<br>'
-      +'Kolom wajib: <b>ItemCode</b>, <b>MachineLine</b> (Colouring/Buffering/Stranding/Jacketing/Armoring/Pipe Line), <b>DurationProcess</b> (Jam). Kolom opsional: <b>SetupTime</b> (Jam).<br>'
-      +'<i>ItemName otomatis diambil dari Master Item FG berdasarkan ItemCode.</i>',
+    title:'Upload Master Route',
+    columns:['KapasitasID','TemplateID','MachineLine','DurationProcess'],
+    optionalColumns:['Deskripsi','SetupTime'], // opsional
+    info:'Satu <b>KapasitasID</b> dapat memiliki beberapa baris (satu baris per machine line).<br>'
+      +'Kolom wajib: <b>KapasitasID</b>, <b>TemplateID</b> (ID Template Machine Line), <b>MachineLine</b>, <b>DurationProcess</b> (Jam). Kolom opsional: <b>Deskripsi</b>, <b>SetupTime</b> (Jam).<br>'
+      +'<i>KapasitasID yang sudah ada akan di-update. KapasitasID baru akan dibuat otomatis jika tidak diisi.</i>',
     sample:[
-      ['ItemCode','MachineLine','DurationProcess','SetupTime'],
-      ['FG-003','Stranding','2.500','0.500'],
-      ['FG-003','Jacketing','1.000','0.250'],
-      ['FG-004','Jacketing','3.250','0.000'],
+      ['KapasitasID','Deskripsi','TemplateID','MachineLine','DurationProcess','SetupTime'],
+      ['KAP-0001','Rute ADSS 12F','1','Colouring','2.500','0.500'],
+      ['KAP-0001','','1','Buffering','1.000','0.250'],
+      ['KAP-0002','Rute ADSS 24F','1','Stranding','3.250','0.000'],
     ]
   },
   mesin:{
@@ -7095,40 +7095,37 @@ function confirmUpload(){
     return;
   }
   else if(uploadType==='kap'){
-    // Group rows by ItemCode — satu ItemCode bisa punya banyak machine lines
+    // Group rows by KapasitasID — satu KapasitasID punya banyak machine lines
     const kapMap={};
+    let kapRowIdx=0; // untuk membuat key sementara jika KapasitasID tidak diisi
     uploadParsedData.forEach(r=>{
-      const item_code=(r['ItemCode']||'').trim();
-      if(!item_code){skipped++;skippedReasons.push('Baris tanpa ItemCode (Kapasitas)');return;}
-      if(!kapMap[item_code]){
-        kapMap[item_code]={item_code,lines:[]};
-      }
+      // KapasitasID opsional: jika tidak diisi, buat key sementara per-blok berurutan
+      let kapid_csv=(r['KapasitasID']||'').trim();
+      const templateId=(r['TemplateID']||'').trim();
       const ml=(r['MachineLine']||'').trim();
       const dur=parseNumCSV(r['DurationProcess']);
       const setup=parseNumCSV(r['SetupTime']);
-      // Simpan template_id di level item (kolom TemplateID opsional, diambil dari baris pertama item)
-      if(r['TemplateID']!==undefined && !kapMap[item_code].template_id){
-        kapMap[item_code].template_id=(r['TemplateID']||'').trim();
+      const deskripsi=(r['Deskripsi']||'').trim();
+      if(!ml){skipped++;skippedReasons.push('Baris tanpa MachineLine dilewati');return;}
+      // Jika KapasitasID kosong, buat key berdasarkan TemplateID agar satu blok template = satu record
+      const mapKey=kapid_csv||(templateId?'__tpl__'+templateId:'__seq__'+(kapRowIdx++));
+      if(!kapMap[mapKey]){
+        kapMap[mapKey]={kapid_csv,template_id:templateId,notes:deskripsi,lines:[]};
       }
-      if(ml) kapMap[item_code].lines.push({machine_line:ml,duration:dur,setup:setup});
+      // Ambil deskripsi dari baris pertama yang punya nilai
+      if(deskripsi && !kapMap[mapKey].notes) kapMap[mapKey].notes=deskripsi;
+      // Ambil template_id dari baris pertama
+      if(templateId && !kapMap[mapKey].template_id) kapMap[mapKey].template_id=templateId;
+      kapMap[mapKey].lines.push({machine_line:ml,duration:dur,setup:setup});
     });
 
-    // ── VALIDASI: ItemCode + MachineLine harus sesuai Master Item FG ──
+    // ── VALIDASI: TemplateID harus ada di DB.templates ──
     const kapValidationErrors=[];
-    Object.values(kapMap).forEach(k=>{
-      const fgItem=DB.itemfg.find(it=>it.code===k.item_code);
-      if(!fgItem){
-        kapValidationErrors.push('Item Code "'+k.item_code+'" tidak ditemukan di Master Item FG.');
-        return;
-      }
-      // Simpan item_name dari Master Item FG (auto-lookup)
-      k.item_name=fgItem.name;
-      const validMachineLines=new Set((fgItem.machines||[]).map(m=>(m.machine_line||'').trim().toLowerCase()));
-      k.lines.forEach(line=>{
-        if(line.machine_line && !validMachineLines.has(line.machine_line.toLowerCase())){
-          kapValidationErrors.push('Item Code "'+k.item_code+'": Machine Line "'+line.machine_line+'" tidak terdaftar di Master Item FG.');
-        }
-      });
+    Object.entries(kapMap).forEach(([key,k])=>{
+      if(!k.template_id){kapValidationErrors.push('KapasitasID "'+key+'": TemplateID wajib diisi.');return;}
+      const tpl=(DB.templates||[]).find(t=>t.id===k.template_id||t.template_id===k.template_id);
+      if(!tpl){kapValidationErrors.push('TemplateID "'+k.template_id+'" tidak ditemukan di Template Machine Line.');}
+      else{k.template_db_id=tpl.id;} // simpan ID internal template
     });
     if(kapValidationErrors.length){
       const errEl=ge('upload_preview_err');
@@ -7138,26 +7135,30 @@ function confirmUpload(){
     }
     // ── END VALIDASI ──
 
-    // Counter untuk auto-generate kapid baru: lanjutkan dari jumlah data saat ini
+    // Counter untuk auto-generate kapid baru
     let kapAutoIdx=DB.kap.length+1;
     const rows_kap=Object.values(kapMap).map(k=>{
-      const existing=DB.kap.find(x=>x.item_code===k.item_code);
-      // Gunakan kapid yang sudah ada; jika baru, generate otomatis seperti form manual
-      const kapid=existing?existing.kapid:('KAP-'+(kapAutoIdx++).toString().padStart(4,'0'));
+      // Cari record yang sudah ada berdasarkan kapid_csv (jika diisi)
+      const existing=k.kapid_csv?DB.kap.find(x=>x.kapid===k.kapid_csv):null;
+      const kapid=existing?existing.kapid:(k.kapid_csv||'KAP-'+(kapAutoIdx++).toString().padStart(4,'0'));
+      // Konversi lines ke format kap_lines yang dipakai backend
+      const kap_lines=k.lines.map(l=>({machine_line:l.machine_line,process_time:l.duration||0,setup_time:l.setup||0}));
       return {
-        kapid,item_code:k.item_code,item_name:k.item_name,
-        proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0,
-        template_id:k.template_id||'',
-        notes:JSON.stringify(k.lines)
+        kapid,
+        notes:k.notes||'',
+        template_id:k.template_db_id||k.template_id||'',
+        kap_lines,
+        // Field lama dipertahankan agar tidak break schema lama
+        item_code:'',item_name:'',proses:'',machine_id:'',machine_name:'',tube:0,fiber:0,kecepatan:0,dl:0,efisiensi:0
       };
     });
     if(useAPI){
       const promises=[];
       rows_kap.forEach(k=>{
         const {kapid,...payload}=k;
-        const existing=DB.kap.find(x=>x.item_code===k.item_code);
-        if(existing){promises.push(API.kapasitas.update(existing.id,payload).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(k.item_code+': '+(e&&e.message||'Gagal update'));}));}
-        else{promises.push(API.kapasitas.create({kapid,...payload}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(k.item_code+': '+(e&&e.message||'Gagal simpan'));}));}
+        const existing=DB.kap.find(x=>x.kapid===kapid);
+        if(existing){promises.push(API.kapasitas.update(existing.id,payload).then(()=>{updated++;}).catch(e=>{skipped++;skippedReasons.push(kapid+': '+(e&&e.message||'Gagal update'));}));}
+        else{promises.push(API.kapasitas.create({kapid,...payload}).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(kapid+': '+(e&&e.message||'Gagal simpan'));}));}
       });
       Promise.allSettled(promises).then(()=>{
         closeUploadModal();
@@ -7170,7 +7171,7 @@ function confirmUpload(){
     setUploadLoading(false);
     rows_kap.forEach(k=>{
       const {kapid,...payload}=k;
-      const existing=DB.kap.find(x=>x.item_code===k.item_code);
+      const existing=DB.kap.find(x=>x.kapid===kapid);
       if(existing){Object.assign(existing,payload);existing.updated=nowStr();updated++;}
       else{DB.kap.push({id:'KAP-'+kapid,kapid,created:nowStr(),...payload});added++;}
     });
@@ -8904,18 +8905,18 @@ function viewKapDetail(id){try{
     </tr>`;}).join('')}</tbody>
   </table>`:'<div style="color:var(--t3);font-size:.8rem">Tidak ada data line.</div>';
 
+  // Ambil nama template untuk tampilan detail
+  const tplRec=(DB.templates||[]).find(t=>t.id===rec.template_id||t.template_id===rec.template_id);
+  const tplLabel=tplRec?(tplRec.template_id+' — '+tplRec.template_name):(rec.template_id||'—');
   const html = `
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.8rem;margin-bottom:1rem;padding:.75rem;background:var(--s2);border-radius:var(--r);border:1px solid var(--b1)">
       <div><span style="color:var(--t3);font-size:.7rem">Kapasitas ID</span><div style="font-family:var(--fm);color:var(--cyan);font-weight:600;margin-top:.15rem">${rec.kapid}</div></div>
       <div><span style="color:var(--t3);font-size:.7rem">Created</span><div style="font-size:.75rem;margin-top:.15rem">${rec.created_dt||rec.created||'—'}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Item Code</span><div class="mono" style="color:var(--cyan);margin-top:.15rem">${rec.item_code||'—'}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Item Name</span><div style="margin-top:.15rem">${rec.item_name||'—'}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Loose Tube Qty</span><div style="font-family:var(--fm);margin-top:.15rem">${Number(rec.tube||0).toLocaleString('id-ID')}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Fiber/Tube Qty</span><div style="font-family:var(--fm);margin-top:.15rem">${Number(rec.fiber||0).toLocaleString('id-ID')}</div></div>
-      <div><span style="color:var(--t3);font-size:.7rem">Total Fiber</span><div style="font-family:var(--fm);color:var(--cyan);margin-top:.15rem">${((parseInt(rec.tube)||0)*(parseInt(rec.fiber)||0)).toLocaleString('id-ID')}</div></div>
+      <div style="grid-column:1/-1"><span style="color:var(--t3);font-size:.7rem">Template Machine Line</span><div style="font-family:var(--fm);color:var(--cyan);margin-top:.15rem">${tplLabel}</div></div>
+      <div style="grid-column:1/-1"><span style="color:var(--t3);font-size:.7rem">Deskripsi</span><div style="margin-top:.15rem;color:var(--t2)">${rec.notes||'<span style="color:var(--t3)">—</span>'}</div></div>
     </div>
     <div style="background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:.75rem">
-      <div style="font-family:var(--fm);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:.5rem">Line</div>
+      <div style="font-family:var(--fm);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:.5rem">Route per Machine Line</div>
       ${linesHtml}
     </div>`;
 
