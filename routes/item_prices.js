@@ -186,13 +186,13 @@ const TEMPLATES = {
     filename: 'template_kap.csv',
     delimiter: ';',
     rows: [
-      // KapasitasID opsional: kosongkan untuk auto-generate, isi untuk update record yang ada
-      // Baris dengan TemplateID sama dan KapasitasID kosong otomatis dikelompokkan jadi satu record
-      // TemplateID = template_id dari Template Machine Line (wajib); SetupTime dalam jam (opsional)
-      ['KapasitasID','TemplateID','MachineLine','DurationProcess','SetupTime','Deskripsi'],
-      ['','TPL-0001','Colouring','2.500','0.500','Rute ADSS 12F'],
-      ['','TPL-0001','Buffering','1.000','0.250',''],
-      ['','TPL-0002','Stranding','3.250','0.000','Rute ADSS 24F'],
+      // TemplateID = template_id dari Template Machine Line (wajib)
+      // Deskripsi opsional (level route); SetupTime dalam jam (opsional per machine line)
+      // Baris dengan TemplateID dan Deskripsi sama dikelompokkan jadi satu record
+      ['Deskripsi','TemplateID','MachineLine','DurationProcess','SetupTime'],
+      ['Rute ADSS 12F','TPL-0001','Colouring','2.500','0.500'],
+      ['','TPL-0001','Buffering','1.000','0.250'],
+      ['Rute ADSS 24F','TPL-0002','Stranding','3.250','0.000'],
     ],
   },
   masterbom: {
