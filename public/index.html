@@ -1017,7 +1017,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <input type="hidden" id="tpl_edit_id">
       <div class="sec-head">Identifikasi Template</div>
       <div class="form-grid fg-2">
-        <div class="form-group">
+        <!-- tpl_id_group: hanya tampil di mode edit, tersembunyi saat tambah baru -->
+        <div class="form-group" id="tpl_id_group" style="display:none">
           <div class="flabel">Template ID</div>
           <input class="finput" id="tpl_id_disp" readonly placeholder="Auto-generate">
         </div>
@@ -3556,20 +3557,21 @@ function openTplForm(id){
   document.getElementById('tpl_lines_container').innerHTML='';
 
   if(id){
-    // Mode edit — isi form dari data yang sudah ada
+    // Mode edit — tampilkan Template ID (readonly) dan Template Name
     const rec=(DB.templates||[]).find(t=>t.id===id);
     if(!rec){toast('Template tidak ditemukan.','error');return;}
     document.getElementById('tpl_edit_id').value=id;
     document.getElementById('tpl_id_disp').value=rec.template_id;
     document.getElementById('tpl_name_input').value=rec.template_name||'';
+    document.getElementById('tpl_id_group').style.display='';  // tampilkan Template ID di edit
     (rec.lines||[]).forEach(l=>addTplLine(l.machine_line));
     document.getElementById('tpl_form_title').textContent='Edit Template Machine Line';
   } else {
-    // Mode tambah baru
+    // Mode tambah baru — Template ID auto-generate, hanya isi Template Name
     document.getElementById('tpl_edit_id').value='';
-    const nextNum=(DB.templates||[]).length+1;
-    document.getElementById('tpl_id_disp').value='TPL-'+String(nextNum).padStart(4,'0');
+    document.getElementById('tpl_id_disp').value='';
     document.getElementById('tpl_name_input').value='';
+    document.getElementById('tpl_id_group').style.display='none'; // sembunyikan Template ID
     document.getElementById('tpl_form_title').textContent='Tambah Template Machine Line';
     addTplLine();
   }
@@ -3604,16 +3606,14 @@ function reindexTplLines(){
 
 function saveTpl(){
   const editId=document.getElementById('tpl_edit_id').value.trim();
-  const tplId=document.getElementById('tpl_id_disp').value.trim();
   const tplName=document.getElementById('tpl_name_input').value.trim();
   const lines=Array.from(document.querySelectorAll('#tpl_lines_container .tpl-line-ml'))
     .map(inp=>inp.value.trim()).filter(Boolean).map(ml=>({machine_line:ml}));
-  if(!tplId){toast('Template ID wajib diisi.','error');return;}
   if(!tplName){toast('Template Name wajib diisi.','error');return;}
   if(!lines.length){toast('Minimal satu machine line.','error');return;}
 
   if(editId){
-    // Mode edit — PUT
+    // Mode edit — PUT (template_id tidak dikirim, hanya name + lines)
     fetch('/api/machine-line-templates/'+editId,{method:'PUT',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_name:tplName,lines})})
       .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal update template');}))
       .then(()=>{
@@ -3622,8 +3622,8 @@ function saveTpl(){
         loadAllData().then(()=>{renderTpl();updateCounts();});
       }).catch(e=>toast(e.message,'error'));
   } else {
-    // Mode tambah baru — POST
-    fetch('/api/machine-line-templates',{method:'POST',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_id:tplId,template_name:tplName,lines})})
+    // Mode tambah baru — POST tanpa template_id (auto-generate dari server)
+    fetch('/api/machine-line-templates',{method:'POST',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_name:tplName,lines})})
       .then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal simpan template');}))
       .then(()=>{
         toast('Template disimpan.','success');
