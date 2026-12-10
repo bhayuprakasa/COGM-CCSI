@@ -6970,27 +6970,28 @@ function confirmUpload(){
         ? mlRaw.split('|').map((ml,i)=>({machine_line:ml.trim(),sort_order:i})).filter(m=>m.machine_line)
         : undefined; // undefined = tidak update machine lines jika kolom tidak ada
 
+      // Resolve MasterBomID → internal DB id (hindari IIFE agar tidak ada SyntaxError di beberapa browser)
+      var _bomRaw = r['MasterBomID']!==undefined ? (r['MasterBomID']||'').trim() : null;
+      var _bomMatch = _bomRaw ? (DB.masterbom||[]).find(function(b){return b.bomid===_bomRaw||b.id===_bomRaw;}) : null;
+      var _masterBomId = _bomRaw===null ? undefined : (_bomRaw==='' ? '' : (_bomMatch ? _bomMatch.id : undefined));
+
+      // Resolve MasterRouteID → internal DB id
+      var _kapRaw = r['MasterRouteID']!==undefined ? (r['MasterRouteID']||'').trim() : null;
+      var _kapMatch = _kapRaw ? (DB.kap||[]).find(function(k){return k.kapid===_kapRaw||k.id===_kapRaw;}) : null;
+      var _masterRouteId = _kapRaw===null ? undefined : (_kapRaw==='' ? '' : (_kapMatch ? _kapMatch.id : undefined));
+
       const payload={
         code,
         name,
         uom,
         loose_tube_qty:  r['LooseTubeQty']!==undefined  ? (parseInt(r['LooseTubeQty'])||0)        : undefined,
         fiber_qty:       r['FiberQty']!==undefined       ? (parseInt(r['FiberQty'])||0)             : undefined,
-        // Field baru: link ke template, master BOM, dan master route
         // TemplateID: cari internal id dari template_id string
         template_id: r['TemplateID']!==undefined
           ? ((DB.templates||[]).find(t=>t.template_id===(r['TemplateID']||'').trim())||{}).id||(r['TemplateID']||'').trim()
           : undefined,
-        // MasterBomID: cari internal DB id dari bomid string
-        // Hanya simpan jika ditemukan di DB — skip (undefined) jika tidak ada agar tidak overwrite dgn nilai tidak valid
-        master_bom_id: r['MasterBomID']!==undefined
-          ? (()=>{const _bomRaw=(r['MasterBomID']||'').trim();if(!_bomRaw)return '';const _b=(DB.masterbom||[]).find(b=>b.bomid===_bomRaw||b.id===_bomRaw);return _b?_b.id:undefined;}())
-          : undefined,
-        // MasterRouteID: cari internal DB id dari kapid string
-        // Hanya simpan jika ditemukan di DB — skip jika tidak ada
-        master_route_id: r['MasterRouteID']!==undefined
-          ? (()=>{const _kapRaw=(r['MasterRouteID']||'').trim();if(!_kapRaw)return '';const _k=(DB.kap||[]).find(k=>k.kapid===_kapRaw||k.id===_kapRaw);return _k?_k.id:undefined;}())
-          : undefined,
+        master_bom_id:   _masterBomId,
+        master_route_id: _masterRouteId,
       };
       // Hapus key undefined agar tidak menimpa nilai lama saat update
       Object.keys(payload).forEach(k=>{ if(payload[k]===undefined) delete payload[k]; });
