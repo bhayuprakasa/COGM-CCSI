@@ -6808,6 +6808,32 @@ function showUploadPreview(header,rows){
       if(mlErrors.length||spErrors.length)(function(){const _e=ge('upload_confirm_btn');if(_e)_e.disabled=true;})();
     }
   }
+  // Validasi MasterBomID dan MasterRouteID untuk itemfg — warning jika tidak ditemukan di DB
+  if(uploadType==='itemfg'){
+    const bomWarn=[], routeWarn=[];
+    rows.forEach((r,i)=>{
+      const rowNum=i+2;
+      const bomId=(r['MasterBomID']||'').trim();
+      const routeId=(r['MasterRouteID']||'').trim();
+      if(bomId){
+        const found=(DB.masterbom||[]).find(b=>b.bomid===bomId||b.id===bomId);
+        if(!found) bomWarn.push('Baris '+rowNum+': <b>'+escHtml(bomId)+'</b>');
+      }
+      if(routeId){
+        const found=(DB.kap||[]).find(k=>k.kapid===routeId||k.id===routeId);
+        if(!found) routeWarn.push('Baris '+rowNum+': <b>'+escHtml(routeId)+'</b>');
+      }
+    });
+    const errEl=ge('upload_preview_err');
+    if(errEl&&(bomWarn.length||routeWarn.length)){
+      let msg='';
+      if(bomWarn.length)
+        msg+='<div style="color:var(--yellow,#f59e0b);margin-bottom:.3rem">⚠ <b>MasterBomID tidak ditemukan</b> di Master BOM — nilai tidak akan tersimpan:<br>'+bomWarn.join('<br>')+'<br><small>Gunakan MBOM-ID yang ada di menu Master BOM.</small></div>';
+      if(routeWarn.length)
+        msg+='<div style="color:var(--yellow,#f59e0b);margin-bottom:.3rem">⚠ <b>MasterRouteID tidak ditemukan</b> di Master Route — nilai tidak akan tersimpan:<br>'+routeWarn.join('<br>')+'<br><small>Gunakan KAP-ID yang ada di menu Master Route.</small></div>';
+      errEl.innerHTML=msg;
+    }
+  }
   const cfg=UPLOAD_CONFIG[uploadType];
   // Kolom yang ditampilkan: semua kolom dari file yang diketahui (wajib + opsional yg hadir)
   const allKnown=[...(cfg.columns||[]),...(cfg.optionalColumns||[])].map(c=>c.toLowerCase());
@@ -6938,13 +6964,15 @@ function confirmUpload(){
         template_id: r['TemplateID']!==undefined
           ? ((DB.templates||[]).find(t=>t.template_id===(r['TemplateID']||'').trim())||{}).id||(r['TemplateID']||'').trim()
           : undefined,
-        // MasterBomID: cari internal DB id dari bomid string agar lookup renderItemFg bisa menemukan
+        // MasterBomID: cari internal DB id dari bomid string
+        // Hanya simpan jika ditemukan di DB — skip (undefined) jika tidak ada agar tidak overwrite dgn nilai tidak valid
         master_bom_id: r['MasterBomID']!==undefined
-          ? ((DB.masterbom||[]).find(b=>b.bomid===(r['MasterBomID']||'').trim())||{}).id||(r['MasterBomID']||'').trim()
+          ? (()=>{const _bomRaw=(r['MasterBomID']||'').trim();if(!_bomRaw)return '';const _b=(DB.masterbom||[]).find(b=>b.bomid===_bomRaw||b.id===_bomRaw);return _b?_b.id:undefined;}())
           : undefined,
         // MasterRouteID: cari internal DB id dari kapid string
+        // Hanya simpan jika ditemukan di DB — skip jika tidak ada
         master_route_id: r['MasterRouteID']!==undefined
-          ? ((DB.kap||[]).find(k=>k.kapid===(r['MasterRouteID']||'').trim())||{}).id||(r['MasterRouteID']||'').trim()
+          ? (()=>{const _kapRaw=(r['MasterRouteID']||'').trim();if(!_kapRaw)return '';const _k=(DB.kap||[]).find(k=>k.kapid===_kapRaw||k.id===_kapRaw);return _k?_k.id:undefined;}())
           : undefined,
       };
       // Hapus key undefined agar tidak menimpa nilai lama saat update
