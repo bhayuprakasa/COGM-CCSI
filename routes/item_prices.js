@@ -204,6 +204,17 @@ const TEMPLATES = {
       ['MBOM-0001','Cable 12F','FG-001','BOM','','','','','','','','','','','','','','','','','','','','','TPL-0001','Cable Fiber 12F SM'],
     ],
   },
+  // Template Machine Line: satu baris per template, machine lines dipisahkan "|"
+  template: {
+    filename: 'template_machine_line_template.csv',
+    delimiter: ';',
+    rows: [
+      // Satu baris per template; MachineLine dipisahkan "|" sesuai urutan sort_order
+      ['TemplateName','MachineLine'],
+      ['Template SM 12F','Colouring|Buffering|Stranding|Jacketing'],
+      ['Template SM 24F','Colouring|Buffering|Stranding|Jacketing'],
+    ],
+  },
   // Template Item FG: satu baris per item, machine lines dipisahkan "|"
   // TemplateID = id template machine line; MasterBomID = bomid masterbom; MasterRouteID = kapid kapasitas
   itemfg: {
