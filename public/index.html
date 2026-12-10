@@ -1045,7 +1045,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <option>Wire Rewinding</option>
       </datalist>
       <div class="sec-head" style="margin-top:.9rem">Machine Lines</div>
-      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Pilih dari daftar atau ketik manual jika machine line belum ada.</div>
+      <div style="font-size:.72rem;color:var(--t3);margin-bottom:.5rem">Pilih machine line dari daftar.</div>
       <div id="tpl_lines_container" style="display:flex;flex-direction:column;gap:.4rem"></div>
       <button type="button" class="btn btn-secondary btn-sm" onclick="addTplLine()" style="margin-top:.5rem;width:fit-content">+ Tambah Machine Line</button>
     </div>
@@ -3590,9 +3590,15 @@ function addTplLine(machineLine){
   const row=document.createElement('div');
   row.className='tpl-line-row';
   row.style.cssText='display:flex;gap:.5rem;align-items:center;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:.4rem .6rem';
+  // Ambil opsi dari ml_datalist agar konsisten, lalu render sebagai <select>
+  const datalist=document.getElementById('ml_datalist');
+  const opts=datalist?Array.from(datalist.options).map(o=>`<option value="${o.value}"${o.value===(machineLine||'')?'selected':''}>${o.value}</option>`).join(''):'';
   row.innerHTML=`
     <span style="color:var(--t3);font-size:.75rem;min-width:24px;text-align:center">${idx+1}</span>
-    <input class="finput tpl-line-ml" style="flex:1" list="ml_datalist" placeholder="Pilih atau ketik machine line..." value="${machineLine||''}">
+    <select class="fselect tpl-line-ml" style="flex:1">
+      <option value="">— Pilih —</option>
+      ${opts}
+    </select>
     <button type="button" onclick="this.closest('.tpl-line-row').remove();reindexTplLines()"
       style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1.1rem;padding:.1rem .3rem">✕</button>`;
   container.appendChild(row);
