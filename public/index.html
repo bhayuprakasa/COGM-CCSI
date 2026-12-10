@@ -2955,7 +2955,7 @@ function selectSearchResult(code,name){
         }
         // Load Master Route: onMasterRouteSelect menerima kapid, bukan database id
         if(ifgRec.master_route_id){
-          const kapRec=(DB.kap||[]).find(k=>k.id===ifgRec.master_route_id||String(k.id)===String(ifgRec.master_route_id));
+          const kapRec=(DB.kap||[]).find(k=>k.id===ifgRec.master_route_id||k.kapid===ifgRec.master_route_id||String(k.id)===String(ifgRec.master_route_id));
           if(kapRec) onMasterRouteSelect(kapRec.kapid);
         }
       } else {
@@ -3734,7 +3734,7 @@ function populateIfgBomRouteSelects(templateId, currentBomId, currentRouteId){
     const opt = document.createElement('option');
     opt.value = b.id;
     opt.textContent = b.bomid + ' — ' + (b.product||'');
-    if (b.id === currentBomId) opt.selected = true;
+    if (b.id === currentBomId || b.bomid === currentBomId) opt.selected = true;
     bomSel.appendChild(opt);
   });
 
@@ -3743,7 +3743,7 @@ function populateIfgBomRouteSelects(templateId, currentBomId, currentRouteId){
     const opt = document.createElement('option');
     opt.value = k.id;
     opt.textContent = k.kapid + (k.item_name ? ' — '+k.item_name : '');
-    if (k.id === currentRouteId) opt.selected = true;
+    if (k.id === currentRouteId || k.kapid === currentRouteId) opt.selected = true;
     routeSel.appendChild(opt);
   });
 }
@@ -3885,9 +3885,9 @@ function renderItemFg(){
     const machines = (r.machines||[]).map(m=>mlBadge(m.machine_line,'font-size:.65rem')).join(' ') || '<span class="muted">—</span>';
     const tpl = (DB.templates||[]).find(t=>t.id===r.template_id);
     const tplLabel = tpl ? `<span class="badge badge-blue" style="font-size:.65rem">${tpl.template_id}</span>` : '<span class="muted">—</span>';
-    const mbom = (DB.masterbom||[]).find(b=>b.id===r.master_bom_id);
+    const mbom = (DB.masterbom||[]).find(b=>b.id===r.master_bom_id||b.bomid===r.master_bom_id);
     const mbomLabel = mbom ? `<span class="mono" style="font-size:.65rem">${mbom.bomid}</span>` : '<span class="muted">—</span>';
-    const route = (DB.kap||[]).find(k=>k.id===r.master_route_id);
+    const route = (DB.kap||[]).find(k=>k.id===r.master_route_id||k.kapid===r.master_route_id);
     const routeLabel = route ? `<span class="mono" style="font-size:.65rem">${route.kapid}</span>` : '<span class="muted">—</span>';
     const codeCell = _ge
       ? `<input class="ge-input" id="ge_ifg_code_${r.id}" value="${geEsc(r.code||'')}" style="width:100px">`
