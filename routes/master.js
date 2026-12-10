@@ -16,7 +16,11 @@ router.post('/auth/login', async (req,res) => {
     if (!token) return res.status(401).json({error:'Username atau password salah.'});
     const [user] = await query(`SELECT id,username,nama,role,custom_pages FROM users WHERE username=?`,[username]);
     res.json({token, user});
-  } catch(e) { res.status(500).json({error:e.message}); }
+  } catch(e) {
+    // Pesan error yang lebih ramah untuk koneksi DB yang gagal
+    const isDBErr = e.message && (e.message.includes('ECONNREFUSED') || e.message.includes('connect'));
+    res.status(500).json({ error: isDBErr ? 'Server database tidak dapat dihubungi. Pastikan MySQL sudah berjalan.' : e.message });
+  }
 });
 
 router.post('/auth/logout', requireAuth, (req,res) => {
