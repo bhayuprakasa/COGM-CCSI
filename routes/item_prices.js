@@ -186,13 +186,13 @@ const TEMPLATES = {
     filename: 'template_kap.csv',
     delimiter: ';',
     rows: [
-      // KapasitasID dan ItemName tidak perlu diisi — di-generate/lookup otomatis oleh sistem
-      // Satu ItemCode bisa punya banyak baris (per MachineLine); SetupTime opsional
-      // TemplateID opsional — link ke machine line template yang digunakan item FG ini
-      ['ItemCode','MachineLine','DurationProcess','SetupTime','TemplateID'],
-      ['FG-003','Stranding','2.500','0.500','TPL-0001'],
-      ['FG-003','Jacketing','1.000','0.250','TPL-0001'],
-      ['FG-004','Jacketing','3.250','0.000',''],
+      // KapasitasID opsional: kosongkan untuk auto-generate, isi untuk update record yang ada
+      // Baris dengan TemplateID sama dan KapasitasID kosong otomatis dikelompokkan jadi satu record
+      // TemplateID = template_id dari Template Machine Line (wajib); SetupTime dalam jam (opsional)
+      ['KapasitasID','TemplateID','MachineLine','DurationProcess','SetupTime','Deskripsi'],
+      ['','TPL-0001','Colouring','2.500','0.500','Rute ADSS 12F'],
+      ['','TPL-0001','Buffering','1.000','0.250',''],
+      ['','TPL-0002','Stranding','3.250','0.000','Rute ADSS 24F'],
     ],
   },
   masterbom: {
