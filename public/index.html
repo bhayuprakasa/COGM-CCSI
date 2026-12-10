@@ -6500,16 +6500,17 @@ const UPLOAD_CONFIG={
   },
   kap:{
     title:'Upload Master Route',
-    columns:['KapasitasID','TemplateID','MachineLine','DurationProcess'],
-    optionalColumns:['Deskripsi','SetupTime'], // opsional
-    info:'Satu <b>KapasitasID</b> dapat memiliki beberapa baris (satu baris per machine line).<br>'
-      +'Kolom wajib: <b>KapasitasID</b>, <b>TemplateID</b> (ID Template Machine Line), <b>MachineLine</b>, <b>DurationProcess</b> (Jam). Kolom opsional: <b>Deskripsi</b>, <b>SetupTime</b> (Jam).<br>'
-      +'<i>KapasitasID yang sudah ada akan di-update. KapasitasID baru akan dibuat otomatis jika tidak diisi.</i>',
+    // KapasitasID opsional — jika kosong, ID di-generate otomatis; isi jika ingin update record tertentu
+    columns:['TemplateID','MachineLine','DurationProcess'],
+    optionalColumns:['KapasitasID','Deskripsi','SetupTime'],
+    info:'Kolom wajib: <b>TemplateID</b> (ID Template Machine Line), <b>MachineLine</b>, <b>DurationProcess</b> (Jam).<br>'
+      +'Kolom opsional: <b>KapasitasID</b> (kosongkan untuk auto-generate, isi untuk update record yang ada), <b>Deskripsi</b>, <b>SetupTime</b> (Jam).<br>'
+      +'<i>Satu KapasitasID dapat memiliki beberapa baris (satu baris per machine line). Baris dengan TemplateID sama dan KapasitasID kosong otomatis dikelompokkan jadi satu record.</i>',
     sample:[
-      ['KapasitasID','Deskripsi','TemplateID','MachineLine','DurationProcess','SetupTime'],
-      ['KAP-0001','Rute ADSS 12F','1','Colouring','2.500','0.500'],
-      ['KAP-0001','','1','Buffering','1.000','0.250'],
-      ['KAP-0002','Rute ADSS 24F','1','Stranding','3.250','0.000'],
+      ['KapasitasID','TemplateID','MachineLine','DurationProcess','SetupTime','Deskripsi'],
+      ['','TPL-0001','Colouring','2.500','0.500','Rute ADSS 12F'],
+      ['','TPL-0001','Buffering','1.000','0.250',''],
+      ['','TPL-0002','Stranding','3.250','0.000','Rute ADSS 24F'],
     ]
   },
   mesin:{
@@ -7164,8 +7165,9 @@ function confirmUpload(){
     }
     // ── END VALIDASI ──
 
-    // Counter untuk auto-generate kapid baru
-    let kapAutoIdx=DB.kap.length+1;
+    // Counter auto-generate: mulai dari max existing kapid number + 1 (hindari konflik)
+    const _existingNums=(DB.kap||[]).map(k=>{const m=String(k.kapid||'').match(/(\d+)$/);return m?parseInt(m[1]):0;});
+    let kapAutoIdx=(_existingNums.length?Math.max(..._existingNums):0)+1;
     const rows_kap=Object.values(kapMap).map(k=>{
       // Cari record yang sudah ada berdasarkan kapid_csv (jika diisi)
       const existing=k.kapid_csv?DB.kap.find(x=>x.kapid===k.kapid_csv):null;
