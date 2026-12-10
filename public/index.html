@@ -7137,8 +7137,10 @@ function confirmUpload(){
       const setup=parseNumCSV(r['SetupTime']);
       const deskripsi=(r['Deskripsi']||'').trim();
       if(!ml){skipped++;skippedReasons.push('Baris tanpa MachineLine dilewati');return;}
+      // Jika KapasitasID dan TemplateID keduanya kosong, skip baris — tidak bisa dikelompokkan
+      if(!kapid_csv && !templateId){skipped++;skippedReasons.push('Baris dilewati: KapasitasID dan TemplateID keduanya kosong (isi salah satu)');return;}
       // Jika KapasitasID kosong, buat key berdasarkan TemplateID agar satu blok template = satu record
-      const mapKey=kapid_csv||(templateId?'__tpl__'+templateId:'__seq__'+(kapRowIdx++));
+      const mapKey=kapid_csv||('__tpl__'+templateId);
       if(!kapMap[mapKey]){
         kapMap[mapKey]={kapid_csv,template_id:templateId,notes:deskripsi,lines:[]};
       }
@@ -7152,7 +7154,9 @@ function confirmUpload(){
     // ── VALIDASI: TemplateID harus ada di DB.templates ──
     const kapValidationErrors=[];
     Object.entries(kapMap).forEach(([key,k])=>{
-      if(!k.template_id){kapValidationErrors.push('KapasitasID "'+key+'": TemplateID wajib diisi.');return;}
+      // Label untuk pesan error: gunakan KapasitasID jika ada, atau TemplateID-nya
+      const errLabel=k.kapid_csv?'KapasitasID "'+k.kapid_csv+'"':'TemplateID "'+k.template_id+'"';
+      if(!k.template_id){kapValidationErrors.push(errLabel+': TemplateID wajib diisi.');return;}
       const tpl=(DB.templates||[]).find(t=>t.id===k.template_id||t.template_id===k.template_id);
       if(!tpl){kapValidationErrors.push('TemplateID "'+k.template_id+'" tidak ditemukan di Template Machine Line.');}
       else{k.template_db_id=tpl.id;} // simpan ID internal template
@@ -7161,6 +7165,7 @@ function confirmUpload(){
       const errEl=ge('upload_preview_err');
       if(errEl) errEl.innerHTML='<b>Validasi gagal:</b><br>'+kapValidationErrors.map(e=>'• '+escHtml(e)).join('<br>');
       toast('Upload gagal: '+kapValidationErrors.length+' kesalahan validasi ditemukan.','error');
+      setUploadLoading(false); // reset tombol agar tidak stuck di "Memproses..."
       return;
     }
     // ── END VALIDASI ──
