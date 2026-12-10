@@ -7165,6 +7165,7 @@ function confirmUpload(){
       const errEl=ge('upload_preview_err');
       if(errEl) errEl.innerHTML='<b>Validasi gagal:</b><br>'+kapValidationErrors.map(e=>'• '+escHtml(e)).join('<br>');
       toast('Upload gagal: '+kapValidationErrors.length+' kesalahan validasi ditemukan.','error');
+      setUploadLoading(false); // reset tombol agar tidak stuck di "Memproses..."
       return;
     }
     // ── END VALIDASI ──
