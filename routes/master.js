@@ -364,22 +364,20 @@ router.get('/machine-line-templates', requireAuth, async (req,res) => {
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
-// POST buat template baru — template tidak dapat diubah setelah dibuat
+// POST buat template baru — template_id auto-generate dari running number
 router.post('/machine-line-templates', requireEdit, async (req,res) => {
   try {
-    const {template_id, template_name, lines} = req.body;
-    if (!template_id || !template_name) return res.status(400).json({error:'Template ID dan Template Name wajib.'});
+    const {template_name, lines} = req.body;
+    if (!template_name) return res.status(400).json({error:'Template Name wajib diisi.'});
     if (!Array.isArray(lines) || lines.length === 0)
       return res.status(400).json({error:'Minimal satu machine line wajib diisi.'});
 
-    const ex = await query(`SELECT id FROM machine_line_templates WHERE template_id=?`, [template_id]);
-    if (ex.length) return res.status(400).json({error:'Template ID sudah ada.'});
-
+    // template_id = id (running number), tidak perlu dikirim dari client
     const seq = await nextSeq('template');
     const id  = 'TPL-'+String(seq).padStart(4,'0');
     await query(
       `INSERT INTO machine_line_templates (id, template_id, template_name, created_by, created_dt, modified_by, modified_dt) VALUES (?,?,?,?,?,?,?)`,
-      [id, template_id, template_name, who(req), now(), who(req), now()]
+      [id, id, template_name, who(req), now(), who(req), now()]
     );
     for (let i = 0; i < lines.length; i++) {
       const ml = (lines[i].machine_line || '').trim();
@@ -387,7 +385,7 @@ router.post('/machine-line-templates', requireEdit, async (req,res) => {
       await query(`INSERT INTO machine_line_template_lines (template_id, machine_line, sort_order) VALUES (?,?,?)`,
         [id, ml, i]);
     }
-    res.json({id, template_id, template_name});
+    res.json({id, template_id: id, template_name});
   } catch(e) { res.status(500).json({error:e.message}); }
 });
 
