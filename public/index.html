@@ -991,8 +991,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="stat-row" style="margin-bottom:0">
         <div class="stat-pill"><span class="sp-label">Total Template</span><span class="sp-val" id="tpl_count">0</span></div>
       </div>
+      <div class="sa-wrap" id="sa_wrap_template">
+        <input type="checkbox" class="sa-cb" id="sa_cb_template" onchange="toggleSelectAll('template',this.checked)" title="Pilih Semua">
+        <label class="sa-lbl" for="sa_cb_template">Pilih Semua</label>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_template" onclick="deleteSelected('template',deleteSelectedTpl)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_template">0</span>)</button>
+      </div>
     </div>
     <div class="ab-right">
+      <input class="finput" type="text" id="tpl_search" placeholder="Cari Template ID / Name..." oninput="filterTpl(this.value)" style="width:220px">
       <button class="btn btn-ghost" data-page="template" data-action="add" onclick="openUploadModal('template')">⬆ Upload CSV</button>
       <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()">+ Tambah Template</button>
     </div>
@@ -1053,6 +1059,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="tbl-wrap">
         <table class="tbl">
           <thead><tr>
+            <th style="width:32px"></th>
             <th>Template ID</th>
             <th>Template Name</th>
             <th>Machine Lines</th>
@@ -3638,18 +3645,28 @@ function deleteTpl(id){
     }).catch(e=>toast(e.message,'error'));
 }
 
+let tplFilter='';
+function filterTpl(v){tplFilter=v.toLowerCase();renderTpl();}
+
 function renderTpl(){
   const tbody=document.getElementById('tpl_tbody');
   if(!tbody) return;
-  const data=DB.templates||[];
-  document.getElementById('tpl_count').textContent=data.length;
+  const all=DB.templates||[];
+  document.getElementById('tpl_count').textContent=all.length;
+  // Filter berdasarkan search
+  const data=all.filter(t=>!tplFilter||(
+    t.template_id.toLowerCase().includes(tplFilter)||
+    (t.template_name||'').toLowerCase().includes(tplFilter)||
+    (t.lines||[]).some(l=>(l.machine_line||'').toLowerCase().includes(tplFilter))
+  ));
   if(!data.length){
-    tbody.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="es-icon">🔧</div><p>Belum ada Template Machine Line.</p></div></td></tr>';
+    tbody.innerHTML='<tr><td colspan="7"><div class="empty-state"><div class="es-icon">🔧</div><p>'+(tplFilter?'Tidak ada template yang cocok.':'Belum ada Template Machine Line.')+'</p></div></td></tr>';
     return;
   }
   tbody.innerHTML=data.map(t=>{
     const linesHtml=(t.lines||[]).map(l=>mlBadge(l.machine_line,'font-size:.65rem')).join(' ')||'<span class="muted">—</span>';
     return`<tr>
+      <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('template',t.id)?' checked':''} onchange="toggleRowSelect('template','${t.id}',this.checked)"></td>
       <td class="mono">${t.template_id}</td>
       <td>${t.template_name}</td>
       <td style="font-size:.72rem">${linesHtml}</td>
@@ -7693,6 +7710,7 @@ function applyRoleNav(){
     'sa_del_bom':       'bom',
     'sa_del_history':   'bom',
     'sa_del_cogs':      'bom',
+    'sa_del_template':  'template',
   };
   Object.entries(SA_DEL_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
@@ -7711,6 +7729,7 @@ function applyRoleNav(){
     'sa_cb_bom':       'bom',
     'sa_cb_history':   'bom',
     'sa_cb_cogs':      'bom',
+    'sa_cb_template':  'template',
   };
   Object.entries(SA_CB_MAP).forEach(([id, page])=>{
     const el = document.getElementById(id);
@@ -8941,6 +8960,7 @@ function getAllIds(tbl){
     history:DB.bomHistory.map(x=>x.id),
     itemfg:(DB.itemfg||[]).map(x=>x.id),
     cogs:(DB.cogs||[]).map(x=>x.id),
+    template:(DB.templates||[]).map(x=>x.id),
   };
   return maps[tbl]||[];
 }
@@ -9038,6 +9058,13 @@ function deleteSelectedCogs(sel){
   _bulkDeleteAPI([...sel], API.cogs.delete.bind(API.cogs),
     function(){ DB.cogs=(DB.cogs||[]).filter(x=>!sel.has(x.id)); renderCogsList(); updateCounts(); toast(sel.size+' COGS Summary dihapus.','info'); },
     function(){ loadAllData().then(function(){ renderCogsList(); updateCounts(); }); });
+}
+// Hapus template yang dipilih — tolak jika sudah digunakan (backend cek)
+function deleteSelectedTpl(sel){
+  _bulkDeleteAPI([...sel],
+    id=>fetch('/api/machine-line-templates/'+id,{method:'DELETE',headers:{'x-token':getToken()}}).then(r=>r.ok?r.json():r.json().then(d=>{throw new Error(d.error||'Gagal hapus template');})),
+    function(){ DB.templates=(DB.templates||[]).filter(x=>!sel.has(x.id)); renderTpl(); updateCounts(); toast(sel.size+' template dihapus.','info'); },
+    function(){ loadAllData().then(function(){ renderTpl(); updateCounts(); }); });
 }
 
 // ── Delete All handlers — hapus seluruh data tanpa seleksi ──
