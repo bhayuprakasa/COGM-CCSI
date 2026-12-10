@@ -6500,17 +6500,16 @@ const UPLOAD_CONFIG={
   },
   kap:{
     title:'Upload Master Route',
-    // KapasitasID opsional — jika kosong, ID di-generate otomatis; isi jika ingin update record tertentu
     columns:['TemplateID','MachineLine','DurationProcess'],
     optionalColumns:['KapasitasID','Deskripsi','SetupTime'],
     info:'Kolom wajib: <b>TemplateID</b> (ID Template Machine Line), <b>MachineLine</b>, <b>DurationProcess</b> (Jam).<br>'
-      +'Kolom opsional: <b>KapasitasID</b> (kosongkan untuk auto-generate, isi untuk update record yang ada), <b>Deskripsi</b>, <b>SetupTime</b> (Jam).<br>'
-      +'<i>Satu KapasitasID dapat memiliki beberapa baris (satu baris per machine line). Baris dengan TemplateID sama dan KapasitasID kosong otomatis dikelompokkan jadi satu record.</i>',
+      +'Kolom opsional: <b>Deskripsi</b> (level route), <b>SetupTime</b> (Jam).<br>'
+      +'<i>Baris dengan TemplateID dan Deskripsi sama dikelompokkan jadi satu record. ID kapasitas di-generate otomatis.</i>',
     sample:[
-      ['KapasitasID','TemplateID','MachineLine','DurationProcess','SetupTime','Deskripsi'],
-      ['','TPL-0001','Colouring','2.500','0.500','Rute ADSS 12F'],
-      ['','TPL-0001','Buffering','1.000','0.250',''],
-      ['','TPL-0002','Stranding','3.250','0.000','Rute ADSS 24F'],
+      ['Deskripsi','TemplateID','MachineLine','DurationProcess','SetupTime'],
+      ['Rute ADSS 12F','TPL-0001','Colouring','2.500','0.500'],
+      ['','TPL-0001','Buffering','1.000','0.250'],
+      ['Rute ADSS 24F','TPL-0002','Stranding','3.250','0.000'],
     ]
   },
   mesin:{
@@ -7125,11 +7124,12 @@ function confirmUpload(){
     return;
   }
   else if(uploadType==='kap'){
-    // Group rows by KapasitasID — satu KapasitasID punya banyak machine lines
+    // Group rows per record route — satu record punya banyak machine lines
+    // Key: KapasitasID (jika diisi untuk update record existing), atau TemplateID (untuk record baru)
     const kapMap={};
-    let kapRowIdx=0; // untuk membuat key sementara jika KapasitasID tidak diisi
+    let kapRowIdx=0;
     uploadParsedData.forEach(r=>{
-      // KapasitasID opsional: jika tidak diisi, buat key sementara per-blok berurutan
+      // KapasitasID opsional (backward compat untuk update record existing via CSV manual)
       let kapid_csv=(r['KapasitasID']||'').trim();
       const templateId=(r['TemplateID']||'').trim();
       const ml=(r['MachineLine']||'').trim();
