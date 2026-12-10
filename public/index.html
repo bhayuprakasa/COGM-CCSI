@@ -7976,8 +7976,8 @@ function renderRolePermissions() {
   const roles = (DB.rolesConfig || []).filter(function(r) { return r.role !== 'admin'; });
   const pages = Object.keys(PAGE_LABELS_SHORT);
 
-  // Header: kolom Role + satu kolom per menu
-  thead.innerHTML = '<tr><th style="min-width:110px">Role</th>' +
+  // Header: kolom Role + satu kolom per menu; kolom Role di-freeze (sticky)
+  thead.innerHTML = '<tr><th style="min-width:110px;position:sticky;left:0;z-index:2;background:var(--s2)">Role</th>' +
     pages.map(function(p) {
       return '<th style="text-align:center;min-width:85px;font-size:.72rem">' + PAGE_LABELS_SHORT[p] + '</th>';
     }).join('') + '</tr>';
@@ -8008,7 +8008,8 @@ function renderRolePermissions() {
     const badge = rc.is_system
       ? '<span class="badge badge-violet" style="font-size:.62rem">Sistem</span>'
       : '<span class="badge badge-green"  style="font-size:.62rem">Custom</span>';
-    return '<tr><td style="font-size:.78rem"><strong>' + rc.label + '</strong><br>'
+    // td Role di-freeze: sticky left agar nama role selalu terlihat saat scroll horizontal
+    return '<tr><td style="font-size:.78rem;position:sticky;left:0;z-index:1;background:var(--s2)"><strong>' + rc.label + '</strong><br>'
       + '<span class="mono" style="font-size:.65rem;color:var(--t3)">' + rc.role + '</span> ' + badge + '</td>'
       + cells + '</tr>';
   }).join('');
