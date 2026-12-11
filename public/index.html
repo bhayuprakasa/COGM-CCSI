@@ -3618,6 +3618,18 @@ function saveTpl(){
   if(!tplName){toast('Template Name wajib diisi.','error');return;}
   if(!lines.length){toast('Minimal satu machine line.','error');return;}
 
+  // Validasi duplikat: cek jika list dan urutan machine line sama dengan template lain
+  const newKey=lines.map(l=>l.machine_line).join('|');
+  const dup=(DB.templates||[]).find(t=>{
+    // Saat edit, skip template yang sedang diedit
+    if(editId && t.id===editId) return false;
+    return (t.lines||[]).map(l=>l.machine_line).join('|')===newKey;
+  });
+  if(dup){
+    toast('Kombinasi machine line sudah ada di '+dup.template_id+' ('+dup.template_name+').','error');
+    return;
+  }
+
   if(editId){
     // Mode edit — PUT (template_id tidak dikirim, hanya name + lines)
     fetch('/api/machine-line-templates/'+editId,{method:'PUT',headers:{'Content-Type':'application/json','x-token':getToken()},body:JSON.stringify({template_name:tplName,lines})})
