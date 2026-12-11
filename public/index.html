@@ -291,23 +291,15 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .btn-xs{padding:.2rem .5rem;font-size:.68rem;}
 .btn-icon{padding:.35rem .45rem;font-size:.8rem;}
 
-/* TOOLTIP — tampil saat tombol disorot (hover) via atribut data-tooltip */
-[data-tooltip]{position:relative;}
-[data-tooltip]::after{
-  content:attr(data-tooltip);
-  position:absolute;bottom:calc(100% + 7px);left:50%;
-  transform:translateX(-50%);
+/* TOOLTIP — dirender via JS (position:fixed) agar tidak terpotong overflow:hidden parent */
+#global-tooltip{
+  position:fixed;z-index:99999;
   background:var(--s4);border:1px solid var(--b2);
   color:var(--t1);font-size:.67rem;font-family:var(--ff);font-weight:400;
-  padding:.3rem .65rem;border-radius:6px;white-space:nowrap;
-  pointer-events:none;opacity:0;
-  transition:opacity .12s;
-  z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.55);
+  padding:.28rem .62rem;border-radius:6px;white-space:nowrap;
+  pointer-events:none;opacity:0;transition:opacity .12s;
+  box-shadow:0 4px 16px rgba(0,0,0,.55);
 }
-[data-tooltip]:hover::after{opacity:1;}
-/* Tombol di ujung kanan agar tooltip tidak terpotong layar */
-[data-tooltip].tip-left::after{left:auto;right:0;transform:none;}
-[data-tooltip].tip-right::after{left:0;transform:none;}
 
 /* TABLES */
 .tbl-wrap{overflow-x:auto;border-radius:var(--r);}
@@ -703,14 +695,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_itemprice">
         <input type="checkbox" class="sa-cb" id="sa_cb_itemprice" onchange="toggleSelectAll('itemprice',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemprice">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemprice" onclick="deleteSelected('itemprice',deleteSelectedItemPriceRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemprice">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemprice" onclick="deleteSelected('itemprice',deleteSelectedItemPriceRows)" style="margin-left:.25rem" data-tooltip="Hapus semua baris yang dipilih">🗑 Hapus Terpilih (<span id="sa_cnt_itemprice">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
+      <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()" data-tooltip="Tambah data item price baru">+ Tambah Item Price</button>
     </div>
   </div>
 
@@ -823,13 +815,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_exrate">
         <input type="checkbox" class="sa-cb" id="sa_cb_exrate" onchange="toggleSelectAll('exrate',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_exrate">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_exrate" onclick="deleteSelected('exrate',deleteSelectedExrates)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_exrate">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_exrate" onclick="deleteSelected('exrate',deleteSelectedExrates)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_exrate">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_exrate" onclick="geToggleAll('exrate')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_exrate" onclick="geSaveAll('exrate')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="exrate" data-action="add" onclick="openExrateForm()">+ Tambah Currency</button>
+      <button class="btn btn-primary" data-page="exrate" data-action="add" onclick="openExrateForm()" data-tooltip="Tambah data currency baru">+ Tambah Currency</button>
     </div>
   </div>
 
@@ -892,14 +884,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_dlfoh">
         <input type="checkbox" class="sa-cb" id="sa_cb_dlfoh" onchange="toggleSelectAll('dlfoh',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_dlfoh">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_dlfoh" onclick="deleteSelected('dlfoh',deleteSelectedDlfoh)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_dlfoh">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_dlfoh" onclick="deleteSelected('dlfoh',deleteSelectedDlfoh)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_dlfoh">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="dlfoh" data-action="add" onclick="openUploadModal('dlfoh')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_dlfoh" onclick="geToggleAll('dlfoh')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_dlfoh" onclick="geSaveAll('dlfoh')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="dlfoh" data-action="add" onclick="openDlfohForm()">+ Tambah Category</button>
+      <button class="btn btn-primary" data-page="dlfoh" data-action="add" onclick="openDlfohForm()" data-tooltip="Tambah DL-FOH category baru">+ Tambah Category</button>
     </div>
   </div>
 
@@ -1002,13 +994,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_template">
         <input type="checkbox" class="sa-cb" id="sa_cb_template" onchange="toggleSelectAll('template',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_template">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_template" onclick="deleteSelected('template',deleteSelectedTpl)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_template">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_template" onclick="deleteSelected('template',deleteSelectedTpl)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_template">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <input class="finput" type="text" id="tpl_search" placeholder="Cari Template ID / Name..." oninput="filterTpl(this.value)" style="width:220px">
       <button class="btn btn-ghost" data-page="template" data-action="add" onclick="openUploadModal('template')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
-      <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()">+ Tambah Template</button>
+      <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()" data-tooltip="Tambah template machine line baru">+ Tambah Template</button>
     </div>
   </div>
 
@@ -1086,14 +1078,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_itemfg">
         <input type="checkbox" class="sa-cb" id="sa_cb_itemfg" onchange="toggleSelectAll('itemfg',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_itemfg">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemfg" onclick="deleteSelected('itemfg',deleteSelectedItemFgRows)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemfg">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_itemfg" onclick="deleteSelected('itemfg',deleteSelectedItemFgRows)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_itemfg">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_itemfg" onclick="geToggleAll('itemfg')" data-tooltip="Edit item code langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_itemfg" onclick="geSaveAll('itemfg')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-ghost" data-page="itemfg" data-action="add" onclick="openUploadModal('itemfg')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
-      <button class="btn btn-primary" data-page="itemfg" data-action="add" onclick="openItemFgForm()">+ Tambah Item FG</button>
+      <button class="btn btn-primary" data-page="itemfg" data-action="add" onclick="openItemFgForm()" data-tooltip="Tambah master item FG baru">+ Tambah Item FG</button>
     </div>
   </div>
 
@@ -1209,14 +1201,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_kap">
         <input type="checkbox" class="sa-cb" id="sa_cb_kap" onchange="toggleSelectAll('kap',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_kap">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_kap" onclick="deleteSelected('kap',deleteSelectedKap)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_kap">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_kap" onclick="deleteSelected('kap',deleteSelectedKap)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_kap">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="kapasitas" data-action="add" onclick="openUploadModal('kap')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_kap" onclick="geToggleAll('kap')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_kap" onclick="geSaveAll('kap')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="kapasitas" data-action="add" onclick="openKapForm()">+ Tambah Master Route</button>
+      <button class="btn btn-primary" data-page="kapasitas" data-action="add" onclick="openKapForm()" data-tooltip="Tambah master route kapasitas mesin baru">+ Tambah Master Route</button>
     </div>
   </div>
 
@@ -1291,14 +1283,14 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_masterbom">
         <input type="checkbox" class="sa-cb" id="sa_cb_masterbom" onchange="toggleSelectAll('masterbom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_masterbom">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_masterbom" onclick="deleteSelected('masterbom',deleteSelectedMBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_masterbom">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_masterbom" onclick="deleteSelected('masterbom',deleteSelectedMBom)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_masterbom">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('masterbom')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()">+ Tambah Master BOM</button>
+      <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()" data-tooltip="Tambah Master BOM baru">+ Tambah Master BOM</button>
     </div>
   </div>
 
@@ -1386,13 +1378,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_bom">
         <input type="checkbox" class="sa-cb" id="sa_cb_bom" onchange="toggleSelectAll('bom',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_bom">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_bom" onclick="deleteSelected('bom',deleteSelectedBom)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_bom">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_bom" onclick="deleteSelected('bom',deleteSelectedBom)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_bom">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
       <button class="btn btn-ghost" id="ge_toggle_bom" onclick="geToggleAll('bom')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_bom" onclick="geSaveAll('bom')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
-      <button class="btn btn-primary" data-page="bom" data-action="add" onclick="openBomForm()">+ Buat BOM Baru</button>
+      <button class="btn btn-primary" data-page="bom" data-action="add" onclick="openBomForm()" data-tooltip="Buat dokumen BOM baru">+ Buat BOM Baru</button>
     </div>
   </div>
 
@@ -1505,7 +1497,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_history">
         <input type="checkbox" class="sa-cb" id="sa_cb_history" onchange="toggleSelectAll('history',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_history">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',deleteSelectedHistory)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_history" onclick="deleteSelected('history',deleteSelectedHistory)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_history">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
@@ -1550,7 +1542,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         ⚙️ Konfigurasi level approval yang harus dilalui setiap BOM sebelum Approved. Maksimal 5 level. Drag &amp; drop untuk mengubah urutan.
       </div>
       <div id="workflow_levels_list" style="display:flex;flex-direction:column;gap:.5rem;margin-bottom:.75rem"></div>
-      <button class="btn btn-ghost btn-sm" onclick="addWorkflowLevel()" id="wf_add_btn">+ Tambah Level Approval</button>
+      <button class="btn btn-ghost btn-sm" onclick="addWorkflowLevel()" id="wf_add_btn" data-tooltip="Tambah level approval baru (maks. 5)">+ Tambah Level Approval</button>
     </div>
   </div>
 
@@ -1562,7 +1554,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="card-collapse-btn" id="toggle_icon_roles_config" tabindex="-1">▼</button>
         <span class="card-title-icon">🏷️</span> Manajemen Role
       </div>
-      <button class="btn btn-primary btn-sm" onclick="openRoleForm()">+ Tambah Role</button>
+      <button class="btn btn-primary btn-sm" onclick="openRoleForm()" data-tooltip="Tambah role pengguna baru">+ Tambah Role</button>
     </div>
     <div class="card-body" id="card_body_roles_config">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
@@ -1636,7 +1628,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="card-collapse-btn" id="toggle_icon_users" tabindex="-1">▼</button>
         Daftar User &amp; Role
       </div>
-      <button class="btn btn-primary btn-sm" onclick="openAddUserForm()">+ Tambah User</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddUserForm()" data-tooltip="Tambah akun pengguna baru">+ Tambah User</button>
     </div>
     <div class="card-body" id="card_body_users">
       <div class="tbl-wrap">
@@ -2224,11 +2216,11 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="sa-wrap" id="sa_wrap_cogs">
         <input type="checkbox" class="sa-cb" id="sa_cb_cogs" onchange="toggleSelectAll('cogs',this.checked)" title="Pilih Semua">
         <label class="sa-lbl" for="sa_cb_cogs">Pilih Semua</label>
-        <button class="btn btn-danger btn-xs sa-del" id="sa_del_cogs" onclick="deleteSelected('cogs',deleteSelectedCogs)" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_cogs">0</span>)</button>
+        <button class="btn btn-danger btn-xs sa-del" id="sa_del_cogs" onclick="deleteSelected('cogs',deleteSelectedCogs)" data-tooltip="Hapus semua baris yang dipilih" style="margin-left:.25rem">🗑 Hapus Terpilih (<span id="sa_cnt_cogs">0</span>)</button>
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-primary" data-page="cogs" data-action="add" onclick="openCogsForm()">+ Buat COGS Summary</button>
+      <button class="btn btn-primary" data-page="cogs" data-action="add" onclick="openCogsForm()" data-tooltip="Buat dokumen COGS Summary baru">+ Buat COGS Summary</button>
     </div>
   </div>
 
@@ -9698,9 +9690,69 @@ setInterval(function(){
   </div>
 </div>
 
+<script>
+/* ═══════════════════════════════════════════════════════
+   TOOLTIP ENGINE — position:fixed agar tidak terpotong
+   oleh overflow:hidden pada .card, .main, dsb.
+   Gunakan atribut data-tooltip="teks" pada elemen apapun.
+   ═══════════════════════════════════════════════════════ */
+(function(){
+  /* Buat elemen tooltip tunggal di body */
+  const tip=document.createElement('div');
+  tip.id='global-tooltip';
+  document.body.appendChild(tip);
 
+  let cur=null;
 
+  /* Posisikan tooltip di atas elemen, clamped ke viewport */
+  function place(el){
+    const r=el.getBoundingClientRect();
+    const tw=tip.offsetWidth||10;
+    const th=tip.offsetHeight||10;
+    const GAP=7;
+    /* Default: di atas tengah elemen */
+    let x=r.left+r.width/2-tw/2;
+    let y=r.top-th-GAP;
+    /* Jika tidak muat di atas, pindah ke bawah */
+    if(y<6) y=r.bottom+GAP;
+    /* Clamp horizontal agar tidak keluar layar */
+    const pad=6;
+    if(x<pad) x=pad;
+    if(x+tw>window.innerWidth-pad) x=window.innerWidth-tw-pad;
+    tip.style.left=x+'px';
+    tip.style.top=y+'px';
+  }
 
+  document.addEventListener('mouseover',e=>{
+    const el=e.target.closest('[data-tooltip]');
+    if(!el||el===cur) return;
+    cur=el;
+    tip.textContent=el.dataset.tooltip;
+    tip.style.opacity='0';
+    /* Render dulu agar offsetWidth valid */
+    requestAnimationFrame(()=>{
+      place(el);
+      tip.style.opacity='1';
+    });
+  },true);
+
+  document.addEventListener('mousemove',e=>{
+    if(cur) place(cur);
+  },true);
+
+  document.addEventListener('mouseout',e=>{
+    const el=e.target.closest('[data-tooltip]');
+    if(!el) return;
+    if(!el.contains(e.relatedTarget)){
+      tip.style.opacity='0';
+      cur=null;
+    }
+  },true);
+
+  /* Sembunyikan saat scroll agar tidak melayang */
+  document.addEventListener('scroll',()=>{tip.style.opacity='0';cur=null;},true);
+})();
+</script>
 </body>
 </html><script>
 // ══════════════════════════════════════════════════════
