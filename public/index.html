@@ -3309,9 +3309,9 @@ function renderDlfoh(){try{
     +(col('dlfoh','rate')?'<th>Rate Proses</th>':'')
     +(col('dlfoh','sp')?'<th>Type Proses/Setup</th>':'')
     +(col('dlfoh','ml')?'<th>Machine Line</th>':'')
+    +(col('dlfoh','cdt')?'<th>Created</th>':'')
     +(col('dlfoh','mby')?'<th>Modified By</th>':'')
     +(col('dlfoh','mdt')?'<th>Modified Date</th>':'')
-    +(col('dlfoh','cdt')?'<th>Created</th>':'')
     +(col('dlfoh','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const tbody=document.getElementById('dlfoh_tbody');
@@ -3333,9 +3333,9 @@ function renderDlfoh(){try{
       ${col('dlfoh','rate')?(_ge?`<td><input class="ge-input" type="number" step="0.01" id="ge_dl_rate_${d.id}" value="${d.rate}" style="width:120px"></td>`:`<td class="mono">${Number(d.rate).toLocaleString('id-ID')}</td>`):''}
       ${col('dlfoh','sp')?(_ge?(()=>{const _sp=(d.setup_proses||'').toLowerCase();const spN=_sp==='setup'?'Setup':_sp==='proses'?'Proses':(d.setup_proses||'');return`<td><select class="ge-select" id="ge_dl_sp_${d.id}" style="width:100px"><option value="">—</option><option value="Setup" ${spN==='Setup'?'selected':''}>Setup</option><option value="Proses" ${spN==='Proses'?'selected':''}>Proses</option></select></td>`;})():`<td>${spBadge(d.setup_proses)}</td>`):''}
       ${col('dlfoh','ml')?(_ge?`<td><select class="ge-select" id="ge_dl_ml_${d.id}" style="width:130px"><option value="">—</option>${_mlOpts.map(o=>`<option value="${o}" ${(d.machine_line||'')=== o?'selected':''}>${o}</option>`).join('')}</select></td>`:`<td>${mlBadge(d.machine_line)}</td>`):''}
+      ${col('dlfoh','cdt')?`<td class="muted mono" style="font-size:.72rem">${d.created_dt||d.created||'—'}</td>`:''}
       ${col('dlfoh','mby')?`<td class="muted" style="font-size:.72rem">${d.modified_by||'—'}</td>`:''}
       ${col('dlfoh','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(d.modified_dt)}</td>`:''}
-      ${col('dlfoh','cdt')?`<td class="muted mono" style="font-size:.72rem">${d.created_dt||d.created||'—'}</td>`:''}
       ${col('dlfoh','action')?(_ge?`<td><div style="display:flex;gap:.3rem">
         <button class="btn btn-primary btn-xs" onclick="geSaveDlfoh('${d.id}')">💾 Simpan</button>
         ${GE.dlfoh!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('dlfoh')">✕ Batal</button>`:''}
@@ -3519,11 +3519,11 @@ function renderKap(){try{
   const thead=document.getElementById('kap_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
     +(col('kap','kapid')?'<th>Kap. ID</th>':'')
-    +(col('kap','mby')?'<th>Modified By</th>':'')
-    +(col('kap','mdt')?'<th>Modified Date</th>':'')
     +(col('kap','created')?'<th>Created</th>':'')
     +(col('kap','desc')?'<th>Deskripsi</th>':'')
     +(col('kap','lines')?'<th>Lines</th>':'')
+    +(col('kap','mby')?'<th>Modified By</th>':'')
+    +(col('kap','mdt')?'<th>Modified Date</th>':'')
     +(col('kap','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const tbody=document.getElementById('kap_tbody');
@@ -3542,11 +3542,11 @@ function renderKap(){try{
     return`<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('kap',k.id)?' checked':''} onchange="toggleRowSelect('kap','${k.id}',this.checked)"></td>
     ${col('kap','kapid')?`<td><span class="run-num">${k.kapid}</span></td>`:''}
-    ${col('kap','mby')?`<td class="muted" style="font-size:.72rem">${k.modified_by||'—'}</td>`:''}
-    ${col('kap','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(k.modified_dt||k.updated_dt)}</td>`:''}
     ${col('kap','created')?`<td class="muted mono" style="font-size:.7rem;white-space:nowrap">${k.created_dt||k.created||'—'}</td>`:''}
     ${col('kap','desc')?`<td style="font-size:.8rem;color:var(--t2)">${k.notes||'<span class="muted">—</span>'}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
+    ${col('kap','mby')?`<td class="muted" style="font-size:.72rem">${k.modified_by||'—'}</td>`:''}
+    ${col('kap','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(k.modified_dt||k.updated_dt)}</td>`:''}
     ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button>`:''}</div></td>`):''}
   </tr>`;}).join('');
 }catch(e){console.warn("renderKap:",e);}}
@@ -3678,10 +3678,10 @@ function renderTpl(){
     +(col('template','tid')?'<th>Template ID</th>':'')
     +(col('template','tname')?'<th>Template Name</th>':'')
     +(col('template','lines')?'<th>Machine Lines</th>':'')
-    +(col('template','mby')?'<th>Modified By</th>':'')
-    +(col('template','mdt')?'<th>Modified Date</th>':'')
     +(col('template','cby')?'<th>Created By</th>':'')
     +(col('template','cdt')?'<th>Created</th>':'')
+    +(col('template','mby')?'<th>Modified By</th>':'')
+    +(col('template','mdt')?'<th>Modified Date</th>':'')
     +(col('template','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const tbody=document.getElementById('tpl_tbody');
@@ -3705,12 +3705,11 @@ function renderTpl(){
       ${col('template','tid')?`<td class="mono">${t.template_id}</td>`:''}
       ${col('template','tname')?`<td>${t.template_name}</td>`:''}
       ${col('template','lines')?`<td style="font-size:.72rem">${linesHtml}</td>`:''}
-      ${col('template','mby')?`<td class="muted" style="font-size:.7rem">${t.modified_by||'—'}</td>`:''}
-      ${col('template','mdt')?`<td style="font-size:.7rem">${modifiedAgeBadge(t.modified_dt||t.updated_dt)}</td>`:''}
       ${col('template','cby')?`<td class="muted" style="font-size:.7rem">${t.created_by||'—'}</td>`:''}
       ${col('template','cdt')?`<td class="muted mono" style="font-size:.7rem">${t.created_dt||'—'}</td>`:''}
-      ${col('template','action')?`<td><div style="display:flex;gap:.3rem">${canEditPage('template')?`<button class="btn btn-amber btn-xs" onclick="openTplForm('${t.id}')" data-tooltip="Edit template ini">✏</button>`:''} ${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')" data-tooltip="Hapus template ini">🗑</button>`:''}</div></td>`:''}
-
+      ${col('template','mby')?`<td class="muted" style="font-size:.7rem">${t.modified_by||'—'}</td>`:''}
+      ${col('template','mdt')?`<td style="font-size:.7rem">${modifiedAgeBadge(t.modified_dt||t.updated_dt)}</td>`:''}
+      ${col('template','action')?`<td><div style="display:flex;gap:.3rem">${canEditPage('template')?`<button class="btn btn-amber btn-xs" onclick="openTplForm('${t.id}')">✏</button>`:''} ${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>`:''}
     </tr>`;
   }).join('');
 }
@@ -6279,10 +6278,10 @@ function renderMBom(){try{
     +(col('masterbom','mlines')?'<th>Machine Lines</th>':'')
     +(col('masterbom','items')?'<th>Jumlah Item</th>':'')
     +(col('masterbom','status')?'<th>Status</th>':'')
-    +(col('masterbom','mby')?'<th>Modified By</th>':'')
-    +(col('masterbom','mdt')?'<th>Modified Date</th>':'')
     +(col('masterbom','cby')?'<th>Created By</th>':'')
     +(col('masterbom','cdt')?'<th>Created</th>':'')
+    +(col('masterbom','mby')?'<th>Modified By</th>':'')
+    +(col('masterbom','mdt')?'<th>Modified Date</th>':'')
     +(col('masterbom','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const tbody=ge('mbom_tbody'); if(!tbody) return;
@@ -6316,10 +6315,10 @@ function renderMBom(){try{
       +(col('masterbom','status')?(b.is_incompleted
         ?'<td style="text-align:center"><span class="badge" style="background:var(--rose,#f43f5e);color:#fff;font-size:.68rem">⚠ Incompleted</span></td>'
         :'<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>'):'')
-      +(col('masterbom','mby')?'<td class="audit-cell">'+_mbyV+'</td>':'')
-      +(col('masterbom','mdt')?'<td class="audit-cell" style="font-size:.72rem">'+(_mdtV?modifiedAgeBadge(_mdtV):'&#8212;')+'</td>':'')
       +(col('masterbom','cby')?'<td class="audit-cell">'+createdBy+'</td>':'')
       +(col('masterbom','cdt')?'<td class="audit-cell">'+createdDt+'</td>':'')
+      +(col('masterbom','mby')?'<td class="audit-cell">'+_mbyV+'</td>':'')
+      +(col('masterbom','mdt')?'<td class="audit-cell" style="font-size:.72rem">'+(_mdtV?modifiedAgeBadge(_mdtV):'&#8212;')+'</td>':'')
       +(col('masterbom','action')?(_ge?'<td><div style="display:flex;gap:.3rem">'
            +'<button class="btn btn-primary btn-xs" onclick="geSaveMBom(\''+b.id+'\')">&#128190; Simpan</button>'
            +(GE.mbom!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'mbom\')">&#10005; Batal</button>':'')
@@ -8802,10 +8801,10 @@ const COL_DEFS = {
     {key:'name',    label:'Item Name',    always:true},
     {key:'uom',     label:'UOM'},
     {key:'fg',      label:'Barang Jadi'},
-    {key:'mby',     label:'Modified By'},
-    {key:'mdt',     label:'Modified Date'},
     {key:'cby',     label:'Created By',   defvis:false},
     {key:'cdt',     label:'Created Date', defvis:false},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   itemprice: [
@@ -8842,19 +8841,19 @@ const COL_DEFS = {
     {key:'rate',    label:'Rate Proses'},
     {key:'sp',      label:'Type Proses/Setup'},
     {key:'ml',      label:'Machine Line'},
+    {key:'cdt',     label:'Created',      defvis:false},
     {key:'mby',     label:'Modified By'},
     {key:'mdt',     label:'Modified Date'},
-    {key:'cdt',     label:'Created',      defvis:false},
     {key:'action',  label:'Aksi',         always:true},
   ],
   template: [
     {key:'tid',     label:'Template ID',  always:true},
     {key:'tname',   label:'Template Name', always:true},
     {key:'lines',   label:'Machine Lines'},
-    {key:'mby',     label:'Modified By'},
-    {key:'mdt',     label:'Modified Date'},
     {key:'cby',     label:'Created By',   defvis:false},
     {key:'cdt',     label:'Created',      defvis:false},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   itemfg: [
@@ -8874,11 +8873,11 @@ const COL_DEFS = {
   ],
   kap: [
     {key:'kapid',   label:'Kap. ID',      always:true},
-    {key:'mby',     label:'Modified By'},
-    {key:'mdt',     label:'Modified Date'},
     {key:'created', label:'Created',      defvis:false},
     {key:'desc',    label:'Deskripsi'},
     {key:'lines',   label:'Lines'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   masterbom: [
@@ -8888,10 +8887,10 @@ const COL_DEFS = {
     {key:'mlines',  label:'Machine Lines'},
     {key:'items',   label:'Jumlah Item'},
     {key:'status',  label:'Status'},
-    {key:'mby',     label:'Modified By'},
-    {key:'mdt',     label:'Modified Date'},
     {key:'cby',     label:'Created By',   defvis:false},
     {key:'cdt',     label:'Created',      defvis:false},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   bom: [
@@ -8901,10 +8900,10 @@ const COL_DEFS = {
     {key:'price',   label:'Price ID'},
     {key:'mlines',  label:'Machine Lines'},
     {key:'status',  label:'Status'},
-    {key:'mby',     label:'Modified By'},
-    {key:'mdt',     label:'Modified Date'},
     {key:'cby',     label:'Created By',   defvis:false},
     {key:'cdt',     label:'Created Date', defvis:false},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   history: [
