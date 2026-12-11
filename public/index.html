@@ -3158,7 +3158,7 @@ function renderExrates(){try{
   initColState('exrate');
   const w=document.getElementById('coltoggle_exrate');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('exrate');
   const thead=document.getElementById('exrate_thead');
-  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'+[col('exrate','cid')&&'<th>Currency ID</th>',col('exrate','rate')&&'<th>Rate Terbaru</th>',col('exrate','updated')&&'<th>Tanggal Update</th>',col('exrate','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'+[col('exrate','cid')&&'<th>Currency ID</th>',col('exrate','rate')&&'<th>Rate Terbaru</th>',col('exrate','updated')&&'<th>Tanggal Update</th>',col('exrate','mby')&&'<th>Modified By</th>',col('exrate','mdt')&&'<th>Modified Date</th>',col('exrate','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('exrate_tbody');
   const rows=DB.exrates.filter(e=>!exrateFilter||e.currency_id.toLowerCase().includes(exrateFilter));
   setText('exrate_count',DB.exrates.length);
@@ -3170,6 +3170,8 @@ function renderExrates(){try{
     ${col('exrate','cid')?`<td><span class="badge badge-green">${e.currency_id}</span></td>`:''}
     ${col('exrate','rate')?(_ge?`<td style="white-space:nowrap"><input class="ge-input" type="number" id="ge_er_rate_${e.id}" value="${_lr}" step="0.01" style="width:110px;display:inline-block"> <input class="ge-input" type="date" id="ge_er_date_${e.id}" value="${_erToday}" style="width:130px;display:inline-block"></td>`:`<td class="mono">${_lr}</td>`):''}
     ${col('exrate','updated')?`<td class="muted mono" style="font-size:.72rem">${e.updated_dt||e.updated||'—'}</td>`:''}
+    ${col('exrate','mby')?`<td class="muted" style="font-size:.72rem">${e.modified_by||'—'}</td>`:''}
+    ${col('exrate','mdt')?`<td class="muted mono" style="font-size:.72rem">${e.modified_dt||'—'}</td>`:''}
     ${col('exrate','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveExrate('${e.id}')">💾 Simpan</button>${GE.exrate!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('exrate')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewExrateDetail('${e.id}')" data-tooltip="Lihat detail exchange rate">👁</button>${canEditPage('exrate')?`<button class="btn btn-amber btn-xs" onclick="openExrateForm('${e.id}')" data-tooltip="Edit exchange rate ini">✏</button>`:''}${canDeletePage('exrate')?`<button class="btn btn-danger btn-xs" onclick="deleteExrate('${e.id}')" data-tooltip="Hapus exchange rate ini">🗑</button>`:''}</div></td>`):''}
   </tr>`}).join('');
 }catch(e){console.warn("renderExrates:",e);}}
@@ -8819,6 +8821,8 @@ const COL_DEFS = {
     {key:'cid',     label:'Currency ID',  always:true},
     {key:'rate',    label:'Rate Terbaru'},
     {key:'updated', label:'Tanggal Update'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   mesin: [

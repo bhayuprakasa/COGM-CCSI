@@ -183,7 +183,7 @@ router.post('/exrates', requireEdit, async (req,res) => {
     const id='EXR-'+currency_id;
     const ex=await query(`SELECT id FROM exrates WHERE id=?`,[id]);
     if(ex.length) return res.status(400).json({error:'Currency ID sudah ada.'});
-    await query(`INSERT INTO exrates (id,currency_id,created_dt,updated_dt) VALUES (?,?,?,?)`,[id,currency_id,now(),now()]);
+    await query(`INSERT INTO exrates (id,currency_id,created_dt,updated_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?)`,[id,currency_id,now(),now(),who(req),now()]);
     await insertExrateLines(id, lines||[]);
     res.json({id,currency_id});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -191,7 +191,7 @@ router.post('/exrates', requireEdit, async (req,res) => {
 
 router.put('/exrates/:id', requireEdit, async (req,res) => {
   try {
-    await query(`UPDATE exrates SET updated_dt=? WHERE id=?`,[now(),req.params.id]);
+    await query(`UPDATE exrates SET updated_dt=?,modified_by=?,modified_dt=? WHERE id=?`,[now(),who(req),now(),req.params.id]);
     const existing = await query(`SELECT tanggal FROM exrate_lines WHERE exrate_id=?`,[req.params.id]);
     const existingDates = new Set(existing.map(r=>r.tanggal));
     let added = 0, updated = 0;

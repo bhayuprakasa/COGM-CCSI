@@ -96,7 +96,8 @@ async function initSchema() {
 
       `CREATE TABLE IF NOT EXISTS exrates (
         id VARCHAR(100) PRIMARY KEY, currency_id VARCHAR(20) UNIQUE NOT NULL,
-        created_dt VARCHAR(50), updated_dt VARCHAR(50)
+        created_dt VARCHAR(50), updated_dt VARCHAR(50),
+        modified_by VARCHAR(100), modified_dt VARCHAR(50)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 
       `CREATE TABLE IF NOT EXISTS exrate_lines (
@@ -414,6 +415,9 @@ async function initSchema() {
       { table:'items',           col:'master_route_id',   def:"VARCHAR(100) DEFAULT ''" },
       // Link Item FG ke machine line template
       { table:'items',           col:'template_id',       def:"VARCHAR(100) DEFAULT ''" },
+      // Audit trail pada exrates: siapa dan kapan terakhir modifikasi
+      { table:'exrates',         col:'modified_by',       def:"VARCHAR(100) DEFAULT ''" },
+      { table:'exrates',         col:'modified_dt',       def:"VARCHAR(50) DEFAULT ''"  },
     ];
 
     // ── Drop tabel yang sudah tidak terpakai ──
@@ -460,7 +464,7 @@ async function initSchema() {
     const [existing] = await conn.execute(
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = ?
-         AND TABLE_NAME IN ('masterbom_lines','bom_lines','bom','items','item_prices','masterbom','dlfoh','kapasitas','roles_config')
+         AND TABLE_NAME IN ('masterbom_lines','bom_lines','bom','items','item_prices','masterbom','dlfoh','kapasitas','roles_config','exrates')
          AND COLUMN_NAME IN ('modified_by','modified_dt','usd_rate_snapshot','is_fg','loose_tube_qty','fiber_qty','fiber_per_tube_qty','total_fiber_qty','item_name','uom','product_code','item_code','machine_line','usd_rate','no_spec','scrap_fix','master_route_id','setup_proses','setup','rate_process','rate_setup','keterangan','material_type','deleted','can_delete','template_id','master_bom_id','description')`,
       [cfg.database]
     );
