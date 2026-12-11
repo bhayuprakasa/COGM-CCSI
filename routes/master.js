@@ -376,6 +376,24 @@ router.post('/machine-line-templates', requireEdit, async (req,res) => {
     if (!Array.isArray(lines) || lines.length === 0)
       return res.status(400).json({error:'Minimal satu machine line wajib diisi.'});
 
+    // Validasi duplikat: cek jika kombinasi & urutan machine line sudah ada di template lain
+    const newKey = lines.map(l => (l.machine_line||'').trim()).filter(Boolean).join('|');
+    const existing = await query(`
+      SELECT t.template_id, t.template_name, l.machine_line
+      FROM machine_line_templates t
+      JOIN machine_line_template_lines l ON t.id = l.template_id
+      ORDER BY t.id, l.sort_order
+    `);
+    const tplLines = {};
+    for (const row of existing) {
+      if (!tplLines[row.template_id]) tplLines[row.template_id] = {name: row.template_name||'', lines: []};
+      tplLines[row.template_id].lines.push(row.machine_line);
+    }
+    for (const [tid, tpl] of Object.entries(tplLines)) {
+      if (tpl.lines.join('|') === newKey)
+        return res.status(400).json({error:`Kombinasi machine line sudah ada di ${tid} (${tpl.name}).`});
+    }
+
     // template_id = id (running number), tidak perlu dikirim dari client
     const seq = await nextSeq('template');
     const id  = 'TPL-'+String(seq).padStart(4,'0');
@@ -403,6 +421,25 @@ router.put('/machine-line-templates/:id', requireEdit, async (req,res) => {
 
     const [tpl] = await query(`SELECT id FROM machine_line_templates WHERE id=?`, [req.params.id]);
     if (!tpl) return res.status(404).json({error:'Template tidak ditemukan.'});
+
+    // Validasi duplikat: cek jika kombinasi & urutan machine line sudah ada di template LAIN
+    const newKey = lines.map(l => (l.machine_line||'').trim()).filter(Boolean).join('|');
+    const existing = await query(`
+      SELECT t.id, t.template_id, t.template_name, l.machine_line
+      FROM machine_line_templates t
+      JOIN machine_line_template_lines l ON t.id = l.template_id
+      WHERE t.id != ?
+      ORDER BY t.id, l.sort_order
+    `, [req.params.id]);
+    const tplLines = {};
+    for (const row of existing) {
+      if (!tplLines[row.template_id]) tplLines[row.template_id] = {name: row.template_name||'', lines: []};
+      tplLines[row.template_id].lines.push(row.machine_line);
+    }
+    for (const [tid, tp] of Object.entries(tplLines)) {
+      if (tp.lines.join('|') === newKey)
+        return res.status(400).json({error:`Kombinasi machine line sudah ada di ${tid} (${tp.name}).`});
+    }
 
     // Update nama template
     await query(
