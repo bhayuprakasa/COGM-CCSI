@@ -782,26 +782,13 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('price')" id="fp_btn_price">
           🔧 Filter<span class="fp-badge" id="fp_badge_price" style="display:none">0</span>
         </button>
+        <div id="coltoggle_itemprice"></div>
       </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr>
-            <th style="width:32px"></th>
-            <th>Item Code</th>
-            <th>Item Name</th>
-            <th>UOM</th>
-            <th>Tipe Material</th>
-            <th>Currency</th>
-            <th style="text-align:right">Price / Unit</th>
-            <th style="text-align:right">Hedging (%)</th>
-            <th style="text-align:right">Landed (%)</th>
-            <th>Keterangan</th>
-            <th>Modified By</th>
-            <th>Modified</th>
-            <th>Aksi</th>
-          </tr></thead>
+          <thead id="itemprice_thead"><tr></tr></thead>
           <tbody id="item_price_tbody"></tbody>
         </table>
       </div>
@@ -965,9 +952,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="dlfoh_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🏭</span> Daftar DL-FOH Category</div>
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh">
-        🔧 Filter<span class="fp-badge" id="fp_badge_dlfoh" style="display:none">0</span>
-      </button>
+      <div style="display:flex;gap:.4rem;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh">
+          🔧 Filter<span class="fp-badge" id="fp_badge_dlfoh" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_dlfoh"></div>
+      </div>
       <!-- Hidden selects dipakai oleh renderDlfoh() untuk membaca nilai filter -->
       <select id="dlfoh_filter_type" style="display:none"><option value=""></option><option>DL</option><option>FFOH</option><option>VFOH</option></select>
       <select id="dlfoh_filter_sp"   style="display:none"><option value=""></option><option>Proses</option><option>Setup</option></select>
@@ -976,7 +966,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th style="width:32px"></th><th>Category ID</th><th>Type</th><th>Rate Proses</th><th>Type Proses/Setup</th><th>Machine Line</th><th>Modified Date</th><th>Created</th><th>Aksi</th></tr></thead>
+          <thead id="dlfoh_thead"><tr></tr></thead>
           <tbody id="dlfoh_tbody"></tbody>
         </table>
       </div>
@@ -1055,19 +1045,12 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="tpl_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🔧</span> Daftar Template Machine Line</div>
+      <div id="coltoggle_template"></div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr>
-            <th style="width:32px"></th>
-            <th>Template ID</th>
-            <th>Template Name</th>
-            <th>Machine Lines</th>
-            <th>Created By</th>
-            <th>Created</th>
-            <th>Aksi</th>
-          </tr></thead>
+          <thead id="tpl_thead"><tr></tr></thead>
           <tbody id="tpl_tbody"></tbody>
         </table>
       </div>
@@ -1180,29 +1163,17 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="ifg_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🧵</span> Daftar Master Item FG</div>
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg">
-        🔧 Filter<span class="fp-badge" id="fp_badge_itemfg" style="display:none">0</span>
-      </button>
+      <div style="display:flex;gap:.4rem;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg">
+          🔧 Filter<span class="fp-badge" id="fp_badge_itemfg" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_itemfg"></div>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead>
-            <tr>
-              <th style="width:32px"></th>
-              <th>Item Code</th>
-              <th>Item Name</th>
-              <th>UOM</th>
-              <th style="text-align:right">Loose Tube Qty</th>
-              <th style="text-align:right">Fiber/Tube Qty</th>
-              <th style="text-align:right">Total Fiber</th>
-              <th>Template</th>
-              <th>Machine Lines</th>
-              <th>Master BOM</th>
-              <th>Master Route</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
+          <thead id="ifg_thead"><tr></tr></thead>
           <tbody id="ifg_tbody"></tbody>
         </table>
       </div>
@@ -1369,25 +1340,17 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="mbom_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📐</span> Daftar Master BOM</div>
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom">
-        🔧 Filter<span class="fp-badge" id="fp_badge_masterbom" style="display:none">0</span>
-      </button>
+      <div style="display:flex;gap:.4rem;align-items:center">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom">
+          🔧 Filter<span class="fp-badge" id="fp_badge_masterbom" style="display:none">0</span>
+        </button>
+        <div id="coltoggle_masterbom"></div>
+      </div>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr>
-            <th style="width:32px"></th>
-            <th>BOM ID</th>
-            <th>No Spec</th>
-            <th>Product</th>
-            <th>Machine Lines</th>
-            <th>Jumlah Item</th>
-            <th>Status</th>
-            <th>Created By</th>
-            <th>Created</th>
-            <th>Aksi</th>
-          </tr></thead>
+          <thead id="mbom_thead"><tr></tr></thead>
           <tbody id="mbom_tbody"></tbody>
         </table>
       </div>
@@ -3319,6 +3282,20 @@ let dlfohSpFilter=[];   // multi-select
 let dlfohMlFilter=[];   // multi-select
 function filterDlfoh(v){dlfohFilter=v.toLowerCase();renderDlfoh();}
 function renderDlfoh(){try{
+  initColState('dlfoh');
+  const w=document.getElementById('coltoggle_dlfoh');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('dlfoh');
+  const thead=document.getElementById('dlfoh_thead');
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('dlfoh','catid')?'<th>Category ID</th>':'')
+    +(col('dlfoh','type')?'<th>Type</th>':'')
+    +(col('dlfoh','rate')?'<th>Rate Proses</th>':'')
+    +(col('dlfoh','sp')?'<th>Type Proses/Setup</th>':'')
+    +(col('dlfoh','ml')?'<th>Machine Line</th>':'')
+    +(col('dlfoh','mby')?'<th>Modified By</th>':'')
+    +(col('dlfoh','mdt')?'<th>Modified Date</th>':'')
+    +(col('dlfoh','cdt')?'<th>Created</th>':'')
+    +(col('dlfoh','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   const tbody=document.getElementById('dlfoh_tbody');
   const rows=DB.dlfoh.filter(d=>{
     if(dlfohFilter && !d.catid.toLowerCase().includes(dlfohFilter)) return false;
@@ -3328,25 +3305,27 @@ function renderDlfoh(){try{
     return true;
   });
   setText('dlfoh_count',DB.dlfoh.length);
-  if(!rows.length){tbody.innerHTML='<tr><td colspan="9"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>';return;}
+  const span=COL_DEFS.dlfoh.filter(c=>colState.dlfoh[c.key]!==false).length;
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>`;return;}
   const _mlOpts=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing 2','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
   tbody.innerHTML=rows.map(d=>{const _ge=GE.dlfoh==='__all__'||GE.dlfoh===d.id;return`
     <tr${_ge?' class="ge-row"':''}><td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('dlfoh',d.id)?'checked':''} onchange="toggleRowSelect('dlfoh','${d.id}',this.checked)"></td>
-      <td><span class="run-num">${d.catid}</span></td>
-      ${_ge?`<td><select class="ge-select" id="ge_dl_type_${d.id}" style="width:90px"><option value="DL" ${d.type==='DL'?'selected':''}>DL</option><option value="FFOH" ${d.type==='FFOH'?'selected':''}>FFOH</option><option value="VFOH" ${d.type==='VFOH'?'selected':''}>VFOH</option></select></td>`:`<td>${dlTypeBadge(d.type)}</td>`}
-      ${_ge?`<td><input class="ge-input" type="number" step="0.01" id="ge_dl_rate_${d.id}" value="${d.rate}" style="width:120px"></td>`:`<td class="mono">${Number(d.rate).toLocaleString('id-ID')}</td>`}
-      ${_ge?(()=>{const _sp=(d.setup_proses||'').toLowerCase();const spN=_sp==='setup'?'Setup':_sp==='proses'?'Proses':(d.setup_proses||'');return`<td><select class="ge-select" id="ge_dl_sp_${d.id}" style="width:100px"><option value="">—</option><option value="Setup" ${spN==='Setup'?'selected':''}>Setup</option><option value="Proses" ${spN==='Proses'?'selected':''}>Proses</option></select></td>`;})():`<td>${spBadge(d.setup_proses)}</td>`}
-      ${_ge?`<td><select class="ge-select" id="ge_dl_ml_${d.id}" style="width:130px"><option value="">—</option>${_mlOpts.map(o=>`<option value="${o}" ${(d.machine_line||'')=== o?'selected':''}>${o}</option>`).join('')}</select></td>`:`<td>${mlBadge(d.machine_line)}</td>`}
-      <td class="muted mono" style="font-size:.72rem">${d.modified_dt||'—'}</td>
-      <td class="muted mono" style="font-size:.72rem">${d.created_dt||d.created||'—'}</td>
-      ${_ge?`<td><div style="display:flex;gap:.3rem">
+      ${col('dlfoh','catid')?`<td><span class="run-num">${d.catid}</span></td>`:''}
+      ${col('dlfoh','type')?(_ge?`<td><select class="ge-select" id="ge_dl_type_${d.id}" style="width:90px"><option value="DL" ${d.type==='DL'?'selected':''}>DL</option><option value="FFOH" ${d.type==='FFOH'?'selected':''}>FFOH</option><option value="VFOH" ${d.type==='VFOH'?'selected':''}>VFOH</option></select></td>`:`<td>${dlTypeBadge(d.type)}</td>`):''}
+      ${col('dlfoh','rate')?(_ge?`<td><input class="ge-input" type="number" step="0.01" id="ge_dl_rate_${d.id}" value="${d.rate}" style="width:120px"></td>`:`<td class="mono">${Number(d.rate).toLocaleString('id-ID')}</td>`):''}
+      ${col('dlfoh','sp')?(_ge?(()=>{const _sp=(d.setup_proses||'').toLowerCase();const spN=_sp==='setup'?'Setup':_sp==='proses'?'Proses':(d.setup_proses||'');return`<td><select class="ge-select" id="ge_dl_sp_${d.id}" style="width:100px"><option value="">—</option><option value="Setup" ${spN==='Setup'?'selected':''}>Setup</option><option value="Proses" ${spN==='Proses'?'selected':''}>Proses</option></select></td>`;})():`<td>${spBadge(d.setup_proses)}</td>`):''}
+      ${col('dlfoh','ml')?(_ge?`<td><select class="ge-select" id="ge_dl_ml_${d.id}" style="width:130px"><option value="">—</option>${_mlOpts.map(o=>`<option value="${o}" ${(d.machine_line||'')=== o?'selected':''}>${o}</option>`).join('')}</select></td>`:`<td>${mlBadge(d.machine_line)}</td>`):''}
+      ${col('dlfoh','mby')?`<td class="muted" style="font-size:.72rem">${d.modified_by||'—'}</td>`:''}
+      ${col('dlfoh','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(d.modified_dt)}</td>`:''}
+      ${col('dlfoh','cdt')?`<td class="muted mono" style="font-size:.72rem">${d.created_dt||d.created||'—'}</td>`:''}
+      ${col('dlfoh','action')?(_ge?`<td><div style="display:flex;gap:.3rem">
         <button class="btn btn-primary btn-xs" onclick="geSaveDlfoh('${d.id}')">💾 Simpan</button>
         ${GE.dlfoh!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('dlfoh')">✕ Batal</button>`:''}
       </div></td>`:`<td><div style="display:flex;gap:.3rem">
         ${canEditPage('dlfoh')?`<button class="btn btn-amber btn-xs" onclick="openDlfohForm('${d.id}')">✏</button>`:''}
         <button class="btn btn-ghost btn-xs" onclick="showHistory('dlfoh','${d.id}')">📜</button>
         ${canDeletePage('dlfoh')?`<button class="btn btn-danger btn-xs" onclick="deleteDlfoh('${d.id}')">🗑</button>`:''}
-      </div></td>`}
+      </div></td>`):''}
     </tr>
   `}).join('');
 }catch(e){console.warn("renderDlfoh:",e);}}
@@ -3519,11 +3498,15 @@ function renderKap(){try{
   initColState('kap');
   const w=document.getElementById('coltoggle_kap');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('kap');
   const thead=document.getElementById('kap_thead');
-  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'+[
-    col('kap','kapid')&&'<th>Kap. ID</th>',col('kap','created')&&'<th>Created</th>',
-    col('kap','desc')&&'<th>Deskripsi</th>',
-    col('kap','lines')&&'<th>Lines</th>',col('kap','action')&&'<th>Aksi</th>'
-  ].filter(Boolean).join('')+'</tr>';
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('kap','kapid')?'<th>Kap. ID</th>':'')
+    +(col('kap','mby')?'<th>Modified By</th>':'')
+    +(col('kap','mdt')?'<th>Modified Date</th>':'')
+    +(col('kap','created')?'<th>Created</th>':'')
+    +(col('kap','desc')?'<th>Deskripsi</th>':'')
+    +(col('kap','lines')?'<th>Lines</th>':'')
+    +(col('kap','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   const tbody=document.getElementById('kap_tbody');
   const rows=DB.kap.filter(k=>!kapFilter||(k.kapid.toLowerCase().includes(kapFilter)||(k.notes||'').toLowerCase().includes(kapFilter)));
   setText('kap_count',DB.kap.length);
@@ -3540,6 +3523,8 @@ function renderKap(){try{
     return`<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('kap',k.id)?' checked':''} onchange="toggleRowSelect('kap','${k.id}',this.checked)"></td>
     ${col('kap','kapid')?`<td><span class="run-num">${k.kapid}</span></td>`:''}
+    ${col('kap','mby')?`<td class="muted" style="font-size:.72rem">${k.modified_by||'—'}</td>`:''}
+    ${col('kap','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(k.modified_dt||k.updated_dt)}</td>`:''}
     ${col('kap','created')?`<td class="muted mono" style="font-size:.7rem;white-space:nowrap">${k.created_dt||k.created||'—'}</td>`:''}
     ${col('kap','desc')?`<td style="font-size:.8rem;color:var(--t2)">${k.notes||'<span class="muted">—</span>'}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
@@ -3667,30 +3652,45 @@ let tplFilter='';
 function filterTpl(v){tplFilter=v.toLowerCase();renderTpl();}
 
 function renderTpl(){
+  initColState('template');
+  const w=document.getElementById('coltoggle_template');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('template');
+  const thead=document.getElementById('tpl_thead');
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('template','tid')?'<th>Template ID</th>':'')
+    +(col('template','tname')?'<th>Template Name</th>':'')
+    +(col('template','lines')?'<th>Machine Lines</th>':'')
+    +(col('template','mby')?'<th>Modified By</th>':'')
+    +(col('template','mdt')?'<th>Modified Date</th>':'')
+    +(col('template','cby')?'<th>Created By</th>':'')
+    +(col('template','cdt')?'<th>Created</th>':'')
+    +(col('template','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   const tbody=document.getElementById('tpl_tbody');
   if(!tbody) return;
   const all=DB.templates||[];
   document.getElementById('tpl_count').textContent=all.length;
-  // Filter berdasarkan search
   const data=all.filter(t=>!tplFilter||(
     t.template_id.toLowerCase().includes(tplFilter)||
     (t.template_name||'').toLowerCase().includes(tplFilter)||
     (t.lines||[]).some(l=>(l.machine_line||'').toLowerCase().includes(tplFilter))
   ));
+  const span=COL_DEFS.template.filter(c=>colState.template[c.key]!==false).length;
   if(!data.length){
-    tbody.innerHTML='<tr><td colspan="7"><div class="empty-state"><div class="es-icon">🔧</div><p>'+(tplFilter?'Tidak ada template yang cocok.':'Belum ada Template Machine Line.')+'</p></div></td></tr>';
+    tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">🔧</div><p>${tplFilter?'Tidak ada template yang cocok.':'Belum ada Template Machine Line.'}</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML=data.map(t=>{
     const linesHtml=(t.lines||[]).map(l=>mlBadge(l.machine_line,'font-size:.65rem')).join(' ')||'<span class="muted">—</span>';
     return`<tr>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('template',t.id)?' checked':''} onchange="toggleRowSelect('template','${t.id}',this.checked)"></td>
-      <td class="mono">${t.template_id}</td>
-      <td>${t.template_name}</td>
-      <td style="font-size:.72rem">${linesHtml}</td>
-      <td class="muted" style="font-size:.7rem">${t.created_by||'—'}</td>
-      <td class="muted mono" style="font-size:.7rem">${t.created_dt||'—'}</td>
-      <td><div style="display:flex;gap:.3rem">${canEditPage('template')?`<button class="btn btn-amber btn-xs" onclick="openTplForm('${t.id}')">✏</button>`:''} ${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>
+      ${col('template','tid')?`<td class="mono">${t.template_id}</td>`:''}
+      ${col('template','tname')?`<td>${t.template_name}</td>`:''}
+      ${col('template','lines')?`<td style="font-size:.72rem">${linesHtml}</td>`:''}
+      ${col('template','mby')?`<td class="muted" style="font-size:.7rem">${t.modified_by||'—'}</td>`:''}
+      ${col('template','mdt')?`<td style="font-size:.7rem">${modifiedAgeBadge(t.modified_dt||t.updated_dt)}</td>`:''}
+      ${col('template','cby')?`<td class="muted" style="font-size:.7rem">${t.created_by||'—'}</td>`:''}
+      ${col('template','cdt')?`<td class="muted mono" style="font-size:.7rem">${t.created_dt||'—'}</td>`:''}
+      ${col('template','action')?`<td><div style="display:flex;gap:.3rem">${canEditPage('template')?`<button class="btn btn-amber btn-xs" onclick="openTplForm('${t.id}')">✏</button>`:''} ${canDeletePage('template')?`<button class="btn btn-danger btn-xs" onclick="deleteTpl('${t.id}')">🗑</button>`:''}</div></td>`:''}
     </tr>`;
   }).join('');
 }
@@ -3905,14 +3905,33 @@ function filterItemFg(v){ ifgFilter=v.toLowerCase(); renderItemFg(); }
 
 // Render tabel daftar
 function renderItemFg(){
+  initColState('itemfg');
+  const w=document.getElementById('coltoggle_itemfg');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('itemfg');
+  const thead=document.getElementById('ifg_thead');
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('itemfg','code')?'<th>Item Code</th>':'')
+    +(col('itemfg','name')?'<th>Item Name</th>':'')
+    +(col('itemfg','uom')?'<th>UOM</th>':'')
+    +(col('itemfg','lt')?'<th style="text-align:right">Loose Tube Qty</th>':'')
+    +(col('itemfg','ft')?'<th style="text-align:right">Fiber/Tube Qty</th>':'')
+    +(col('itemfg','tf')?'<th style="text-align:right">Total Fiber</th>':'')
+    +(col('itemfg','tpl')?'<th>Template</th>':'')
+    +(col('itemfg','ml')?'<th>Machine Lines</th>':'')
+    +(col('itemfg','mbom')?'<th>Master BOM</th>':'')
+    +(col('itemfg','mroute')?'<th>Master Route</th>':'')
+    +(col('itemfg','mby')?'<th>Modified By</th>':'')
+    +(col('itemfg','mdt')?'<th>Modified Date</th>':'')
+    +(col('itemfg','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   const data = (DB.itemfg||[]).filter(r=>{
     if (!ifgFilter) return true;
     return (r.code||'').toLowerCase().includes(ifgFilter) || (r.name||'').toLowerCase().includes(ifgFilter);
   });
   document.getElementById('ifg_count').textContent = (DB.itemfg||[]).length;
   const tbody = document.getElementById('ifg_tbody');
+  const span=COL_DEFS.itemfg.filter(c=>colState.itemfg[c.key]!==false).length;
   if (!data.length) {
-    tbody.innerHTML = `<tr><td colspan="12"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">🧵</div><p>Belum ada data Master Item FG.</p></div></td></tr>`;
     return;
   }
   tbody.innerHTML = data.map(r=>{
@@ -3937,17 +3956,19 @@ function renderItemFg(){
         + (canDeletePage('itemfg')?`<button class="btn btn-danger btn-xs" onclick="deleteItemFg('${r.id}')">🗑</button>`:'');
     return `<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('itemfg',r.id)?'checked':''} onchange="toggleRowSelect('itemfg','${r.id}',this.checked)"></td>
-      <td>${codeCell}</td>
-      <td>${nameCell}</td>
-      <td><span class="badge badge-teal" style="font-size:.65rem">${r.uom||'—'}</span></td>
-      <td style="text-align:right;font-family:var(--fm)">${Number(r.loose_tube_qty||0).toLocaleString('id-ID')}</td>
-      <td style="text-align:right;font-family:var(--fm)">${Number(r.fiber_qty||0).toLocaleString('id-ID')}</td>
-      <td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${Number(r.total_fiber_qty||0).toLocaleString('id-ID')}</td>
-      <td style="font-size:.72rem">${tplLabel}</td>
-      <td style="font-size:.72rem">${machines}</td>
-      <td style="font-size:.72rem">${mbomLabel}</td>
-      <td style="font-size:.72rem">${routeLabel}</td>
-      <td><div style="display:flex;gap:.3rem">${actCell}</div></td>
+      ${col('itemfg','code')?`<td>${codeCell}</td>`:''}
+      ${col('itemfg','name')?`<td>${nameCell}</td>`:''}
+      ${col('itemfg','uom')?`<td><span class="badge badge-teal" style="font-size:.65rem">${r.uom||'—'}</span></td>`:''}
+      ${col('itemfg','lt')?`<td style="text-align:right;font-family:var(--fm)">${Number(r.loose_tube_qty||0).toLocaleString('id-ID')}</td>`:''}
+      ${col('itemfg','ft')?`<td style="text-align:right;font-family:var(--fm)">${Number(r.fiber_qty||0).toLocaleString('id-ID')}</td>`:''}
+      ${col('itemfg','tf')?`<td style="text-align:right;font-family:var(--fm);color:var(--cyan)">${Number(r.total_fiber_qty||0).toLocaleString('id-ID')}</td>`:''}
+      ${col('itemfg','tpl')?`<td style="font-size:.72rem">${tplLabel}</td>`:''}
+      ${col('itemfg','ml')?`<td style="font-size:.72rem">${machines}</td>`:''}
+      ${col('itemfg','mbom')?`<td style="font-size:.72rem">${mbomLabel}</td>`:''}
+      ${col('itemfg','mroute')?`<td style="font-size:.72rem">${routeLabel}</td>`:''}
+      ${col('itemfg','mby')?`<td class="muted" style="font-size:.72rem">${r.modified_by||'—'}</td>`:''}
+      ${col('itemfg','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(r.modified_dt||r.updated_dt)}</td>`:''}
+      ${col('itemfg','action')?`<td><div style="display:flex;gap:.3rem">${actCell}</div></td>`:''}
     </tr>`;
   }).join('');
 }
@@ -6228,13 +6249,29 @@ function viewMBomDetail(id){try{
 }catch(e){console.warn('viewMBomDetail:',e);}}
 
 function renderMBom(){try{
+  initColState('masterbom');
+  const w=document.getElementById('coltoggle_masterbom');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('masterbom');
+  const thead=document.getElementById('mbom_thead');
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('masterbom','bomid')?'<th>BOM ID</th>':'')
+    +(col('masterbom','spec')?'<th>No Spec</th>':'')
+    +(col('masterbom','product')?'<th>Product</th>':'')
+    +(col('masterbom','mlines')?'<th>Machine Lines</th>':'')
+    +(col('masterbom','items')?'<th>Jumlah Item</th>':'')
+    +(col('masterbom','status')?'<th>Status</th>':'')
+    +(col('masterbom','mby')?'<th>Modified By</th>':'')
+    +(col('masterbom','mdt')?'<th>Modified Date</th>':'')
+    +(col('masterbom','cby')?'<th>Created By</th>':'')
+    +(col('masterbom','cdt')?'<th>Created</th>':'')
+    +(col('masterbom','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   const tbody=ge('mbom_tbody'); if(!tbody) return;
   setText('mbom_count',DB.masterbom.length);
-  // Hitung dan tampilkan jumlah Master BOM yang berstatus Incompleted
   const incompletedCount=DB.masterbom.filter(b=>b.is_incompleted).length;
   setText('mbom_incompleted_count',incompletedCount);
   const rows=DB.masterbom.filter(b=>!mbomFilter||(b.bomid.toLowerCase().includes(mbomFilter)||b.product.toLowerCase().includes(mbomFilter)));
-  if(!rows.length){tbody.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="es-icon">&#128208;</div><p>Belum ada Master BOM.</p></div></td></tr>';return;}
+  const span=COL_DEFS.masterbom.filter(c=>colState.masterbom[c.key]!==false).length;
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">&#128208;</div><p>Belum ada Master BOM.</p></div></td></tr>`;return;}
   tbody.innerHTML=rows.map(b=>{
     // Machine lines: from groups array or machine_lines array
     const mlines=(b.machine_lines&&b.machine_lines.length)
@@ -6246,21 +6283,24 @@ function renderMBom(){try{
     const createdBy = b.created_by||'&#8212;';
     const createdDt = b.created_dt||b.created||'&#8212;';
     const _ge=GE.mbom==='__all__'||GE.mbom===b.id;
+    const _mbyV=b.modified_by||'&#8212;';
+    const _mdtV=b.modified_dt||b.updated_dt||'';
     return '<tr'+(_ge?' class="ge-row"':'')+'>'
       +'<td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" '+(isSelected('masterbom',b.id)?'checked':'')+' onchange="toggleRowSelect(\'masterbom\',\''+b.id+'\',this.checked)"></td>'
-      +'<td><span class="run-num">'+b.bomid+'</span></td>'
-      +'<td class="muted">'+(b.no_spec||'&#8212;')+'</td>'
-      +(_ge?'<td><input class="ge-input" id="ge_mb_prod_'+b.id+'" value="'+geEsc(b.product)+'"></td>'
-           :'<td><strong>'+b.product+'</strong></td>')
-      +'<td>'+mlines.map(ml=>mlBadge(ml)).join(' ')+'</td>'
-      +'<td style="text-align:center"><span class="badge badge-amber">'+itemCount+' item</span></td>'
-      // Kolom status: tampilkan badge Incompleted (merah) atau Complete (hijau)
-      +(b.is_incompleted
+      +(col('masterbom','bomid')?'<td><span class="run-num">'+b.bomid+'</span></td>':'')
+      +(col('masterbom','spec')?'<td class="muted">'+(b.no_spec||'&#8212;')+'</td>':'')
+      +(col('masterbom','product')?(_ge?'<td><input class="ge-input" id="ge_mb_prod_'+b.id+'" value="'+geEsc(b.product)+'"></td>'
+           :'<td><strong>'+b.product+'</strong></td>'):'')
+      +(col('masterbom','mlines')?'<td>'+mlines.map(ml=>mlBadge(ml)).join(' ')+'</td>':'')
+      +(col('masterbom','items')?'<td style="text-align:center"><span class="badge badge-amber">'+itemCount+' item</span></td>':'')
+      +(col('masterbom','status')?(b.is_incompleted
         ?'<td style="text-align:center"><span class="badge" style="background:var(--rose,#f43f5e);color:#fff;font-size:.68rem">⚠ Incompleted</span></td>'
-        :'<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>')
-      +'<td class="audit-cell">'+createdBy+'</td>'
-      +'<td class="audit-cell">'+createdDt+'</td>'
-      +(_ge?'<td><div style="display:flex;gap:.3rem">'
+        :'<td style="text-align:center"><span class="badge" style="background:var(--green,#22c55e);color:#fff;font-size:.68rem">✓ Complete</span></td>'):'')
+      +(col('masterbom','mby')?'<td class="audit-cell">'+_mbyV+'</td>':'')
+      +(col('masterbom','mdt')?'<td class="audit-cell" style="font-size:.72rem">'+(_mdtV?modifiedAgeBadge(_mdtV):'&#8212;')+'</td>':'')
+      +(col('masterbom','cby')?'<td class="audit-cell">'+createdBy+'</td>':'')
+      +(col('masterbom','cdt')?'<td class="audit-cell">'+createdDt+'</td>':'')
+      +(col('masterbom','action')?(_ge?'<td><div style="display:flex;gap:.3rem">'
            +'<button class="btn btn-primary btn-xs" onclick="geSaveMBom(\''+b.id+'\')">&#128190; Simpan</button>'
            +(GE.mbom!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'mbom\')">&#10005; Batal</button>':'')
            +'</div></td>'
@@ -6269,7 +6309,7 @@ function renderMBom(){try{
            +'<button class="btn btn-ghost btn-xs" onclick="exportMBomXLS(\''+b.id+'\')" title="Export ke Excel">&#128196; XLS</button>'
            +(canEditPage('masterbom')?'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')">&#9999;</button>':'')
            +(canDeletePage('masterbom')?'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')">&#128465;</button>':'')
-           +'</div></td>')
+           +'</div></td>'):'')
       +'</tr>';
   }).join('');
 }catch(e){console.warn('renderMBom:',e);}}
@@ -8741,16 +8781,24 @@ const COL_DEFS = {
     {key:'name',    label:'Item Name',    always:true},
     {key:'uom',     label:'UOM'},
     {key:'fg',      label:'Barang Jadi'},
-    {key:'cby',     label:'Created By'},
-    {key:'cdt',     label:'Created Date'},
     {key:'mby',     label:'Modified By'},
     {key:'mdt',     label:'Modified Date'},
+    {key:'cby',     label:'Created By',   defvis:false},
+    {key:'cdt',     label:'Created Date', defvis:false},
     {key:'action',  label:'Aksi',         always:true},
   ],
-  price: [
-    {key:'id',      label:'Price ID',     always:true},
-    {key:'created', label:'Created'},
-    {key:'lines',   label:'Jumlah Lines'},
+  itemprice: [
+    {key:'code',    label:'Item Code',    always:true},
+    {key:'name',    label:'Item Name',    always:true},
+    {key:'uom',     label:'UOM'},
+    {key:'mtype',   label:'Tipe Material'},
+    {key:'curr',    label:'Currency'},
+    {key:'price',   label:'Price/Unit'},
+    {key:'hedging', label:'Hedging (%)'},
+    {key:'landed',  label:'Landed (%)'},
+    {key:'ket',     label:'Keterangan'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   exrate: [
@@ -8763,15 +8811,66 @@ const COL_DEFS = {
     {key:'mid',     label:'Machine ID',   always:true},
     {key:'mname',   label:'Machine Name', always:true},
     {key:'mline',   label:'Machine Line'},
-    {key:'created', label:'Created'},
+    {key:'created', label:'Created',      defvis:false},
     {key:'updated', label:'Updated'},
+    {key:'action',  label:'Aksi',         always:true},
+  ],
+  dlfoh: [
+    {key:'catid',   label:'Category ID',  always:true},
+    {key:'type',    label:'Type'},
+    {key:'rate',    label:'Rate Proses'},
+    {key:'sp',      label:'Type Proses/Setup'},
+    {key:'ml',      label:'Machine Line'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
+    {key:'cdt',     label:'Created',      defvis:false},
+    {key:'action',  label:'Aksi',         always:true},
+  ],
+  template: [
+    {key:'tid',     label:'Template ID',  always:true},
+    {key:'tname',   label:'Template Name', always:true},
+    {key:'lines',   label:'Machine Lines'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
+    {key:'cby',     label:'Created By',   defvis:false},
+    {key:'cdt',     label:'Created',      defvis:false},
+    {key:'action',  label:'Aksi',         always:true},
+  ],
+  itemfg: [
+    {key:'code',    label:'Item Code',    always:true},
+    {key:'name',    label:'Item Name',    always:true},
+    {key:'uom',     label:'UOM'},
+    {key:'lt',      label:'Loose Tube Qty'},
+    {key:'ft',      label:'Fiber/Tube Qty'},
+    {key:'tf',      label:'Total Fiber'},
+    {key:'tpl',     label:'Template'},
+    {key:'ml',      label:'Machine Lines'},
+    {key:'mbom',    label:'Master BOM'},
+    {key:'mroute',  label:'Master Route'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
     {key:'action',  label:'Aksi',         always:true},
   ],
   kap: [
     {key:'kapid',   label:'Kap. ID',      always:true},
-    {key:'created', label:'Created'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
+    {key:'created', label:'Created',      defvis:false},
     {key:'desc',    label:'Deskripsi'},
     {key:'lines',   label:'Lines'},
+    {key:'action',  label:'Aksi',         always:true},
+  ],
+  masterbom: [
+    {key:'bomid',   label:'BOM ID',       always:true},
+    {key:'spec',    label:'No Spec'},
+    {key:'product', label:'Product',      always:true},
+    {key:'mlines',  label:'Machine Lines'},
+    {key:'items',   label:'Jumlah Item'},
+    {key:'status',  label:'Status'},
+    {key:'mby',     label:'Modified By'},
+    {key:'mdt',     label:'Modified Date'},
+    {key:'cby',     label:'Created By',   defvis:false},
+    {key:'cdt',     label:'Created',      defvis:false},
     {key:'action',  label:'Aksi',         always:true},
   ],
   bom: [
@@ -8781,10 +8880,10 @@ const COL_DEFS = {
     {key:'price',   label:'Price ID'},
     {key:'mlines',  label:'Machine Lines'},
     {key:'status',  label:'Status'},
-    {key:'cby',     label:'Created By'},
-    {key:'cdt',     label:'Created Date'},
     {key:'mby',     label:'Modified By'},
     {key:'mdt',     label:'Modified Date'},
+    {key:'cby',     label:'Created By',   defvis:false},
+    {key:'cdt',     label:'Created Date', defvis:false},
     {key:'action',  label:'Aksi',         always:true},
   ],
   history: [
@@ -8795,16 +8894,16 @@ const COL_DEFS = {
     {key:'sby',     label:'Submitted By'},
     {key:'aby',     label:'Approved By'},
     {key:'adt',     label:'Approval Date'},
-    {key:'cdt',     label:'Created Date'},
+    {key:'cdt',     label:'Created Date', defvis:false},
     {key:'action',  label:'Aksi',         always:true},
   ],
 };
 
-// Init defaults: all visible
+// Init defaults: semua visible kecuali defvis:false
 function initColState(tbl){
   if(!colState[tbl]){
     colState[tbl]={};
-    (COL_DEFS[tbl]||[]).forEach(c=>colState[tbl][c.key]=true);
+    (COL_DEFS[tbl]||[]).forEach(c=>colState[tbl][c.key]=(c.defvis!==false));
   }
 }
 
@@ -8853,7 +8952,7 @@ function setColVisible(tbl, key, vis){
   // update dropdown counter
   const btn=document.querySelector('#col_dd_'+tbl+' ~ .col-toggle-btn, .col-toggle-btn[onclick*="'+tbl+'"]');
   // re-render the table
-  const renders={item:renderItems,exrate:renderExrates,kap:renderKap,bom:renderBom,history:renderHistory};
+  const renders={item:renderItems,itemprice:renderItemPrices,exrate:renderExrates,dlfoh:renderDlfoh,template:renderTpl,itemfg:renderItemFg,kap:renderKap,masterbom:renderMBom,bom:renderBom,history:renderHistory};
   if(renders[tbl]) renders[tbl]();
   // rebuild dropdown to update counter
   const wrap=document.getElementById('coltoggle_'+tbl);
@@ -10785,10 +10884,26 @@ function exportItemPriceCSV(){
 }
 
 function renderItemPrices(){
+  initColState('itemprice');
+  var w=document.getElementById('coltoggle_itemprice');if(w&&!w.innerHTML)w.innerHTML=buildColToggleHTML('itemprice');
+  var thead=document.getElementById('itemprice_thead');
+  if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'
+    +(col('itemprice','code')?'<th>Item Code</th>':'')
+    +(col('itemprice','name')?'<th>Item Name</th>':'')
+    +(col('itemprice','uom')?'<th>UOM</th>':'')
+    +(col('itemprice','mtype')?'<th>Tipe Material</th>':'')
+    +(col('itemprice','curr')?'<th>Currency</th>':'')
+    +(col('itemprice','price')?'<th style="text-align:right">Price / Unit</th>':'')
+    +(col('itemprice','hedging')?'<th style="text-align:right">Hedging (%)</th>':'')
+    +(col('itemprice','landed')?'<th style="text-align:right">Landed (%)</th>':'')
+    +(col('itemprice','ket')?'<th>Keterangan</th>':'')
+    +(col('itemprice','mby')?'<th>Modified By</th>':'')
+    +(col('itemprice','mdt')?'<th>Modified</th>':'')
+    +(col('itemprice','action')?'<th>Aksi</th>':'')
+    +'</tr>';
   var tbody=document.getElementById('item_price_tbody');
   var countEl=ge('price_count');
   if(!tbody) return;
-  // Refresh opsi UOM dropdown setiap render (data bisa berubah setelah add/edit)
   refreshItemPriceUomOptions();
 
   var rows=DB_itemPrices.filter(function(p){
@@ -10817,7 +10932,7 @@ function renderItemPrices(){
   var hasFilter = itemPriceFilter||itemPriceUomFilter.length||itemPriceCurrencyFilter.length||itemPriceModifiedFilter.length;
   if(countEl) countEl.textContent = hasFilter ? rows.length+' / '+DB_itemPrices.length : DB_itemPrices.length;
   if(!rows.length){
-    tbody.innerHTML='<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:2rem">'
+    tbody.innerHTML='<tr><td colspan="'+(COL_DEFS.itemprice.filter(c=>colState.itemprice[c.key]!==false).length)+'" style="text-align:center;color:var(--muted);padding:2rem">'
       +(DB_itemPrices.length?'Tidak ada item yang cocok filter.':'Belum ada raw material.')
       +'</td></tr>';
     return;
@@ -10902,7 +11017,7 @@ function renderItemPrices(){
       // Update form hanya untuk price, currency, hedging, landed
       // Loose Tube & Fiber diedit via Edit Grid
       updateRow = '<tr style="background:rgba(34,211,238,.04);border-top:1px dashed rgba(34,211,238,.2)">'
-        +'<td colspan="13" style="padding:.7rem 1rem">'
+        +'<td colspan="'+(COL_DEFS.itemprice.filter(c=>colState.itemprice[c.key]!==false).length)+'" style="padding:.7rem 1rem">'
         +'<div style="display:flex;gap:.7rem;align-items:flex-end;flex-wrap:wrap">'
         // Currency
         +'<div style="display:flex;flex-direction:column;gap:.25rem">'
