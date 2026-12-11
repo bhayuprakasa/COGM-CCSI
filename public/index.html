@@ -3170,7 +3170,7 @@ function renderExrates(){try{
     ${col('exrate','cid')?`<td><span class="badge badge-green">${e.currency_id}</span></td>`:''}
     ${col('exrate','rate')?(_ge?`<td style="white-space:nowrap"><input class="ge-input" type="number" id="ge_er_rate_${e.id}" value="${_lr}" step="0.01" style="width:110px;display:inline-block"> <input class="ge-input" type="date" id="ge_er_date_${e.id}" value="${_erToday}" style="width:130px;display:inline-block"></td>`:`<td class="mono">${_lr}</td>`):''}
     ${col('exrate','updated')?`<td class="muted mono" style="font-size:.72rem">${e.updated_dt||e.updated||'—'}</td>`:''}
-    ${col('exrate','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveExrate('${e.id}')">💾 Simpan</button>${GE.exrate!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('exrate')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewExrateDetail('${e.id}')">👁</button>${canEditPage('exrate')?`<button class="btn btn-amber btn-xs" onclick="openExrateForm('${e.id}')">✏</button>`:''}${canDeletePage('exrate')?`<button class="btn btn-danger btn-xs" onclick="deleteExrate('${e.id}')">🗑</button>`:''}</div></td>`):''}
+    ${col('exrate','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveExrate('${e.id}')">💾 Simpan</button>${GE.exrate!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('exrate')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewExrateDetail('${e.id}')" data-tooltip="Lihat detail exchange rate">👁</button>${canEditPage('exrate')?`<button class="btn btn-amber btn-xs" onclick="openExrateForm('${e.id}')" data-tooltip="Edit exchange rate ini">✏</button>`:''}${canDeletePage('exrate')?`<button class="btn btn-danger btn-xs" onclick="deleteExrate('${e.id}')" data-tooltip="Hapus exchange rate ini">🗑</button>`:''}</div></td>`):''}
   </tr>`}).join('');
 }catch(e){console.warn("renderExrates:",e);}}
 
@@ -3539,7 +3539,7 @@ function renderKap(){try{
     ${col('kap','created')?`<td class="muted mono" style="font-size:.7rem;white-space:nowrap">${k.created_dt||k.created||'—'}</td>`:''}
     ${col('kap','desc')?`<td style="font-size:.8rem;color:var(--t2)">${k.notes||'<span class="muted">—</span>'}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
-    ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')">🗑</button>`:''}</div></td>`):''}
+    ${col('kap','action')?(_ge?`<td><div style="display:flex;gap:.3rem"><button class="btn btn-primary btn-xs" onclick="geSaveKap('${k.id}')">💾 Simpan</button>${GE.kap!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('kap')">✕ Batal</button>`:''}</div></td>`:`<td><div style="display:flex;gap:.3rem"><button class="btn btn-ghost btn-xs" onclick="viewKapDetail('${k.id}')" data-tooltip="Lihat detail kapasitas mesin">👁</button>${canEditPage('kapasitas')?`<button class="btn btn-amber btn-xs" onclick="openKapForm('${k.id}')" data-tooltip="Edit master route ini">✏</button>`:''}${canDeletePage('kapasitas')?`<button class="btn btn-danger btn-xs" onclick="deleteKap('${k.id}')" data-tooltip="Hapus master route ini">🗑</button>`:''}</div></td>`):''}
   </tr>`;}).join('');
 }catch(e){console.warn("renderKap:",e);}}
 
@@ -3596,6 +3596,7 @@ function addTplLine(machineLine){
       ${opts}
     </select>
     <button type="button" onclick="this.closest('.tpl-line-row').remove();reindexTplLines()"
+      data-tooltip="Hapus baris ini"
       style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1.1rem;padding:.1rem .3rem">✕</button>`;
   container.appendChild(row);
 }
@@ -3728,13 +3729,13 @@ function buildIfgLineRow(machineLine, idx){
     <select class="fselect ifg-line-ml" style="flex:1">${mlOpts}</select>
     <div style="display:flex;flex-direction:column;gap:1px">
       <!-- Pindah baris ke atas -->
-      <button type="button" onclick="moveIfgLine(this,-1)" title="Pindah ke atas"
+      <button type="button" onclick="moveIfgLine(this,-1)" data-tooltip="Pindah ke atas"
         style="background:none;border:none;cursor:pointer;color:var(--t2);font-size:.85rem;line-height:1;padding:1px 4px">↑</button>
       <!-- Pindah baris ke bawah -->
-      <button type="button" onclick="moveIfgLine(this,1)" title="Pindah ke bawah"
+      <button type="button" onclick="moveIfgLine(this,1)" data-tooltip="Pindah ke bawah"
         style="background:none;border:none;cursor:pointer;color:var(--t2);font-size:.85rem;line-height:1;padding:1px 4px">↓</button>
     </div>
-    <button type="button" onclick="this.closest('.ifg-line-row').remove();reindexIfgLines()" title="Hapus"
+    <button type="button" onclick="this.closest('.ifg-line-row').remove();reindexIfgLines()" data-tooltip="Hapus baris ini"
       style="background:none;border:none;color:var(--red);cursor:pointer;font-size:1.1rem;padding:.1rem .3rem">✕</button>`;
   return row;
 }
@@ -8187,8 +8188,8 @@ function renderRolesConfig() {
       `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')" data-tooltip="Edit role ini">✏️</button>`;
     // Hanya role admin yang tidak dapat dihapus; semua role lain (sistem maupun custom) bisa dihapus
     const delBtn = isAdmin
-      ? `<button class="btn btn-ghost btn-xs" disabled title="Role admin tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
-      : `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')" title="Hapus role ini">🗑 Hapus</button>`;
+      ? `<button class="btn btn-ghost btn-xs" disabled data-tooltip="Role admin tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
+      : `<button class="btn btn-danger btn-xs" onclick="deleteRoleConfig('${rc.role}')" data-tooltip="Hapus role ini">🗑 Hapus</button>`;
     return `<tr>
       <td class="mono" style="font-size:.8rem">${rc.role}</td>
       <td>${rc.label}</td>
@@ -8507,7 +8508,7 @@ function renderHistory(){try{
     ${col('history','aby')?`<td class="audit-cell">${b.approved_by||'—'}</td>`:''}
     ${col('history','adt')?`<td class="audit-cell">${b.approval_date||'—'}</td>`:''}
     ${col('history','cdt')?`<td class="audit-cell">${b.created||'—'}</td>`:''}
-    ${col('history','action')?`<td><button class="btn btn-ghost btn-xs" onclick="viewHistoryBomFull('${b.id}')">👁 Detail</button></td>`:''}
+    ${col('history','action')?`<td><button class="btn btn-ghost btn-xs" onclick="viewHistoryBomFull('${b.id}')" data-tooltip="Lihat detail BOM ini">👁 Detail</button></td>`:''}
   </tr>`).join('');
 }catch(e){console.warn("renderHistory:",e);}}
 
@@ -10348,8 +10349,8 @@ function renderCogsList(){
     +'<td style="text-align:right;font-family:var(--fm);color:var(--cyan)">'+fmt_num(d.total_cogs_usd||d.totalCogsUSD||0,3)+'</td>'
     +'<td class="muted" style="font-size:.72rem">'+(d.note||'—')+'</td>'
     +'<td><div style="display:flex;gap:.3rem">'
-    +'<button class="btn btn-ghost btn-xs" onclick="viewCogsDoc(\''+d.id+'\')">👁 Detail</button>'
-    +'<button class="btn btn-danger btn-xs" onclick="delCogsDoc(\''+d.id+'\')">🗑</button>'
+    +'<button class="btn btn-ghost btn-xs" onclick="viewCogsDoc(\''+d.id+'\')" data-tooltip="Lihat detail COGS Summary">👁 Detail</button>'
+    +'<button class="btn btn-danger btn-xs" onclick="delCogsDoc(\''+d.id+'\')" data-tooltip="Hapus COGS Summary ini">🗑</button>'
     +'</div></td></tr>';
   }).join('');
 }
@@ -11078,9 +11079,9 @@ function renderItemPrices(){
           ? '<span style="color:var(--t3);font-size:.7rem;padding:.2rem .3rem">Item sudah dipakai</span>'
           : '<button class="btn btn-primary btn-xs" onclick="geSaveItemPriceGE(\''+p.item_code+'\')">💾 Simpan</button>'
             +(GE.itemprice!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'itemprice\')">✕ Batal</button>':''))
-        : '<button class="btn btn-ghost btn-xs" onclick="viewItemPriceHistory(\''+p.item_code+'\')" title="History Harga">📜 Log</button>'
-          +(canEditPage('price')?'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" title="Update harga, currency, hedging, landed">✏ Update</button>':'')
-          +(canEditPage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')" title="Hapus item price ini">🗑</button>':''))
+        : '<button class="btn btn-ghost btn-xs" onclick="viewItemPriceHistory(\''+p.item_code+'\')" data-tooltip="Lihat riwayat harga item">📜 Log</button>'
+          +(canEditPage('price')?'<button class="btn btn-amber btn-xs" onclick="ipToggleUpdate(\''+p.item_code+'\')" data-tooltip="Update harga, currency, hedging, landed">✏ Update</button>':'')
+          +(canEditPage('price')?'<button class="btn btn-danger btn-xs" onclick="deleteItemPrice(\''+p.item_code+'\')" data-tooltip="Hapus item price ini">🗑</button>':''))
       +'</div></td>'
       +'</tr>';
 
