@@ -516,7 +516,7 @@ router.post('/kapasitas', requireEdit, async (req,res) => {
     // notes dikosongkan — kap_lines adalah sumber data routing (notes lama JSON sudah dimigrasikan)
     await query(
       `INSERT INTO kapasitas (id,kapid,item_code,item_name,proses,machine_id,machine_name,tube,fiber,kecepatan,dl,efisiensi,notes,template_id,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,'',d.template_id||'',who(req),now(),who(req),now()]);
+      [id,d.kapid,d.item_code||'',d.item_name||'',d.proses||'',d.machine_id||'',d.machine_name||'',d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),who(req),now()]);
     await replaceKapLines(id, d.kap_lines || []);
     res.json({id,kapid:d.kapid});
   } catch(e) { res.status(500).json({error:e.message}); }
@@ -528,7 +528,7 @@ router.put('/kapasitas/:id', requireEdit, async (req,res) => {
     // notes dikosongkan saat update — kap_lines adalah sumber data, notes lama JSON jadi stale
     await query(
       `UPDATE kapasitas SET item_code=?,item_name=?,proses=?,machine_id=?,machine_name=?,tube=?,fiber=?,kecepatan=?,dl=?,efisiensi=?,notes=?,template_id=?,modified_by=?,modified_dt=? WHERE id=?`,
-      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,'',d.template_id||'',who(req),now(),req.params.id]);
+      [d.item_code,d.item_name,d.proses,d.machine_id,d.machine_name,d.tube||0,d.fiber||0,d.kecepatan||0,d.dl||0,d.efisiensi||0,d.notes||'',d.template_id||'',who(req),now(),req.params.id]);
     await replaceKapLines(req.params.id, d.kap_lines || []);
     res.json({ok:true});
   } catch(e) { res.status(500).json({error:e.message}); }
