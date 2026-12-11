@@ -291,6 +291,24 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .btn-xs{padding:.2rem .5rem;font-size:.68rem;}
 .btn-icon{padding:.35rem .45rem;font-size:.8rem;}
 
+/* TOOLTIP — tampil saat tombol disorot (hover) via atribut data-tooltip */
+[data-tooltip]{position:relative;}
+[data-tooltip]::after{
+  content:attr(data-tooltip);
+  position:absolute;bottom:calc(100% + 7px);left:50%;
+  transform:translateX(-50%);
+  background:var(--s4);border:1px solid var(--b2);
+  color:var(--t1);font-size:.67rem;font-family:var(--ff);font-weight:400;
+  padding:.3rem .65rem;border-radius:6px;white-space:nowrap;
+  pointer-events:none;opacity:0;
+  transition:opacity .12s;
+  z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.55);
+}
+[data-tooltip]:hover::after{opacity:1;}
+/* Tombol di ujung kanan agar tooltip tidak terpotong layar */
+[data-tooltip].tip-left::after{left:auto;right:0;transform:none;}
+[data-tooltip].tip-right::after{left:0;transform:none;}
+
 /* TABLES */
 .tbl-wrap{overflow-x:auto;border-radius:var(--r);}
 .tbl{width:100%;border-collapse:collapse;min-width:500px;}
@@ -607,7 +625,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="modal">
     <div class="modal-head">
       <span class="modal-title" id="sm_title">Search</span>
-      <button class="modal-close" onclick="closeSearchModal()">✕</button>
+      <button class="modal-close" onclick="closeSearchModal()" data-tooltip="Tutup pencarian">✕</button>
     </div>
     <div class="modal-body">
       <input class="finput" type="text" id="sm_search" placeholder="Ketik untuk mencari..." oninput="filterSearchModal()">
@@ -621,7 +639,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="modal" style="max-width:700px">
     <div class="modal-head">
       <span class="modal-title">Riwayat Perubahan</span>
-      <button class="modal-close" onclick="closeHistModal()">✕</button>
+      <button class="modal-close" onclick="closeHistModal()" data-tooltip="Tutup riwayat">✕</button>
     </div>
     <div class="modal-body" id="hm_body"></div>
   </div>
@@ -653,7 +671,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="nav-item" id="nav_roles" onclick="goPage('roles')"><span class="ni">🔑</span> Access Role</div>
   <div style="flex:1"></div>
   <div style="padding:.75rem;border-top:1px solid var(--b1)">
-    <button class="btn btn-ghost btn-sm" style="width:100%;font-size:.72rem" onclick="doLogout()">⇐ Logout (<span id="sidebar_user">-</span>)</button>
+    <button class="btn btn-ghost btn-sm" style="width:100%;font-size:.72rem" onclick="doLogout()" data-tooltip="Keluar dari sistem">⇐ Logout (<span id="sidebar_user">-</span>)</button>
   </div>
 </nav>
 
@@ -689,9 +707,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')">⬆ Upload CSV</button>
-      <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="price" data-action="add" onclick="openUploadModal('itemprice')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" id="ge_toggle_itemprice" onclick="geToggleAll('itemprice')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_itemprice" onclick="geSaveAll('itemprice')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="price" data-action="add" onclick="openItemPriceForm()">+ Tambah Item Price</button>
     </div>
   </div>
@@ -779,7 +797,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="card-title"><span class="card-title-icon">$</span> Daftar Harga Item</div>
       <div style="display:flex;gap:.4rem;align-items:center">
         <!-- Tombol buka filter panel -->
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('price')" id="fp_btn_price">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('price')" id="fp_btn_price" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_price" style="display:none">0</span>
         </button>
         <div id="coltoggle_itemprice"></div>
@@ -809,8 +827,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" id="ge_toggle_exrate" onclick="geToggleAll('exrate')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_exrate" onclick="geSaveAll('exrate')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" id="ge_toggle_exrate" onclick="geToggleAll('exrate')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_exrate" onclick="geSaveAll('exrate')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="exrate" data-action="add" onclick="openExrateForm()">+ Tambah Currency</button>
     </div>
   </div>
@@ -847,7 +865,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">💱</span> Daftar Exchange Rate</div>
       <div style="display:flex;align-items:center;gap:.5rem">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('exrate')" id="fp_btn_exrate">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('exrate')" id="fp_btn_exrate" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_exrate" style="display:none">0</span>
         </button>
         <div id="coltoggle_exrate"></div>
@@ -878,9 +896,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" data-page="dlfoh" data-action="add" onclick="openUploadModal('dlfoh')">⬆ Upload CSV</button>
-      <button class="btn btn-ghost" id="ge_toggle_dlfoh" onclick="geToggleAll('dlfoh')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_dlfoh" onclick="geSaveAll('dlfoh')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="dlfoh" data-action="add" onclick="openUploadModal('dlfoh')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" id="ge_toggle_dlfoh" onclick="geToggleAll('dlfoh')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_dlfoh" onclick="geSaveAll('dlfoh')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="dlfoh" data-action="add" onclick="openDlfohForm()">+ Tambah Category</button>
     </div>
   </div>
@@ -953,7 +971,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🏭</span> Daftar DL-FOH Category</div>
       <div style="display:flex;gap:.4rem;align-items:center">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_dlfoh" style="display:none">0</span>
         </button>
         <div id="coltoggle_dlfoh"></div>
@@ -989,7 +1007,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     </div>
     <div class="ab-right">
       <input class="finput" type="text" id="tpl_search" placeholder="Cari Template ID / Name..." oninput="filterTpl(this.value)" style="width:220px">
-      <button class="btn btn-ghost" data-page="template" data-action="add" onclick="openUploadModal('template')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" data-page="template" data-action="add" onclick="openUploadModal('template')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-primary" data-page="template" data-action="add" onclick="openTplForm()">+ Tambah Template</button>
     </div>
   </div>
@@ -1072,9 +1090,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" id="ge_toggle_itemfg" onclick="geToggleAll('itemfg')" title="Edit item code langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_itemfg" onclick="geSaveAll('itemfg')" style="display:none">💾 Simpan Semua</button>
-      <button class="btn btn-ghost" data-page="itemfg" data-action="add" onclick="openUploadModal('itemfg')">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" id="ge_toggle_itemfg" onclick="geToggleAll('itemfg')" data-tooltip="Edit item code langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_itemfg" onclick="geSaveAll('itemfg')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="itemfg" data-action="add" onclick="openUploadModal('itemfg')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-primary" data-page="itemfg" data-action="add" onclick="openItemFgForm()">+ Tambah Item FG</button>
     </div>
   </div>
@@ -1164,7 +1182,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🧵</span> Daftar Master Item FG</div>
       <div style="display:flex;gap:.4rem;align-items:center">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_itemfg" style="display:none">0</span>
         </button>
         <div id="coltoggle_itemfg"></div>
@@ -1195,9 +1213,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" data-page="kapasitas" data-action="add" onclick="openUploadModal('kap')">⬆ Upload CSV</button>
-      <button class="btn btn-ghost" id="ge_toggle_kap" onclick="geToggleAll('kap')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_kap" onclick="geSaveAll('kap')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="kapasitas" data-action="add" onclick="openUploadModal('kap')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" id="ge_toggle_kap" onclick="geToggleAll('kap')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_kap" onclick="geSaveAll('kap')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="kapasitas" data-action="add" onclick="openKapForm()">+ Tambah Master Route</button>
     </div>
   </div>
@@ -1242,7 +1260,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">⚡</span> Daftar Master Route</div>
       <div style="display:flex;align-items:center;gap:.5rem">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('kap')" id="fp_btn_kap">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('kap')" id="fp_btn_kap" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_kap" style="display:none">0</span>
         </button>
         <div id="coltoggle_kap"></div>
@@ -1277,9 +1295,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('masterbom')">⬆ Upload CSV</button>
-      <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('masterbom')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
+      <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()">+ Tambah Master BOM</button>
     </div>
   </div>
@@ -1341,7 +1359,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📐</span> Daftar Master BOM</div>
       <div style="display:flex;gap:.4rem;align-items:center">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_masterbom" style="display:none">0</span>
         </button>
         <div id="coltoggle_masterbom"></div>
@@ -1372,8 +1390,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost" id="ge_toggle_bom" onclick="geToggleAll('bom')" title="Edit semua baris langsung di tabel">✎ Edit Grid</button>
-      <button class="btn btn-primary" id="ge_saveall_bom" onclick="geSaveAll('bom')" style="display:none">💾 Simpan Semua</button>
+      <button class="btn btn-ghost" id="ge_toggle_bom" onclick="geToggleAll('bom')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
+      <button class="btn btn-primary" id="ge_saveall_bom" onclick="geSaveAll('bom')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="bom" data-action="add" onclick="openBomForm()">+ Buat BOM Baru</button>
     </div>
   </div>
@@ -1460,7 +1478,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📋</span> Daftar COGS Calculated</div>
       <div style="display:flex;align-items:center;gap:.5rem">
-        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('bom')" id="fp_btn_bom">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('bom')" id="fp_btn_bom" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_bom" style="display:none">0</span>
         </button>
         <div id="coltoggle_bom"></div>
@@ -1491,7 +1509,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('history')" id="fp_btn_history">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('history')" id="fp_btn_history" data-tooltip="Buka panel filter data">
         🔧 Filter<span class="fp-badge" id="fp_badge_history" style="display:none">0</span>
       </button>
     </div>
@@ -1523,8 +1541,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <span class="card-title-icon">🔄</span> Konfigurasi Workflow Approval BOM
       </div>
       <div style="display:flex;gap:.4rem">
-        <button class="btn btn-ghost btn-sm" onclick="resetWorkflow()">↺ Reset Default</button>
-        <button class="btn btn-primary btn-sm" onclick="saveWorkflow()">💾 Simpan Workflow</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetWorkflow()" data-tooltip="Kembalikan ke konfigurasi default">↺ Reset Default</button>
+        <button class="btn btn-primary btn-sm" onclick="saveWorkflow()" data-tooltip="Simpan konfigurasi workflow approval">💾 Simpan Workflow</button>
       </div>
     </div>
     <div class="card-body" id="card_body_workflow">
@@ -1567,9 +1585,9 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <span class="card-title-icon">🔐</span> Manajemen Akses per Menu
       </div>
       <!-- Tombol Edit: aktifkan mode edit dropdown -->
-      <button class="btn btn-secondary btn-sm" id="btn_edit_role_perms" onclick="toggleEditRolePerms()">✏️ Edit</button>
+      <button class="btn btn-secondary btn-sm" id="btn_edit_role_perms" onclick="toggleEditRolePerms()" data-tooltip="Aktifkan mode edit akses role">✏️ Edit</button>
       <!-- Tombol Simpan: hanya aktif saat mode edit -->
-      <button class="btn btn-primary btn-sm" id="btn_save_role_perms" onclick="saveRolePermissions()" disabled style="opacity:.45;cursor:not-allowed">💾 Simpan Akses</button>
+      <button class="btn btn-primary btn-sm" id="btn_save_role_perms" onclick="saveRolePermissions()" disabled style="opacity:.45;cursor:not-allowed" data-tooltip="Simpan perubahan akses role">💾 Simpan Akses</button>
     </div>
     <div class="card-body" id="card_body_role_perms">
       <div style="font-size:.78rem;color:var(--t2);margin-bottom:.75rem;padding:.6rem .75rem;background:var(--s3);border-radius:var(--r);border:1px solid var(--b1)">
@@ -2255,7 +2273,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <!-- Tombol tambah baris di bawah field header, sebelum tabel -->
       <div style="margin-bottom:.5rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="addCogsRow()">+ Tambah COGS</button>
-        <button class="btn btn-secondary btn-sm" id="cogs_sync_btn" onclick="syncCogsFromApproved()" style="display:none" title="Perbarui nilai DL/FOH semua baris dari data BOM yang sudah approved">🔄 Sinkronisasi dari COGS Approved</button>
+        <button class="btn btn-secondary btn-sm" id="cogs_sync_btn" onclick="syncCogsFromApproved()" style="display:none" data-tooltip="Perbarui nilai DL/FOH dari BOM yang sudah approved">🔄 Sinkronisasi dari COGS Approved</button>
       </div>
       <div style="overflow-x:auto">
         <table class="tbl" style="min-width:1200px;font-size:.77rem">
@@ -2300,7 +2318,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="cogs_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📊</span> Daftar COGS Summary</div>
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('cogs')" id="fp_btn_cogs">
+      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('cogs')" id="fp_btn_cogs" data-tooltip="Buka panel filter data">
         🔧 Filter<span class="fp-badge" id="fp_badge_cogs" style="display:none">0</span>
       </button>
     </div>
@@ -2329,7 +2347,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="modal" style="max-width:580px">
     <div class="modal-head">
       <span class="modal-title" id="upload_modal_title">Upload Data</span>
-      <button class="modal-close" onclick="closeUploadModal()">✕</button>
+      <button class="modal-close" onclick="closeUploadModal()" data-tooltip="Tutup upload">✕</button>
     </div>
     <div class="modal-body">
       <!-- Step 1: template info -->
@@ -2338,7 +2356,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <div id="upload_format_info"></div>
       </div>
       <!-- Download template -->
-      <button class="btn btn-ghost btn-sm" style="margin-bottom:.75rem" onclick="downloadTemplate()">⬇ Download Template CSV</button>
+      <button class="btn btn-ghost btn-sm" style="margin-bottom:.75rem" onclick="downloadTemplate()" data-tooltip="Unduh file template CSV kosong">⬇ Download Template CSV</button>
       <!-- Drop zone -->
       <div id="upload_dropzone" style="border:2px dashed var(--b2);border-radius:var(--r2);padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s,background .2s"
         onclick="document.getElementById('upload_file_input').click()"
@@ -2365,8 +2383,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn btn-ghost" onclick="closeUploadModal()">Batal</button>
-      <button class="btn btn-primary" id="upload_confirm_btn" disabled onclick="confirmUpload()">Import Data</button>
+      <button class="btn btn-ghost" onclick="closeUploadModal()" data-tooltip="Batal dan tutup">Batal</button>
+      <button class="btn btn-primary" id="upload_confirm_btn" disabled onclick="confirmUpload()" data-tooltip="Proses dan import data ke sistem">Import Data</button>
     </div>
   </div>
 </div>
@@ -3322,10 +3340,11 @@ function renderDlfoh(){try{
         <button class="btn btn-primary btn-xs" onclick="geSaveDlfoh('${d.id}')">💾 Simpan</button>
         ${GE.dlfoh!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('dlfoh')">✕ Batal</button>`:''}
       </div></td>`:`<td><div style="display:flex;gap:.3rem">
-        ${canEditPage('dlfoh')?`<button class="btn btn-amber btn-xs" onclick="openDlfohForm('${d.id}')">✏</button>`:''}
-        <button class="btn btn-ghost btn-xs" onclick="showHistory('dlfoh','${d.id}')">📜</button>
-        ${canDeletePage('dlfoh')?`<button class="btn btn-danger btn-xs" onclick="deleteDlfoh('${d.id}')">🗑</button>`:''}
+        ${canEditPage('dlfoh')?`<button class="btn btn-amber btn-xs" onclick="openDlfohForm('${d.id}')" data-tooltip="Edit baris ini">✏</button>`:''}
+        <button class="btn btn-ghost btn-xs" onclick="showHistory('dlfoh','${d.id}')" data-tooltip="Lihat riwayat perubahan">📜</button>
+        ${canDeletePage('dlfoh')?`<button class="btn btn-danger btn-xs" onclick="deleteDlfoh('${d.id}')" data-tooltip="Hapus baris ini">🗑</button>`:''}
       </div></td>`):''}
+
     </tr>
   `}).join('');
 }catch(e){console.warn("renderDlfoh:",e);}}
@@ -3952,8 +3971,8 @@ function renderItemFg(){
     const actCell = _ge
       ? `<button class="btn btn-primary btn-xs" onclick="geSaveItemFgGE('${r.id}')">💾 Simpan</button>`
         + (GE.itemfg!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('itemfg')">✕ Batal</button>`:'')
-      : (canEditPage('itemfg')?`<button class="btn btn-amber btn-xs" onclick="openItemFgForm('${r.id}')">✏</button>`:'')
-        + (canDeletePage('itemfg')?`<button class="btn btn-danger btn-xs" onclick="deleteItemFg('${r.id}')">🗑</button>`:'');
+      : (canEditPage('itemfg')?`<button class="btn btn-amber btn-xs" onclick="openItemFgForm('${r.id}')" data-tooltip="Edit item ini">✏</button>`:'')
+        + (canDeletePage('itemfg')?`<button class="btn btn-danger btn-xs" onclick="deleteItemFg('${r.id}')" data-tooltip="Hapus item ini">🗑</button>`:'');
     return `<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('itemfg',r.id)?'checked':''} onchange="toggleRowSelect('itemfg','${r.id}',this.checked)"></td>
       ${col('itemfg','code')?`<td>${codeCell}</td>`:''}
@@ -5295,13 +5314,13 @@ function renderBom(){try{
         <button class="btn btn-primary btn-xs" onclick="geSaveBom('${b.id}')">💾 Simpan</button>
         ${GE.bom!=='__all__'?`<button class="btn btn-secondary btn-xs" onclick="geCancel('bom')">✕ Batal</button>`:''}
       </div></td>`:`<td><div style="display:flex;gap:.25rem;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-xs" onclick="viewBomDetail('${b.id}','bom')">👁</button>
-        ${canEditBom?`<button class="btn btn-amber btn-xs" onclick="openBomForm('${b.id}')">✏</button>`:''}
-        ${canSubmit?`<button class="btn btn-success btn-xs" onclick="submitBom('${b.id}')">📤 Submit</button>`:''}
-        ${approveLevel?`<button class="btn btn-primary btn-xs" onclick="openApprovalModal('${b.id}')">✅ Approve</button>`:''}
-        ${approveLevel?`<button class="btn btn-danger btn-xs" onclick="openRejectModal('${b.id}')" title="Reject BOM ini">❌ Reject</button>`:''}
-        ${canCancel?`<button class="btn btn-ghost btn-xs" onclick="cancelBom('${b.id}')" style="color:var(--amber);border-color:var(--amber)" title="Kembalikan ke Draft">↩ Cancel</button>`:''}
-        ${canEdit()&&canEditBomStatus(status)&&canDeletePage('bom')?`<button class="btn btn-danger btn-xs" onclick="deleteBom('${b.id}')">🗑</button>`:''}
+        <button class="btn btn-ghost btn-xs" onclick="viewBomDetail('${b.id}','bom')" data-tooltip="Lihat detail BOM">👁</button>
+        ${canEditBom?`<button class="btn btn-amber btn-xs" onclick="openBomForm('${b.id}')" data-tooltip="Edit BOM ini">✏</button>`:''}
+        ${canSubmit?`<button class="btn btn-success btn-xs" onclick="submitBom('${b.id}')" data-tooltip="Submit untuk proses approval">📤 Submit</button>`:''}
+        ${approveLevel?`<button class="btn btn-primary btn-xs" onclick="openApprovalModal('${b.id}')" data-tooltip="Approve BOM ini">✅ Approve</button>`:''}
+        ${approveLevel?`<button class="btn btn-danger btn-xs" onclick="openRejectModal('${b.id}')" data-tooltip="Reject BOM ini">❌ Reject</button>`:''}
+        ${canCancel?`<button class="btn btn-ghost btn-xs" onclick="cancelBom('${b.id}')" style="color:var(--amber);border-color:var(--amber)" data-tooltip="Kembalikan ke status Draft">↩ Cancel</button>`:''}
+        ${canEdit()&&canEditBomStatus(status)&&canDeletePage('bom')?`<button class="btn btn-danger btn-xs" onclick="deleteBom('${b.id}')" data-tooltip="Hapus BOM ini">🗑</button>`:''}
       </div></td>`):''}
     </tr>`;
   }).join('');
@@ -6305,11 +6324,12 @@ function renderMBom(){try{
            +(GE.mbom!=='__all__'?'<button class="btn btn-secondary btn-xs" onclick="geCancel(\'mbom\')">&#10005; Batal</button>':'')
            +'</div></td>'
            :'<td><div style="display:flex;gap:.3rem;flex-wrap:wrap">'
-           +'<button class="btn btn-ghost btn-xs" onclick="viewMBomDetail(\''+b.id+'\')">&#128065; Detail</button>'
-           +'<button class="btn btn-ghost btn-xs" onclick="exportMBomXLS(\''+b.id+'\')" title="Export ke Excel">&#128196; XLS</button>'
-           +(canEditPage('masterbom')?'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')">&#9999;</button>':'')
-           +(canDeletePage('masterbom')?'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')">&#128465;</button>':'')
+           +'<button class="btn btn-ghost btn-xs" onclick="viewMBomDetail(\''+b.id+'\')" data-tooltip="Lihat detail Master BOM">&#128065; Detail</button>'
+           +'<button class="btn btn-ghost btn-xs" onclick="exportMBomXLS(\''+b.id+'\')" data-tooltip="Export ke file Excel">&#128196; XLS</button>'
+           +(canEditPage('masterbom')?'<button class="btn btn-amber btn-xs" onclick="openMBomForm(\''+b.id+'\')" data-tooltip="Edit Master BOM ini">&#9999;</button>':'')
+           +(canDeletePage('masterbom')?'<button class="btn btn-danger btn-xs" onclick="deleteMBom(\''+b.id+'\')" data-tooltip="Hapus Master BOM ini">&#128465;</button>':'')
            +'</div></td>'):'')
+
       +'</tr>';
   }).join('');
 }catch(e){console.warn('renderMBom:',e);}}
@@ -7983,8 +8003,8 @@ function _doRenderUsers(){
       <td><span class="badge ${u.role==='admin'?'badge-cyan':u.role==='approver'?'badge-amber':u.role==='editor'?'badge-green':'badge-violet'}">${rc.label||u.role||'Custom'}</span></td>
       <td style="max-width:200px">${pages.map(p=>'<span class="badge badge-violet" style="margin:1px;font-size:.55rem">'+(pageLabels[p]||p)+'</span>').join('')}</td>
       <td><div style="display:flex;gap:.3rem">
-        <button class="btn btn-ghost btn-xs" onclick="openAddUserForm('${u.id}')">✏️</button>
-        <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}')">🗑</button>
+        <button class="btn btn-ghost btn-xs" onclick="openAddUserForm('${u.id}')" data-tooltip="Edit user ini">✏️</button>
+        <button class="btn btn-danger btn-xs" onclick="deleteUser('${u.id}')" data-tooltip="Hapus user ini">🗑</button>
       </div></td>
     </tr>`;
   }).join('');
@@ -8171,7 +8191,7 @@ function renderRolesConfig() {
       ? '<span class="badge badge-violet" style="font-size:.65rem">Sistem</span>'
       : '<span class="badge badge-green"  style="font-size:.65rem">Custom</span>';
     const editBtn = isAdmin ? '' :
-      `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')" title="Edit role">✏️</button>`;
+      `<button class="btn btn-ghost btn-xs" onclick="openRoleForm('${rc.role}')" data-tooltip="Edit role ini">✏️</button>`;
     // Hanya role admin yang tidak dapat dihapus; semua role lain (sistem maupun custom) bisa dihapus
     const delBtn = isAdmin
       ? `<button class="btn btn-ghost btn-xs" disabled title="Role admin tidak dapat dihapus" style="opacity:.35;cursor:not-allowed">🗑</button>`
