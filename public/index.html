@@ -1295,7 +1295,6 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('masterbom')" data-tooltip="Import data dari file CSV">⬆ Upload CSV</button>
       <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('mbomxl_cable')" data-tooltip="Upload file Excel BoM kabel fiber (ADSS, Aerial, Buried, dll) — bisa banyak file sekaligus">⬆ BoM Kabel (Excel)</button>
       <button class="btn btn-ghost" data-page="masterbom" data-action="add" onclick="openUploadModal('mbomxl_duct')" data-tooltip="Upload file Excel BoM Subduct / Microduct (PIPE LINE) — bisa banyak file sekaligus">⬆ BoM Duct (Excel)</button>
-      <button class="btn btn-ghost" data-page="masterbom" data-action="edit" onclick="syncMBomTemplates()" data-tooltip="Cocokkan machine line semua Master BOM dengan Template Machine Line terdekat (mis. 'BUFFERING [Tube 2.2mm]' → 'BUFFERING')">⇄ Sinkron Template</button>
       <button class="btn btn-ghost" id="ge_toggle_mbom" onclick="geToggleAll('mbom')" data-tooltip="Edit semua baris langsung di tabel">✎ Edit Grid</button>
       <button class="btn btn-primary" id="ge_saveall_mbom" onclick="geSaveAll('mbom')" style="display:none" data-tooltip="Simpan semua perubahan grid">💾 Simpan Semua</button>
       <button class="btn btn-primary" data-page="masterbom" data-action="add" onclick="openMBomForm()" data-tooltip="Tambah Master BOM baru">+ Tambah Master BOM</button>
@@ -5726,35 +5725,6 @@ function findBestTemplate(groups){
   return best;
 }
 
-// Sinkronkan Master BOM yang SUDAH ada: pilih template terbaik (atau pakai template tersimpan),
-// lalu ganti nama machine line yang tidak ada di template dengan yang terdekat. Hanya BOM yang berubah yang disimpan.
-async function syncMBomTemplates(){
-  if(!canEditPage('masterbom')){toast('Akses ditolak.','error');return;}
-  if(!(DB.templates||[]).length){toast('Belum ada Template Machine Line.','error');return;}
-  let changed=0,noTpl=0;
-  for(const b of (DB.masterbom||[])){
-    const tpl=(DB.templates||[]).find(t=>t.id===b.template_id)||findBestTemplate(b.groups||[]);
-    if(!tpl){noTpl++;continue;}
-    const tplMls=(tpl.lines||[]).map(l=>l.machine_line);
-    const before=(b.groups||[]).map(g=>g.machine_line).join('|');
-    // Payload memakai nama field camelCase seperti yang dibaca server (kapPct, dlLot, fohLot)
-    let groups=(b.groups||[]).map(g=>({...g,kapPct:g.kap_pct,dlLot:g.dl_lot,fohLot:g.foh_lot,dlfohLines:g.dlfohLines||[]}));
-    groups=mapGroupsToMasterLines(groups); // samakan dulu dgn Master Machine Line
-    const mapped=mapGroupsToTemplate(groups,tplMls);
-    // Group kosong hasil template (belum ada di BOM) tidak ditambahkan — hanya rename/gabung yang ada
-    const kept=mapped.filter(g=>(g.lines||[]).length||(b.groups||[]).some(o=>o.machine_line===g.machine_line||o.id===g.id));
-    const after=kept.map(g=>g.machine_line).join('|');
-    if(after===before&&b.template_id===tpl.id) continue;
-    try{
-      await API.masterbom.update(b.id,{product:b.product,product_code:b.product_code,fiber_cnt:b.fiber_cnt,buffer_qty:b.buffer_qty,
-        fiber_qty:b.fiber_qty,no_spec:b.no_spec,template_id:tpl.id,description:b.description,groups:kept});
-      changed++;
-    }catch(e){toast('Gagal update '+b.bomid+': '+(e&&e.message||e),'error');}
-  }
-  await loadAllData(); renderMBom(); updateCounts();
-  toast('Sinkron template selesai: '+changed+' BOM diperbarui'+(noTpl?', '+noTpl+' tanpa template yang cocok':''),'success');
-}
-
 // Handler saat template berubah di Master BOM form — generate groups dari template
 function onMBomTemplateChange(){
   const tplId = (ge('mbom_template_id')||{value:''}).value;
@@ -7700,6 +7670,16 @@ function confirmUpload(){
     Object.entries(bomMap).forEach(function(pair){
       var bomId=pair[0], bom=pair[1];
       var groups=Object.values(bom.groups);
+      // SINKRON TEMPLATE OTOMATIS: samakan nama machine line dgn Master Machine Line, lalu petakan ke
+      // Template Machine Line (template dari CSV jika ada, selain itu template terbaik). Group kosong dari template tidak ditambahkan.
+      groups=mapGroupsToMasterLines(groups);
+      var syncTpl=(DB.templates||[]).find(function(t){return t.id===bom.template_id;})||findBestTemplate(groups);
+      if(syncTpl){
+        var origMls=groups.map(function(g){return g.machine_line;});
+        groups=mapGroupsToTemplate(groups,(syncTpl.lines||[]).map(function(l){return l.machine_line;}))
+          .filter(function(g){return (g.lines||[]).length||origMls.indexOf(g.machine_line)>=0;});
+        bom.template_id=syncTpl.id;
+      }
       // Jika product kosong (template baru tanpa kolom Product), cari dari DB.itemfg
       if(!bom.product){
         var ifgLookup=(DB.itemfg||[]).find(function(it){return (it.code||'').toUpperCase()===bomId.toUpperCase();});
