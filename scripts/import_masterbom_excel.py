@@ -140,10 +140,11 @@ def parse_bom(rows, known_items, warn):
         if factor == 0 or total == 0:               # aturan: nilai 0 tidak dimasukkan
             skipped["nol"].append(code)
             continue
-        qty, scrap = num(r[col["qty"]]), num(r[col["scrap amount"]])
-        # Sanity check: total harusnya = qty * factor * (1 + scrap)
-        if abs(qty * factor * (1 + scrap) - total) > 1e-6 * max(1, total):
+        qty, scrap_frac = num(r[col["qty"]]), num(r[col["scrap amount"]])
+        # Sanity check: total harusnya = qty * factor * (1 + scrap) (scrap di Excel = pecahan)
+        if abs(qty * factor * (1 + scrap_frac) - total) > 1e-6 * max(1, total):
             warn(f"total qty {code} tidak sama qty*factor*(1+scrap) -> pakai nilai file")
+        scrap = round(scrap_frac * 100, 6)   # sistem menyimpan scrap sebagai PERSEN (5 = 5%), bukan pecahan
         if code not in known_items:
             warn(f"item {code} belum ada di master item")
         cur["lines"].append({

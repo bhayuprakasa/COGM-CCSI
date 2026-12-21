@@ -4484,7 +4484,7 @@
               "item_name": "Fiber Natural G.652.D Non Corning*",
               "uom": "km",
               "qty": 1.0,
-              "scrap": 0.05,
+              "scrap": 5.0,
               "scrap_fix": 0,
               "factor": 2.0,
               "total_qty": 2.1
@@ -4536,7 +4536,7 @@
               "item_name": "PC Makrolon 3206 Covestro Polymers Indonesia",
               "uom": "kg",
               "qty": 0.6883033154474388,
-              "scrap": 0.03,
+              "scrap": 3.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 0.708952414910862
@@ -4546,7 +4546,7 @@
               "item_name": "PBT DH III Shanghai Dehong",
               "uom": "kg",
               "qty": 1.208221191653281,
-              "scrap": 0.05,
+              "scrap": 5.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 1.2686322512359451
@@ -4556,7 +4556,7 @@
               "item_name": "Masterbatch PBT BU  Kasakata Kimia /Green SpectrumE",
               "uom": "kg",
               "qty": 0.02416442383306562,
-              "scrap": 0.1,
+              "scrap": 10.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 0.026580866216372186
@@ -4578,7 +4578,7 @@
               "item_name": "CM  - FRP 1.5 mm  Coated Schuesheng km USD",
               "uom": "km",
               "qty": 1.0,
-              "scrap": 0.01,
+              "scrap": 1.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 1.01
@@ -4588,7 +4588,7 @@
               "item_name": "Pelletized HDPE",
               "uom": "kg",
               "qty": 2.737268346594,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 4.0,
               "total_qty": 11.16805485410352
@@ -4598,7 +4598,7 @@
               "item_name": "Swell Yarn (kg) 1500denier",
               "uom": "kg",
               "qty": 0.2,
-              "scrap": 0.01,
+              "scrap": 1.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 0.202
@@ -4608,7 +4608,7 @@
               "item_name": "Binding Yarn 2000 denier",
               "uom": "kg",
               "qty": 0.26666666666666666,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 3.0,
               "total_qty": 0.8160000000000001
@@ -4618,7 +4618,7 @@
               "item_name": "Water Blocking Tape 25mm",
               "uom": "kg",
               "qty": 1.7,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 1.734
@@ -4640,7 +4640,7 @@
               "item_name": "Aramid Yarn 1610 dtex",
               "uom": "kg",
               "qty": 0.17116011091505748,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 12.0,
               "total_qty": 2.0949997576003034
@@ -4650,7 +4650,7 @@
               "item_name": "Ripcord Polyester 3000 denier",
               "uom": "kg",
               "qty": 0.34965,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 2.0,
               "total_qty": 0.7132860000000001
@@ -4660,7 +4660,7 @@
               "item_name": "Black HDPE",
               "uom": "kg",
               "qty": 35.820188108818535,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 36.536591870994904
@@ -4670,7 +4670,7 @@
               "item_name": "Marking Tape White MAG-8mm Mag Plastic",
               "uom": "kg",
               "qty": 0.23,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "scrap_fix": 0,
               "factor": 1.0,
               "total_qty": 0.2346
