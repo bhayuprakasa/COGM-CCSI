@@ -930,7 +930,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
             <option>Colouring</option>
             <option>Crusher</option>
             <option>Jacketing</option>
-            <option>Jacketing 2</option>
+            <option>Jacketing kecil</option>
             <option>Pipe Line</option>
             <option>Rigid Strander</option>
             <option>Stainless Steel Tubing</option>
@@ -974,7 +974,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <!-- Hidden selects dipakai oleh renderDlfoh() untuk membaca nilai filter -->
       <select id="dlfoh_filter_type" style="display:none"><option value=""></option><option>DL</option><option>FFOH</option><option>VFOH</option></select>
       <select id="dlfoh_filter_sp"   style="display:none"><option value=""></option><option>Proses</option><option>Setup</option></select>
-      <select id="dlfoh_filter_ml"   style="display:none"><option value=""></option><option>Armouring</option><option>Assembly</option><option>Buffering</option><option>Cable Rewinder</option><option>Colouring</option><option>Crusher</option><option>Jacketing</option><option>Jacketing 2</option><option>Pipe Line</option><option>Rigid Strander</option><option>Stainless Steel Tubing</option><option>Stranding</option><option>Tubular</option><option>Wire Rewinding</option></select>
+      <select id="dlfoh_filter_ml"   style="display:none"><option value=""></option><option>Armouring</option><option>Assembly</option><option>Buffering</option><option>Cable Rewinder</option><option>Colouring</option><option>Crusher</option><option>Jacketing</option><option>Jacketing kecil</option><option>Pipe Line</option><option>Rigid Strander</option><option>Stainless Steel Tubing</option><option>Stranding</option><option>Tubular</option><option>Wire Rewinding</option></select>
     </div>
     <div class="card-body" style="padding:0">
       <div class="tbl-wrap">
@@ -1039,7 +1039,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
         <option>Colouring</option>
         <option>Crusher</option>
         <option>Jacketing</option>
-        <option>Jacketing 2</option>
+        <option>Jacketing kecil</option>
         <option>Pipe Line</option>
         <option>Rigid Strander</option>
         <option>Stainless Steel Tubing</option>
@@ -3330,7 +3330,7 @@ function renderDlfoh(){try{
   setText('dlfoh_count',DB.dlfoh.length);
   const span=COL_DEFS.dlfoh.filter(c=>colState.dlfoh[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">🏭</div><p>Belum ada data DL-FOH.</p></div></td></tr>`;return;}
-  const _mlOpts=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing 2','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
+  const _mlOpts=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing kecil','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
   tbody.innerHTML=rows.map(d=>{const _ge=GE.dlfoh==='__all__'||GE.dlfoh===d.id;return`
     <tr${_ge?' class="ge-row"':''}><td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('dlfoh',d.id)?'checked':''} onchange="toggleRowSelect('dlfoh','${d.id}',this.checked)"></td>
       ${col('dlfoh','catid')?`<td><span class="run-num">${d.catid}</span></td>`:''}
@@ -3358,7 +3358,7 @@ function renderDlfoh(){try{
 // KAPASITAS MESIN
 // ═══════════════════════════════════════════
 // Machine Line options untuk form kapasitas
-const KAP_MACHINE_LINES=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing 2','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
+const KAP_MACHINE_LINES=['Armouring','Assembly','Buffering','Cable Rewinder','Colouring','Crusher','Jacketing','Jacketing kecil','Pipe Line','Rigid Strander','Stainless Steel Tubing','Stranding','Tubular','Wire Rewinding'];
 
 // Build opsi dropdown DL-FOH dari DB.dlfoh, difilter berdasarkan machine_line jika diberikan
 function buildDlfohOpts(selected, machineLine){
