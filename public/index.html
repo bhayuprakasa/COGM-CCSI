@@ -5692,6 +5692,23 @@ function renderApprovalTrack(bom){
 let mbomGroups=[];
 let mbomSeq=0;
 
+// Cari Template Machine Line yang paling sesuai dengan daftar machine line pada groups BOM.
+// Skor = jumlah kemiripan terbaik tiap group terhadap line template, dibagi max(jml group, jml line template)
+// (template dengan line berlebih/kurang otomatis kalah). Return template atau null jika skor < 0.5.
+function findBestTemplate(groups){
+  const mls=(groups||[]).map(g=>g.machine_line).filter(Boolean);
+  if(!mls.length) return null;
+  let best=null,bestScore=0.5;
+  (DB.templates||[]).forEach(function(t){
+    const tl=(t.lines||[]).map(l=>l.machine_line);
+    if(!tl.length) return;
+    const sum=mls.reduce(function(a,ml){return a+Math.max.apply(null,tl.map(c=>mlSimilarity(ml,c)));},0);
+    const score=sum/Math.max(mls.length,tl.length);
+    if(score>bestScore){best=t;bestScore=score;}
+  });
+  return best;
+}
+
 // Handler saat template berubah di Master BOM form — generate groups dari template
 function onMBomTemplateChange(){
   const tplId = (ge('mbom_template_id')||{value:''}).value;
@@ -7507,8 +7524,14 @@ function confirmUpload(){
       if(have.has(key)){skipped++;skippedReasons.push(b.fname+': Master BOM "'+b.description+'" sudah ada');return;}
       have.add(key); todo.push(b);
     });
+    // Pilih template machine line yang paling sesuai; group dipetakan ke line template (terdekat)
+    todo.forEach(b=>{
+      const tpl=findBestTemplate(b.groups);
+      b.template_id=tpl?tpl.id:'';
+      if(tpl) b.groups=mapGroupsToTemplate(b.groups,(tpl.lines||[]).map(l=>l.machine_line));
+    });
     todo.reduce((chain,b)=>chain.then(()=>API.masterbom.create({
-        product:'',product_code:'',no_spec:'',template_id:'',description:b.description,
+        product:'',product_code:'',no_spec:'',template_id:b.template_id||'',description:b.description,
         fiber_cnt:b.fiber_cnt,buffer_qty:b.buffer_qty,fiber_qty:b.fiber_qty,groups:b.groups
       }).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(b.fname+': '+(e&&e.message||'Gagal simpan'));})),
       Promise.resolve()).then(()=>{
