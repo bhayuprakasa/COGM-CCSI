@@ -4081,7 +4081,7 @@
               "item_name": "Fiber Natural MMG50 OM2*",
               "uom": "km",
               "qty": 1.0,
-              "scrap": 0.05,
+              "scrap": 5.0,
               "factor": 48.0,
               "total_qty": 50.400000000000006
             }
@@ -4208,7 +4208,7 @@
               "item_name": "PC Makrolon 3206 Covestro Polymers Indonesia",
               "uom": "kg",
               "qty": 0.6883033154474388,
-              "scrap": 0.03,
+              "scrap": 3.0,
               "factor": 2.0,
               "total_qty": 1.417904829821724
             },
@@ -4217,7 +4217,7 @@
               "item_name": "PBT DH III Shanghai Dehong",
               "uom": "kg",
               "qty": 1.208221191653281,
-              "scrap": 0.05,
+              "scrap": 5.0,
               "factor": 2.0,
               "total_qty": 2.5372645024718903
             },
@@ -4226,7 +4226,7 @@
               "item_name": "Masterbatch PBT BU  Kasakata Kimia /Green SpectrumE",
               "uom": "kg",
               "qty": 0.02416442383306562,
-              "scrap": 0.1,
+              "scrap": 10.0,
               "factor": 1.0,
               "total_qty": 0.026580866216372186
             },
@@ -4235,7 +4235,7 @@
               "item_name": "Masterbatch PBT OG  Kasakata Kimia /Green SpectrumE kg USD",
               "uom": "kg",
               "qty": 0.02416442383306562,
-              "scrap": 0.1,
+              "scrap": 10.0,
               "factor": 1.0,
               "total_qty": 0.026580866216372186
             }
@@ -4287,7 +4287,7 @@
               "item_name": "Galvanized Steel Wire Ø 1.5mm TS1180 N/mm2",
               "uom": "km",
               "qty": 1.0,
-              "scrap": 0.01,
+              "scrap": 1.0,
               "factor": 1.0,
               "total_qty": 1.01
             },
@@ -4296,7 +4296,7 @@
               "item_name": "HDPE Black",
               "uom": "kg",
               "qty": 1.3002266595044756,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 4.0,
               "total_qty": 5.3049247707782605
             },
@@ -4305,7 +4305,7 @@
               "item_name": "Pelletized HDPE ex Crusher Black",
               "uom": "kg",
               "qty": 2.729227928601475,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 4.0,
               "total_qty": 11.13524994869402
             },
@@ -4314,7 +4314,7 @@
               "item_name": "Swell Yarn 1500D Nantong Siber",
               "uom": "kg",
               "qty": 0.2,
-              "scrap": 0.01,
+              "scrap": 1.0,
               "factor": 1.0,
               "total_qty": 0.202
             },
@@ -4323,7 +4323,7 @@
               "item_name": "Binding Yarn 2000 denier",
               "uom": "kg",
               "qty": 0.2733333333333333,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 3.0,
               "total_qty": 0.8363999999999999
             },
@@ -4332,7 +4332,7 @@
               "item_name": "Water Blocking Tape  25mm",
               "uom": "kg",
               "qty": 1.7,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 1.0,
               "total_qty": 1.734
             }
@@ -4384,7 +4384,7 @@
               "item_name": "Aramid Yarn 1610 dtex",
               "uom": "kg",
               "qty": 0.171,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 6.0,
               "total_qty": 1.0465200000000001
             },
@@ -4393,7 +4393,7 @@
               "item_name": "Ripcord Polyester 3000 denier",
               "uom": "kg",
               "qty": 0.3507,
-              "scrap": 0.01,
+              "scrap": 1.0,
               "factor": 2.0,
               "total_qty": 0.708414
             },
@@ -4402,7 +4402,7 @@
               "item_name": "HDPE Black",
               "uom": "kg",
               "qty": 39.90790280596343,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 1.0,
               "total_qty": 40.7060608620827
             },
@@ -4411,7 +4411,7 @@
               "item_name": "Marking Tape White MAG-8mm Mag Plastic",
               "uom": "kg",
               "qty": 0.23,
-              "scrap": 0.02,
+              "scrap": 2.0,
               "factor": 1.0,
               "total_qty": 0.2346
             },
