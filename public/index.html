@@ -5692,6 +5692,23 @@ function renderApprovalTrack(bom){
 let mbomGroups=[];
 let mbomSeq=0;
 
+// Cari Template Machine Line yang paling sesuai dengan daftar machine line pada groups BOM.
+// Skor = jumlah kemiripan terbaik tiap group terhadap line template, dibagi max(jml group, jml line template)
+// (template dengan line berlebih/kurang otomatis kalah). Return template atau null jika skor < 0.5.
+function findBestTemplate(groups){
+  const mls=(groups||[]).map(g=>g.machine_line).filter(Boolean);
+  if(!mls.length) return null;
+  let best=null,bestScore=0.5;
+  (DB.templates||[]).forEach(function(t){
+    const tl=(t.lines||[]).map(l=>l.machine_line);
+    if(!tl.length) return;
+    const sum=mls.reduce(function(a,ml){return a+Math.max.apply(null,tl.map(c=>mlSimilarity(ml,c)));},0);
+    const score=sum/Math.max(mls.length,tl.length);
+    if(score>bestScore){best=t;bestScore=score;}
+  });
+  return best;
+}
+
 // Handler saat template berubah di Master BOM form — generate groups dari template
 function onMBomTemplateChange(){
   const tplId = (ge('mbom_template_id')||{value:''}).value;
@@ -5699,12 +5716,58 @@ function onMBomTemplateChange(){
   if (!isNewForm || !tplId) return;
   const tpl = (DB.templates||[]).find(t=>t.id===tplId);
   if (!tpl) return;
-  const existingByMl={};
-  mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
-  mbomGroups=(tpl.lines||[]).map(function(l){
-    return existingByMl[l.machine_line]||{machine_line:l.machine_line,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
-  });
+  // Group lama dipetakan ke machine line template (exact, atau terdekat jika tidak ada di template)
+  mbomGroups=mapGroupsToTemplate(mbomGroups,(tpl.lines||[]).map(l=>l.machine_line));
   if(mbomGroups.length) renderMBomGroups();
+}
+
+// ── Pencocokan machine line terdekat ──
+// Normalisasi nama: buang isi kurung ("BUFFERING [Tube 2.2mm]" -> "BUFFERING"), huruf besar, hanya A-Z0-9 & spasi
+function normMl(s){
+  return String(s||'').replace(/[\[(].*?[\])]/g,' ').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+}
+// Skor kemiripan 0..1: sama persis=1, saling mengandung=0.9, selain itu Dice coefficient dari bigram huruf
+function mlSimilarity(a,b){
+  a=normMl(a); b=normMl(b);
+  if(!a||!b) return 0;
+  if(a===b) return 1;
+  if(a.indexOf(b)>=0||b.indexOf(a)>=0) return 0.9;
+  const bg=function(x){const m={};for(let i=0;i<x.length-1;i++){const k=x.substr(i,2);m[k]=(m[k]||0)+1;}return m;};
+  const A=bg(a),B=bg(b); let hit=0,ta=0,tb=0;
+  Object.keys(A).forEach(function(k){ta+=A[k];if(B[k])hit+=Math.min(A[k],B[k]);});
+  Object.keys(B).forEach(function(k){tb+=B[k];});
+  return (ta+tb)?2*hit/(ta+tb):0;
+}
+// Cari machine line di daftar kandidat yang paling mendekati 'name'; '' jika skor di bawah ambang (0.4)
+function findClosestMachineLine(name,candidates){
+  let best='',bestScore=0.4;
+  (candidates||[]).forEach(function(c){
+    const sc=mlSimilarity(name,c);
+    if(sc>bestScore){best=c;bestScore=sc;}
+  });
+  return best;
+}
+// Susun ulang groups mengikuti urutan machine line template.
+// - Group yang machine_line-nya ada di template dipakai apa adanya.
+// - Group yang TIDAK ada di template dipindah ke machine line template terdekat
+//   (jika slot tujuan sudah terisi, baris item-nya digabung ke group tujuan).
+// - Machine line template tanpa group dibuat kosong.
+function mapGroupsToTemplate(groups,tplMls){
+  const slot={};
+  (groups||[]).forEach(function(g){if(tplMls.indexOf(g.machine_line)>=0&&!slot[g.machine_line]) slot[g.machine_line]=g;});
+  (groups||[]).forEach(function(g){
+    if(slot[g.machine_line]===g) return;
+    const near=findClosestMachineLine(g.machine_line,tplMls);
+    if(!near) return; // tidak ada yang mendekati -> dibuang seperti perilaku semula
+    if(!slot[near]){g.machine_line=near;slot[near]=g;}
+    else{
+      slot[near].lines=(slot[near].lines||[]).concat(g.lines||[]);
+      slot[near].dlfohLines=(slot[near].dlfohLines||[]).concat(g.dlfohLines||[]);
+    }
+  });
+  return tplMls.map(function(ml){
+    return slot[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
+  });
 }
 
 // Populate template dropdown di Master BOM form
@@ -5839,11 +5902,8 @@ function onMBomProductCodeInput(val){
     const tpl = tplId ? (DB.templates||[]).find(t=>t.id===tplId) : null;
     const machineLines = tpl ? (tpl.lines||[]).map(l=>l.machine_line) : (ifgRec ? (ifgRec.machines||[]).map(m=>m.machine_line) : []);
     if(machineLines.length){
-      const existingByMl={};
-      mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
-      mbomGroups=machineLines.map(function(ml){
-        return existingByMl[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
-      });
+      // Machine line yang tidak ada di template dipetakan ke yang terdekat
+      mbomGroups=mapGroupsToTemplate(mbomGroups,machineLines);
       // Auto-set template_id di form header jika belum dipilih
       if(tplId){const tplSel=ge('mbom_template_id');if(tplSel&&!tplSel.value)tplSel.value=tplId;}
     }
@@ -7464,8 +7524,14 @@ function confirmUpload(){
       if(have.has(key)){skipped++;skippedReasons.push(b.fname+': Master BOM "'+b.description+'" sudah ada');return;}
       have.add(key); todo.push(b);
     });
+    // Pilih template machine line yang paling sesuai; group dipetakan ke line template (terdekat)
+    todo.forEach(b=>{
+      const tpl=findBestTemplate(b.groups);
+      b.template_id=tpl?tpl.id:'';
+      if(tpl) b.groups=mapGroupsToTemplate(b.groups,(tpl.lines||[]).map(l=>l.machine_line));
+    });
     todo.reduce((chain,b)=>chain.then(()=>API.masterbom.create({
-        product:'',product_code:'',no_spec:'',template_id:'',description:b.description,
+        product:'',product_code:'',no_spec:'',template_id:b.template_id||'',description:b.description,
         fiber_cnt:b.fiber_cnt,buffer_qty:b.buffer_qty,fiber_qty:b.fiber_qty,groups:b.groups
       }).then(()=>{added++;}).catch(e=>{skipped++;skippedReasons.push(b.fname+': '+(e&&e.message||'Gagal simpan'));})),
       Promise.resolve()).then(()=>{
