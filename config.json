@@ -3,5 +3,5 @@
   "port":     3306,
   "user":     "root",
   "password": "",
-  "database": "cogs_db"
+  "database": "ccsi_cogm"
 }
