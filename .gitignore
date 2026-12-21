@@ -1,0 +1,6 @@
+
+# Config & data per-environment (tidak di-commit)
+config.local.json
+data/sessions.json
+tmp/
+*.bak-*

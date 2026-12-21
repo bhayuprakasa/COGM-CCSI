@@ -11,6 +11,15 @@ if (fs.existsSync(CFG_PATH)) {
   catch(e) { console.warn('config.json error:', e.message); }
 }
 
+// Override lokal per-environment (TIDAK di-commit): config.local.json
+// Dipakai untuk kredensial DB berbeda di server live vs dev, sehingga
+// 'git pull' tidak pernah bentrok dengan config.json milik repo.
+const LOCAL_PATH = path.join(__dirname, '..', 'config.local.json');
+if (fs.existsSync(LOCAL_PATH)) {
+  try { Object.assign(cfg, JSON.parse(fs.readFileSync(LOCAL_PATH,'utf8'))); }
+  catch(e) { console.warn('config.local.json error:', e.message); }
+}
+
 let pool = null;
 
 async function getPool() {
