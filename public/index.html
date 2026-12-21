@@ -5695,6 +5695,8 @@ let mbomSeq=0;
 // Samakan nama machine line tiap group dengan Master Machine Line (KAP_MACHINE_LINES).
 // "BUFFERING [Tube 2.2mm]" -> "Buffering". Group yang berakhir di line yang sama digabung (item-nya disatukan).
 // Nama yang tidak mirip master apa pun dibiarkan. Return groups baru; 'renamed' diisi daftar perubahan nama.
+// Machine line yang bila muncul beberapa kali di file harus dipecah (tidak digabung): Jacketing / Sheathing.
+function isSplitLine(ml){return /jacket|sheath/i.test(String(ml||''));}
 function mapGroupsToMasterLines(groups,renamed){
   const out=[],byMl={};
   (groups||[]).forEach(function(g){
@@ -5702,8 +5704,10 @@ function mapGroupsToMasterLines(groups,renamed){
     const near=exact||findClosestMachineLine(g.machine_line,KAP_MACHINE_LINES);
     const ml=near||g.machine_line;
     if(near&&near!==g.machine_line&&renamed) renamed.push(g.machine_line+' → '+near);
-    if(byMl[ml]){byMl[ml].lines=(byMl[ml].lines||[]).concat(g.lines||[]);return;}
-    g.machine_line=ml; byMl[ml]=g; out.push(g);
+    // JACKETING#1, #2, #3 di file = proses terpisah (tiap pass punya bahan sendiri) -> JANGAN digabung,
+    // tetap jadi group sendiri-sendiri walau nama master-nya sama (mis. #1 & #3 -> "Jacketing").
+    if(byMl[ml]&&!isSplitLine(ml)){byMl[ml].lines=(byMl[ml].lines||[]).concat(g.lines||[]);return;}
+    g.machine_line=ml; byMl[ml]=byMl[ml]||g; out.push(g);
   });
   return out;
 }
@@ -5766,24 +5770,29 @@ function findClosestMachineLine(name,candidates){
 // Susun ulang groups mengikuti urutan machine line template.
 // - Group yang machine_line-nya ada di template dipakai apa adanya.
 // - Group yang TIDAK ada di template dipindah ke machine line template terdekat
-//   (jika slot tujuan sudah terisi, baris item-nya digabung ke group tujuan).
+//   (jika slot tujuan sudah terisi, baris item-nya digabung ke group tujuan; KECUALI Jacketing: dipecah,
+//   disisipkan sebagai group tersendiri tepat setelah slot-nya).
 // - Machine line template tanpa group dibuat kosong.
 function mapGroupsToTemplate(groups,tplMls){
-  const slot={};
+  const slot={}, extra={};   // extra[ml] = group jacketing tambahan (dipecah) yang disisipkan tepat setelah slot ml
   (groups||[]).forEach(function(g){if(tplMls.indexOf(g.machine_line)>=0&&!slot[g.machine_line]) slot[g.machine_line]=g;});
   (groups||[]).forEach(function(g){
     if(slot[g.machine_line]===g) return;
     const near=findClosestMachineLine(g.machine_line,tplMls);
     if(!near) return; // tidak ada yang mendekati -> dibuang seperti perilaku semula
     if(!slot[near]){g.machine_line=near;slot[near]=g;}
+    else if(isSplitLine(near)){g.machine_line=near;(extra[near]=extra[near]||[]).push(g);}  // pecah, jangan gabung
     else{
       slot[near].lines=(slot[near].lines||[]).concat(g.lines||[]);
       slot[near].dlfohLines=(slot[near].dlfohLines||[]).concat(g.dlfohLines||[]);
     }
   });
-  return tplMls.map(function(ml){
-    return slot[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
+  const res=[];
+  tplMls.forEach(function(ml){
+    res.push(slot[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1});
+    (extra[ml]||[]).forEach(function(g){res.push(g);});
   });
+  return res;
 }
 
 // Populate template dropdown di Master BOM form
