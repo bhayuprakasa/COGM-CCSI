@@ -789,6 +789,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       <div class="card-title"><span class="card-title-icon">$</span> Daftar Harga Item</div>
       <div style="display:flex;gap:.4rem;align-items:center">
         <!-- Tombol buka filter panel -->
+        <input class="finput" type="text" id="sb_price" placeholder="🔍 Cari..." oninput="searchPage('price',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('price')" id="fp_btn_price" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_price" style="display:none">0</span>
         </button>
@@ -857,6 +858,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">💱</span> Daftar Exchange Rate</div>
       <div style="display:flex;align-items:center;gap:.5rem">
+        <input class="finput" type="text" id="sb_exrate" placeholder="🔍 Cari..." oninput="searchPage('exrate',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('exrate')" id="fp_btn_exrate" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_exrate" style="display:none">0</span>
         </button>
@@ -963,6 +965,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🏭</span> Daftar DL-FOH Category</div>
       <div style="display:flex;gap:.4rem;align-items:center">
+        <input class="finput" type="text" id="sb_dlfoh" placeholder="🔍 Cari..." oninput="searchPage('dlfoh',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('dlfoh')" id="fp_btn_dlfoh" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_dlfoh" style="display:none">0</span>
         </button>
@@ -1174,6 +1177,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">🧵</span> Daftar Master Item FG</div>
       <div style="display:flex;gap:.4rem;align-items:center">
+        <input class="finput" type="text" id="sb_itemfg" placeholder="🔍 Cari..." oninput="searchPage('itemfg',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('itemfg')" id="fp_btn_itemfg" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_itemfg" style="display:none">0</span>
         </button>
@@ -1252,6 +1256,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">⚡</span> Daftar Master Route</div>
       <div style="display:flex;align-items:center;gap:.5rem">
+        <input class="finput" type="text" id="sb_kap" placeholder="🔍 Cari..." oninput="searchPage('kap',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('kap')" id="fp_btn_kap" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_kap" style="display:none">0</span>
         </button>
@@ -1351,6 +1356,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📐</span> Daftar Master BOM</div>
       <div style="display:flex;gap:.4rem;align-items:center">
+        <input class="finput" type="text" id="sb_masterbom" placeholder="🔍 Cari..." oninput="searchPage('masterbom',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('masterbom')" id="fp_btn_masterbom" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_masterbom" style="display:none">0</span>
         </button>
@@ -1470,6 +1476,7 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📋</span> Daftar COGS Calculated</div>
       <div style="display:flex;align-items:center;gap:.5rem">
+        <input class="finput" type="text" id="sb_bom" placeholder="🔍 Cari..." oninput="searchPage('bom',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
         <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('bom')" id="fp_btn_bom" data-tooltip="Buka panel filter data">
           🔧 Filter<span class="fp-badge" id="fp_badge_bom" style="display:none">0</span>
         </button>
@@ -1501,7 +1508,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
       </div>
     </div>
     <div class="ab-right">
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('history')" id="fp_btn_history" data-tooltip="Buka panel filter data">
+      <input class="finput" type="text" id="sb_history" placeholder="🔍 Cari..." oninput="searchPage('history',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('history')" id="fp_btn_history" data-tooltip="Buka panel filter data">
         🔧 Filter<span class="fp-badge" id="fp_badge_history" style="display:none">0</span>
       </button>
     </div>
@@ -2310,7 +2318,8 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
   <div class="card" id="cogs_list_card">
     <div class="card-head">
       <div class="card-title"><span class="card-title-icon">📊</span> Daftar COGS Summary</div>
-      <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('cogs')" id="fp_btn_cogs" data-tooltip="Buka panel filter data">
+      <input class="finput" type="text" id="sb_cogs" placeholder="🔍 Cari..." oninput="searchPage('cogs',this.value)" style="width:200px;height:28px;font-size:.75rem" data-tooltip="Cari: semua kata harus cocok, urutan bebas">
+        <button class="btn btn-ghost btn-sm" onclick="openFilterPanel('cogs')" id="fp_btn_cogs" data-tooltip="Buka panel filter data">
         🔧 Filter<span class="fp-badge" id="fp_badge_cogs" style="display:none">0</span>
       </button>
     </div>
@@ -3160,7 +3169,7 @@ function renderExrates(){try{
   const thead=document.getElementById('exrate_thead');
   if(thead) thead.innerHTML='<tr><th style="width:32px"></th>'+[col('exrate','cid')&&'<th>Currency ID</th>',col('exrate','rate')&&'<th>Rate Terbaru</th>',col('exrate','updated')&&'<th>Tanggal Update</th>',col('exrate','mby')&&'<th>Modified By</th>',col('exrate','mdt')&&'<th>Modified Date</th>',col('exrate','action')&&'<th>Aksi</th>'].filter(Boolean).join('')+'</tr>';
   const tbody=document.getElementById('exrate_tbody');
-  const rows=DB.exrates.filter(e=>!exrateFilter||e.currency_id.toLowerCase().includes(exrateFilter));
+  const rows=DB.exrates.filter(e=>_match(exrateFilter,e.currency_id));
   setText('exrate_count',DB.exrates.length);
   const span=COL_DEFS.exrate.filter(c=>colState.exrate[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">💱</div><p>Belum ada data exchange rate.</p></div></td></tr>`;return;}
@@ -3310,7 +3319,7 @@ function renderDlfoh(){try{
     +'</tr>';
   const tbody=document.getElementById('dlfoh_tbody');
   const rows=DB.dlfoh.filter(d=>{
-    if(dlfohFilter && !d.catid.toLowerCase().includes(dlfohFilter)) return false;
+    if(!_match(dlfohFilter,d.catid)) return false;
     if(dlfohTypeFilter.length && !dlfohTypeFilter.includes(d.type)) return false;
     if(dlfohSpFilter.length   && !dlfohSpFilter.includes(d.setup_proses||'')) return false;
     if(dlfohMlFilter.length   && !dlfohMlFilter.includes(d.machine_line||'')) return false;
@@ -3521,7 +3530,7 @@ function renderKap(){try{
     +(col('kap','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const tbody=document.getElementById('kap_tbody');
-  const rows=DB.kap.filter(k=>!kapFilter||(k.kapid.toLowerCase().includes(kapFilter)||(k.notes||'').toLowerCase().includes(kapFilter)));
+  const rows=DB.kap.filter(k=>_match(kapFilter,[k.kapid,k.notes]));
   setText('kap_count',DB.kap.length);
   const span=COL_DEFS.kap.filter(c=>colState.kap[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">⚡</div><p>Belum ada data kapasitas mesin.</p></div></td></tr>`;return;}
@@ -3684,11 +3693,7 @@ function renderTpl(){
   if(!tbody) return;
   const all=DB.templates||[];
   document.getElementById('tpl_count').textContent=all.length;
-  const data=all.filter(t=>!tplFilter||(
-    t.template_id.toLowerCase().includes(tplFilter)||
-    (t.template_name||'').toLowerCase().includes(tplFilter)||
-    (t.lines||[]).some(l=>(l.machine_line||'').toLowerCase().includes(tplFilter))
-  ));
+  const data=all.filter(t=>_match(tplFilter,[t.template_id,t.template_name].concat((t.lines||[]).map(l=>l.machine_line))));
   const span=COL_DEFS.template.filter(c=>colState.template[c.key]!==false).length;
   if(!data.length){
     tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">🔧</div><p>${tplFilter?'Tidak ada template yang cocok.':'Belum ada Template Machine Line.'}</p></div></td></tr>`;
@@ -3939,8 +3944,7 @@ function renderItemFg(){
     +(col('itemfg','action')?'<th>Aksi</th>':'')
     +'</tr>';
   const data = (DB.itemfg||[]).filter(r=>{
-    if (!ifgFilter) return true;
-    return (r.code||'').toLowerCase().includes(ifgFilter) || (r.name||'').toLowerCase().includes(ifgFilter);
+    return _match(ifgFilter,[r.code,r.name]);
   });
   document.getElementById('ifg_count').textContent = (DB.itemfg||[]).length;
   const tbody = document.getElementById('ifg_tbody');
@@ -5277,7 +5281,7 @@ function renderBom(){try{
   const tbody=document.getElementById('bom_tbody');
   const rows=DB.bom.filter(b=>{
     // Filter teks (BOM ID / product)
-    if(bomFilter&&!(b.bomid.toLowerCase().includes(bomFilter)||b.product.toLowerCase().includes(bomFilter))) return false;
+    if(!_match(bomFilter,[b.bomid,b.product])) return false;
     // Filter status — multi-select
     if(bomStatusFilter.length && !bomStatusFilter.includes(b.status||'draft')) return false;
     // Filter machine line — multi-select: lulus jika ada irisan
@@ -6284,7 +6288,7 @@ function renderMBom(){try{
   setText('mbom_count',DB.masterbom.length);
   const incompletedCount=DB.masterbom.filter(b=>b.is_incompleted).length;
   setText('mbom_incompleted_count',incompletedCount);
-  const rows=DB.masterbom.filter(b=>!mbomFilter||(b.bomid.toLowerCase().includes(mbomFilter)||b.product.toLowerCase().includes(mbomFilter)));
+  const rows=DB.masterbom.filter(b=>_match(mbomFilter,[b.bomid,b.product]));
   const span=COL_DEFS.masterbom.filter(c=>colState.masterbom[c.key]!==false).length;
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${span}"><div class="empty-state"><div class="es-icon">&#128208;</div><p>Belum ada Master BOM.</p></div></td></tr>`;return;}
   tbody.innerHTML=rows.map(b=>{
@@ -8493,7 +8497,7 @@ function renderHistory(){try{
   const tbody=document.getElementById('history_tbody');
   if(!tbody) return;
   const rows=DB.bomHistory.filter(b=>{
-    if(histFilter&&!(b.bomid.toLowerCase().includes(histFilter)||b.product.toLowerCase().includes(histFilter))) return false;
+    if(!_match(histFilter,[b.bomid,b.product])) return false;
     if(histStatusFilter.length && !histStatusFilter.includes(b.status||'draft')) return false;
     return true;
   });
@@ -10333,7 +10337,7 @@ function renderCogsList(){
   // Gunakan DB.cogs (dari API) jika tersedia, fallback ke localStorage
   var allDocs=(DB&&DB.cogs&&DB.cogs.length)?DB.cogs:cogsDocs;
   var rows=allDocs.filter(function(d){
-    if(cogsFilter&&!((d.name||'').toLowerCase().includes(cogsFilter)||(d.date||'').includes(cogsFilter))) return false;
+    if(!_match(cogsFilter,[d.name,d.date])) return false;
     // Filter tanggal dari panel
     if(cogsDateFrom&&(d.date||'')<cogsDateFrom) return false;
     if(cogsDateTo  &&(d.date||'')>cogsDateTo)   return false;
@@ -10986,8 +10990,7 @@ function renderItemPrices(){
 
   var rows=DB_itemPrices.filter(function(p){
     // Filter teks (item_code / item_name)
-    if(itemPriceFilter && !(p.item_code||'').toLowerCase().includes(itemPriceFilter)
-                       && !(p.item_name||'').toLowerCase().includes(itemPriceFilter)) return false;
+    if(!_match(itemPriceFilter,[p.item_code,p.item_name])) return false;
     // Filter UOM — multi-select: lulus jika array kosong atau nilai ada di array
     if(itemPriceUomFilter.length && !itemPriceUomFilter.includes((p.item_uom||p.uom||'').trim())) return false;
     // Filter Currency — multi-select
@@ -11602,15 +11605,15 @@ function geSaveAll(page) {
 
 // State filter per halaman — field array = multi-select, string = single value
 var FP_STATE = {
-  price:     { q:'', uom:[], currency:[], modified:[] },
-  exrate:    { q:'' },
-  dlfoh:     { q:'', type:[], sp:[], ml:[] },
-  itemfg:    { q:'' },
-  kap:       { q:'' },
-  masterbom: { q:'' },
-  bom:       { q:'', status:[], ml:[] },
-  history:   { q:'', status:[] },
-  cogs:      { q:'', date_from:'', date_to:'' }
+  price:     { uom:[], currency:[], modified:[] },
+  exrate:    {},
+  dlfoh:     { type:[], sp:[], ml:[] },
+  itemfg:    {},
+  kap:       {},
+  masterbom: {},
+  bom:       { status:[], ml:[] },
+  history:   { status:[] },
+  cogs:      { date_from:'', date_to:'' }
 };
 
 // Toggle nilai dalam array multi-select filter
@@ -11714,6 +11717,29 @@ document.addEventListener('click', function(e){
   }
 });
 
+
+// ══════════ SEARCH BAR (terpisah dari panel Filter) ══════════
+// _match: semua kata (dipisah spasi) harus ada di gabungan field, urutan bebas.
+// Contoh "color orange" cocok dengan "color ink orange" dan "orange color ink".
+function _match(q, fields){
+  if(!q) return true;
+  var hay = (Array.isArray(fields)?fields:[fields]).map(function(f){return (f||'')+'';}).join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(t){return hay.indexOf(t)!==-1;});
+}
+// Dipanggil oninput dari kolom search di header tiap tabel
+function searchPage(page, v){
+  v = (v||'').toLowerCase();
+  if(page==='price'){ itemPriceFilter=v; renderItemPrices(); }
+  else if(page==='exrate'){ exrateFilter=v; renderExrates(); }
+  else if(page==='dlfoh'){ dlfohFilter=v; renderDlfoh(); }
+  else if(page==='itemfg'){ ifgFilter=v; renderItemFg(); }
+  else if(page==='kap'){ kapFilter=v; renderKap(); }
+  else if(page==='masterbom'){ mbomFilter=v; renderMBom(); }
+  else if(page==='bom'){ bomFilter=v; renderBom(); }
+  else if(page==='history'){ histFilter=v; renderHistory(); }
+  else if(page==='cogs'){ cogsFilter=v; renderCogsList(); }
+}
+
 // Halaman yang sedang dibuka di panel
 var _fpPage = '';
 
@@ -11751,8 +11777,7 @@ function _fpBuildHTML(page) {
       {value:'gte7', label:'7 hari atau lebih'},
       {value:'gte30',label:'30 hari atau lebih'}
     ];
-    return '<div class="fp-section"><span class="fp-section-label">Cari Item</span>' +
-      '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.price.q=this.value" style="width:100%"></div>' +
+    return '' +
       (uoms.length ? '<div class="fp-section"><span class="fp-section-label">UOM</span>' +
         _fpCbList(uoms, 'FP_STATE.price.uom', s.uom, 'fp_ms_uom', 'Semua UOM') + '</div>' : '') +
       '<div class="fp-section"><span class="fp-section-label">Currency</span>' +
@@ -11763,14 +11788,12 @@ function _fpBuildHTML(page) {
 
   if(page==='exrate') {
     var s = FP_STATE.exrate;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Currency</span>' +
-      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.exrate.q=this.value" style="width:100%"></div>';
+    return '';
   }
 
   if(page==='dlfoh') {
     var s = FP_STATE.dlfoh;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Category</span>' +
-      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.dlfoh.q=this.value" style="width:100%"></div>' +
+    return '' +
       '<div class="fp-section"><span class="fp-section-label">Type</span>' +
         _fpCbList(['DL','FFOH','VFOH'], 'FP_STATE.dlfoh.type', s.type, 'fp_ms_dltype', 'Semua Type') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Proses / Setup</span>' +
@@ -11781,20 +11804,17 @@ function _fpBuildHTML(page) {
 
   if(page==='itemfg') {
     var s = FP_STATE.itemfg;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Item FG</span>' +
-      '<input class="finput" id="fp_q" placeholder="Ketik item code / nama..." value="'+_esc(s.q)+'" oninput="FP_STATE.itemfg.q=this.value" style="width:100%"></div>';
+    return '';
   }
 
   if(page==='kap') {
     var s = FP_STATE.kap;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Master Route</span>' +
-      '<input class="finput" id="fp_q" placeholder="Ketik untuk mencari..." value="'+_esc(s.q)+'" oninput="FP_STATE.kap.q=this.value" style="width:100%"></div>';
+    return '';
   }
 
   if(page==='masterbom') {
     var s = FP_STATE.masterbom;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Master BOM</span>' +
-      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.masterbom.q=this.value" style="width:100%"></div>';
+    return '';
   }
 
   if(page==='bom') {
@@ -11806,8 +11826,7 @@ function _fpBuildHTML(page) {
       {value:'rejected', label:'Rejected'},
       {value:'cancelled',label:'Cancelled'}
     ];
-    return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
-      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.bom.q=this.value" style="width:100%"></div>' +
+    return '' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
         _fpCbList(bomStatusItems, 'FP_STATE.bom.status', s.status, 'fp_ms_bomst', 'Semua Status') + '</div>' +
       '<div class="fp-section"><span class="fp-section-label">Machine Line</span>' +
@@ -11823,16 +11842,14 @@ function _fpBuildHTML(page) {
       {value:'rejected', label:'Rejected'},
       {value:'cancelled',label:'Cancelled'}
     ];
-    return '<div class="fp-section"><span class="fp-section-label">Cari BOM</span>' +
-      '<input class="finput" id="fp_q" placeholder="BOM ID / Product..." value="'+_esc(s.q)+'" oninput="FP_STATE.history.q=this.value" style="width:100%"></div>' +
+    return '' +
       '<div class="fp-section"><span class="fp-section-label">Status</span>' +
         _fpCbList(histStatusItems, 'FP_STATE.history.status', s.status, 'fp_ms_histst', 'Semua Status') + '</div>';
   }
 
   if(page==='cogs') {
     var s = FP_STATE.cogs;
-    return '<div class="fp-section"><span class="fp-section-label">Cari Nama</span>' +
-      '<input class="finput" id="fp_q" placeholder="Nama COGS Summary..." value="'+_esc(s.q)+'" oninput="FP_STATE.cogs.q=this.value" style="width:100%"></div>' +
+    return '' +
       '<div class="fp-sub"><div class="fp-sub-title">📅 Filter Tanggal</div>' +
       '<div class="fp-section"><span class="fp-section-label">Dari Tanggal</span>' +
       '<input class="finput" type="date" id="fp_date_from" value="'+_esc(s.date_from)+'" oninput="FP_STATE.cogs.date_from=this.value" style="width:100%"></div>' +
@@ -11922,40 +11939,31 @@ function applyFilterPanel() {
 function _fpApply(page) {
   var s = FP_STATE[page];
   if(page==='price') {
-    itemPriceFilter         = s.q.toLowerCase();
     itemPriceUomFilter      = s.uom.slice();      // array multi-select
     itemPriceCurrencyFilter = s.currency.slice();
     itemPriceModifiedFilter = s.modified.slice();
     renderItemPrices();
   } else if(page==='exrate') {
-    exrateFilter = s.q.toLowerCase();
     renderExrates();
   } else if(page==='dlfoh') {
-    dlfohFilter     = s.q.toLowerCase();
     dlfohTypeFilter = s.type.slice();
     dlfohSpFilter   = s.sp.slice();
     dlfohMlFilter   = s.ml.slice();
     renderDlfoh();
   } else if(page==='itemfg') {
-    ifgFilter = s.q.toLowerCase();
     renderItemFg();
   } else if(page==='kap') {
-    kapFilter = s.q.toLowerCase();
     renderKap();
   } else if(page==='masterbom') {
-    mbomFilter = s.q.toLowerCase();
     renderMBom();
   } else if(page==='bom') {
-    bomFilter       = s.q.toLowerCase();
     bomStatusFilter = s.status.slice();
     bomMlFilter     = s.ml.slice();
     renderBom();
   } else if(page==='history') {
-    histFilter       = s.q.toLowerCase();
     histStatusFilter = s.status.slice();
     renderHistory();
   } else if(page==='cogs') {
-    cogsFilter      = s.q.toLowerCase();
     cogsDateFrom    = s.date_from;
     cogsDateTo      = s.date_to;
     renderCogsList();
