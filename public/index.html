@@ -4715,7 +4715,7 @@ function renderBomLineRow(gIdx,lIdx,l){
     <tr data-g="${gIdx}" data-l="${lIdx}">
       <td>
         <div style="display:flex;gap:.2rem;align-items:center">
-          <input class="li-input bom-line-code" style="width:75px${fm?';background:var(--s2);color:var(--t3)':''}" value="${l.item_code||''}" placeholder="Code"
+          <input class="li-input bom-line-code" style="width:130px;min-width:130px${fm?';background:var(--s2);color:var(--t3)':''}" value="${l.item_code||''}" placeholder="Code"
             ${fm?'readonly':''} ${fm?'':(`oninput="onBomLineItemCode(${gIdx},${lIdx},this.value)"`)}>
           ${fm?'':(`<button class="btn btn-ghost" style="padding:.15rem .25rem;font-size:.62rem"
             onclick="setBomLineExtra(${gIdx},${lIdx});openSearchModal('item','__bc_${gIdx}_${lIdx}','__bn_${gIdx}_${lIdx}')">&#128269;</button>`)}
@@ -6085,7 +6085,7 @@ function renderMBomLineRow(gIdx,lIdx,l){
   l.total_qty=(l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100);
   return '<tr data-mg="'+gIdx+'" data-ml="'+lIdx+'">'
     +'<td><div style="display:flex;gap:.2rem;align-items:center">'
-    +'<input class="li-input mbom-line-code" style="width:80px" value="'+(l.item_code||'')+'" placeholder="Code" oninput="onMBomItemCode('+gIdx+','+lIdx+',this.value)">'
+    +'<input class="li-input mbom-line-code" style="width:130px;min-width:130px" value="'+(l.item_code||'')+'" placeholder="Code" oninput="onMBomItemCode('+gIdx+','+lIdx+',this.value)">'
     +'<button class="btn btn-ghost" style="padding:.15rem .25rem;font-size:.62rem" onclick="sm_extra={g:\'mbom\',gi:'+gIdx+',l:'+lIdx+'};openSearchModal(\'item\',\'__mbc_'+gIdx+'_'+lIdx+'\',\'__mbn_'+gIdx+'_'+lIdx+'\')">&#128269;</button>'
     +'<input type="hidden" id="__mbc_'+gIdx+'_'+lIdx+'" value="'+(l.item_code||'')+'">'
     +'<input type="hidden" id="__mbn_'+gIdx+'_'+lIdx+'" value="'+(l.item_name||'')+'"></div></td>'
