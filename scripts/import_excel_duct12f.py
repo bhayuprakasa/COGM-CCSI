@@ -246,7 +246,7 @@ else:
             mat_name = safe(r[1] if len(r)>1 else None)
             mat_code = safe(r[2] if len(r)>2 else None)
             uom      = safe(r[3] if len(r)>3 else "pcs")
-            scrap    = num(r[5] if len(r)>5 else 0)
+            scrap    = round(num(r[5] if len(r)>5 else 0) * 100, 6)  # Excel pecahan -> persen (sistem simpan %)
             qty      = num(r[6] if len(r)>6 else 0)
             factor   = num(r[7] if len(r)>7 else 1, 1)
             total_qty= num(r[8] if len(r)>8 else 0)
@@ -325,7 +325,7 @@ else:
             "item_name":  safe(all_rows[13][1]).strip(),
             "uom":        safe(all_rows[13][3]),
             "qty":        num(all_rows[13][6]),
-            "scrap":      num(all_rows[13][5]),
+            "scrap":      round(num(all_rows[13][5]) * 100, 6),  # pecahan -> persen
             "factor":     num(all_rows[13][7], 1),
             "total_qty":  num(all_rows[13][8]),
         }],

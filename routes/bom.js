@@ -58,6 +58,20 @@ function normalizeDlfoh(d) {
   };
 }
 
+// ── Parse file Excel BoM (.xls/.xlsx) -> kandidat Master BOM (belum disimpan) ──
+// Body = bytes file mentah (octet-stream); ?kind=cable|duct. Penyimpanan tetap lewat POST /masterbom
+// setelah user melihat preview di UI.
+const { parseWorkbook } = require('./bom_excel');
+router.post('/masterbom/parse-excel', requireEdit, express.raw({ type: () => true, limit: '30mb' }), (req, res) => {
+  try {
+    const kind = req.query.kind === 'duct' ? 'duct' : 'cable';
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'File kosong.' });
+    const results = parseWorkbook(req.body, kind);
+    if (!results.length) return res.status(422).json({ error: 'Tidak ada sheet BoM (header "Material Name / Material Code") di file ini.' });
+    res.json(results);
+  } catch (e) { res.status(422).json({ error: 'File Excel tidak bisa dibaca: ' + e.message }); }
+});
+
 // ── MASTER BOM ──
 router.get('/masterbom', requireAuth, async (req,res) => {
   try {
