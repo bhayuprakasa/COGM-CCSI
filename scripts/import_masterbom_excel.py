@@ -15,7 +15,7 @@ Format sheet yang dikenali (dicari otomatis, bukan posisi baris tetap):
   - "Loose Tube Qty" -> buffer_qty,  "Fiber /Tube" -> fiber_qty
   - Baris header tabel: Material name | Material Code | Unit | Scrap Amount | Qty | Factor | Total Qty
   - Baris judul HURUF BESAR (COLOURING, BUFFERING (Tube 1.9mm), ...) = awal machine line (group)
-  - Baris sebelum judul pertama (fiber natural) = group FIBER
+  - Baris sebelum judul pertama (fiber natural) = FIBER, digabung ke group COLOURING
 Aturan:
   - Customer & project TIDAK diimpor.
   - Baris tanpa kode material (judul sub-bagian / alternatif fiber) dilewati.
@@ -160,10 +160,16 @@ def parse_bom(rows, known_items, warn):
         g.update({"machine_id": "", "kap_id": "", "speed": 1, "kapPct": 100,
                   "dlLot": 1, "fohLot": 1, "dlfohLines": []})
     fiber = next((g for g in groups if g["machine_line"] == "FIBER"), None)
+    fiber_cnt = fiber["lines"][0]["item_code"] if fiber else ""   # simpan sebelum digabung
+    # Aturan: fiber digabung ke group COLOURING (fiber jadi baris pertama), bukan group sendiri
+    colour = next((g for g in groups if g["machine_line"].upper().startswith("COLOURING")), None)
+    if fiber and colour:
+        colour["lines"] = fiber["lines"] + colour["lines"]
+        groups.remove(fiber)
     return {
         "product": "",                               # field product ditiadakan
         "description": head.get("product", ""),      # nama produk -> description
-        "fiber_cnt": fiber["lines"][0]["item_code"] if fiber else "",
+        "fiber_cnt": fiber_cnt,
         "buffer_qty": head.get("buffer_qty", ""),
         "fiber_qty": head.get("fiber_qty", ""),
         "groups": groups,

@@ -4477,7 +4477,7 @@
       "fiber_qty": "2",
       "groups": [
         {
-          "machine_line": "FIBER",
+          "machine_line": "COLOURING",
           "lines": [
             {
               "item_code": "RMF 10105",
@@ -4488,19 +4488,7 @@
               "scrap_fix": 0,
               "factor": 2.0,
               "total_qty": 2.1
-            }
-          ],
-          "machine_id": "",
-          "kap_id": "",
-          "speed": 1,
-          "kapPct": 100,
-          "dlLot": 1,
-          "fohLot": 1,
-          "dlfohLines": []
-        },
-        {
-          "machine_line": "COLOURING",
-          "lines": [
+            },
             {
               "item_code": "RMO 10301",
               "item_name": "Color Ink Phichem BU Phichem kg USD",
@@ -4723,9 +4711,9 @@
       "no_spec": "",
       "template_id": "",
       "created_by": "import",
-      "created_dt": "21/12/2026 02.50.44",
+      "created_dt": "21/12/2026 02.58.20",
       "modified_by": "import",
-      "modified_dt": "21/12/2026 02.50.44"
+      "modified_dt": "21/12/2026 02.58.20"
     }
   ],
   "masterbom_groups": [],
