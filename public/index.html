@@ -6094,7 +6094,7 @@ function renderMBomLineRow(gIdx,lIdx,l){
     +'<td><input class="li-input mbom-line-qty" type="number" step="0.01" style="width:58px" value="'+(l.qty||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><input class="li-input mbom-line-scrap" type="number" step="0.01" style="width:50px" value="'+(l.scrap||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
     +'<td><input class="li-input mbom-line-factor" type="number" step="0.01" style="width:50px" value="'+(l.factor||1)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')"></td>'
-    +'<td><input class="li-input mbom-line-totalqty" style="width:75px" value="'+fmt_num((l.qty||0)*(l.factor||1),3)+'" readonly></td>'
+    +'<td><input class="li-input mbom-line-totalqty" style="width:75px" value="'+fmt_num(l.total_qty,3)+'" readonly></td>' // l.total_qty sudah termasuk scrap % (dihitung di atas)
     +'<td><input class="li-input mbom-line-scrapfix" type="number" step="0.01" style="width:60px" value="'+(l.scrap_fix||0)+'" oninput="recalcMBomLine('+gIdx+','+lIdx+')" title="Scrap nilai tetap (tidak mempengaruhi Total Qty)"></td>'
     +'<td><button class="btn btn-danger btn-xs" onclick="deleteMBomLine('+gIdx+','+lIdx+')">&#10005;</button></td>'
     +'</tr>';
