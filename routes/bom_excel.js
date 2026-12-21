@@ -68,7 +68,10 @@ function parseSheet(rows, kind) {
     if (name && !code && noNums) {
       // Judul section = huruf besar (bagian dalam kurung diabaikan): "BUFFERING (Tube 1.9mm)" tetap judul
       const outside = name.replace(/\(.*?\)/g, '');
-      if (/[A-Za-z]/.test(outside) && outside === outside.toUpperCase()) {
+      // Juga dikenali sebagai judul bila diawali nama machine line umum, walau tidak huruf besar semua
+      // (mis. "Buffering (Tube 2.2mm)"). Tanpa ini item Buffering ikut masuk ke grup sebelumnya (Colouring).
+      const isKnownLine = /^\s*(colou?ring|buffering|stranding|sz\s*stranding|rigid\s*strander|jacketing|sheathing|armou?ring|pipe\s*line)\b/i.test(outside);
+      if (isKnownLine || (/[A-Za-z]/.test(outside) && outside === outside.toUpperCase())) {
         // "(Tube 1.9mm)" -> "[Tube 1.9mm]" agar konsisten dengan nama machine line lama
         cur = { machine_line: name.replace(/\(/g, '[').replace(/\)/g, ']').replace(/\s+/g, ' ').trim(), lines: [] };
         groups.push(cur);
