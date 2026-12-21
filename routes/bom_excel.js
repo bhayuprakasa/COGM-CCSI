@@ -65,13 +65,14 @@ function parseSheet(rows, kind) {
     const name = str(r[0]), code = str(r[cCode]);
     if (!name && !code) continue;
     const noNums = str(cUnit !== undefined ? r[cUnit] : '') === '' && str(r[cQty]) === '';
-    if (name && !code && noNums) {
-      // Judul section = huruf besar (bagian dalam kurung diabaikan): "BUFFERING (Tube 1.9mm)" tetap judul
-      const outside = name.replace(/\(.*?\)/g, '');
-      // Juga dikenali sebagai judul bila diawali nama machine line umum, walau tidak huruf besar semua
-      // (mis. "Buffering (Tube 2.2mm)"). Tanpa ini item Buffering ikut masuk ke grup sebelumnya (Colouring).
-      const isKnownLine = /^\s*(colou?ring|buffering|stranding|sz\s*stranding|rigid\s*strander|jacketing|sheathing|armou?ring|pipe\s*line)\b/i.test(outside);
-      if (isKnownLine || (/[A-Za-z]/.test(outside) && outside === outside.toUpperCase())) {
+    if (name && !code) {
+      const outside = name.replace(/\(.*?\)/g, '');   // bagian dalam kurung diabaikan
+      // Judul dikenali dari nama machine line umum (huruf besar/kecil bebas, sel Unit/Qty boleh terisi),
+      // mis. "Buffering (Tube 2.2mm)". Tanpa ini item Buffering ikut masuk ke grup sebelumnya (Colouring).
+      const isKnownLine = /^\s*(colou?ring|buffering|loose\s*tube|stranding|sz\s*stranding|rigid\s*strander|jacketing|sheathing|armou?ring|pipe\s*line)\b/i.test(outside);
+      // Selain itu: judul = huruf besar semua dan baris tanpa angka (Unit & Qty kosong)
+      const isUpperTitle = noNums && /[A-Za-z]/.test(outside) && outside === outside.toUpperCase();
+      if (isKnownLine || isUpperTitle) {
         // "(Tube 1.9mm)" -> "[Tube 1.9mm]" agar konsisten dengan nama machine line lama
         cur = { machine_line: name.replace(/\(/g, '[').replace(/\)/g, ']').replace(/\s+/g, ' ').trim(), lines: [] };
         groups.push(cur);
