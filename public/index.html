@@ -5699,12 +5699,58 @@ function onMBomTemplateChange(){
   if (!isNewForm || !tplId) return;
   const tpl = (DB.templates||[]).find(t=>t.id===tplId);
   if (!tpl) return;
-  const existingByMl={};
-  mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
-  mbomGroups=(tpl.lines||[]).map(function(l){
-    return existingByMl[l.machine_line]||{machine_line:l.machine_line,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
-  });
+  // Group lama dipetakan ke machine line template (exact, atau terdekat jika tidak ada di template)
+  mbomGroups=mapGroupsToTemplate(mbomGroups,(tpl.lines||[]).map(l=>l.machine_line));
   if(mbomGroups.length) renderMBomGroups();
+}
+
+// ── Pencocokan machine line terdekat ──
+// Normalisasi nama: buang isi kurung ("BUFFERING [Tube 2.2mm]" -> "BUFFERING"), huruf besar, hanya A-Z0-9 & spasi
+function normMl(s){
+  return String(s||'').replace(/[\[(].*?[\])]/g,' ').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+}
+// Skor kemiripan 0..1: sama persis=1, saling mengandung=0.9, selain itu Dice coefficient dari bigram huruf
+function mlSimilarity(a,b){
+  a=normMl(a); b=normMl(b);
+  if(!a||!b) return 0;
+  if(a===b) return 1;
+  if(a.indexOf(b)>=0||b.indexOf(a)>=0) return 0.9;
+  const bg=function(x){const m={};for(let i=0;i<x.length-1;i++){const k=x.substr(i,2);m[k]=(m[k]||0)+1;}return m;};
+  const A=bg(a),B=bg(b); let hit=0,ta=0,tb=0;
+  Object.keys(A).forEach(function(k){ta+=A[k];if(B[k])hit+=Math.min(A[k],B[k]);});
+  Object.keys(B).forEach(function(k){tb+=B[k];});
+  return (ta+tb)?2*hit/(ta+tb):0;
+}
+// Cari machine line di daftar kandidat yang paling mendekati 'name'; '' jika skor di bawah ambang (0.4)
+function findClosestMachineLine(name,candidates){
+  let best='',bestScore=0.4;
+  (candidates||[]).forEach(function(c){
+    const sc=mlSimilarity(name,c);
+    if(sc>bestScore){best=c;bestScore=sc;}
+  });
+  return best;
+}
+// Susun ulang groups mengikuti urutan machine line template.
+// - Group yang machine_line-nya ada di template dipakai apa adanya.
+// - Group yang TIDAK ada di template dipindah ke machine line template terdekat
+//   (jika slot tujuan sudah terisi, baris item-nya digabung ke group tujuan).
+// - Machine line template tanpa group dibuat kosong.
+function mapGroupsToTemplate(groups,tplMls){
+  const slot={};
+  (groups||[]).forEach(function(g){if(tplMls.indexOf(g.machine_line)>=0&&!slot[g.machine_line]) slot[g.machine_line]=g;});
+  (groups||[]).forEach(function(g){
+    if(slot[g.machine_line]===g) return;
+    const near=findClosestMachineLine(g.machine_line,tplMls);
+    if(!near) return; // tidak ada yang mendekati -> dibuang seperti perilaku semula
+    if(!slot[near]){g.machine_line=near;slot[near]=g;}
+    else{
+      slot[near].lines=(slot[near].lines||[]).concat(g.lines||[]);
+      slot[near].dlfohLines=(slot[near].dlfohLines||[]).concat(g.dlfohLines||[]);
+    }
+  });
+  return tplMls.map(function(ml){
+    return slot[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
+  });
 }
 
 // Populate template dropdown di Master BOM form
@@ -5839,11 +5885,8 @@ function onMBomProductCodeInput(val){
     const tpl = tplId ? (DB.templates||[]).find(t=>t.id===tplId) : null;
     const machineLines = tpl ? (tpl.lines||[]).map(l=>l.machine_line) : (ifgRec ? (ifgRec.machines||[]).map(m=>m.machine_line) : []);
     if(machineLines.length){
-      const existingByMl={};
-      mbomGroups.forEach(function(g){existingByMl[g.machine_line]=g;});
-      mbomGroups=machineLines.map(function(ml){
-        return existingByMl[ml]||{machine_line:ml,machine_id:'',kap_id:'',lines:[],dlfohLines:[],prosesTime:0,setupTime:0,lengthQty:1,dlLot:1,fohLot:1};
-      });
+      // Machine line yang tidak ada di template dipetakan ke yang terdekat
+      mbomGroups=mapGroupsToTemplate(mbomGroups,machineLines);
       // Auto-set template_id di form header jika belum dipilih
       if(tplId){const tplSel=ge('mbom_template_id');if(tplSel&&!tplSel.value)tplSel.value=tplId;}
     }
