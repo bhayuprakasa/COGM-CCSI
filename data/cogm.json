@@ -4468,6 +4468,264 @@
           ]
         }
       ]
+    },
+    {
+      "product": "",
+      "description": "ADSS Cable  2F/1T SMF G652D",
+      "fiber_cnt": "RMF 10105",
+      "buffer_qty": "1",
+      "fiber_qty": "2",
+      "groups": [
+        {
+          "machine_line": "FIBER",
+          "lines": [
+            {
+              "item_code": "RMF 10105",
+              "item_name": "Fiber Natural G.652.D Non Corning*",
+              "uom": "km",
+              "qty": 1.0,
+              "scrap": 0.05,
+              "scrap_fix": 0,
+              "factor": 2.0,
+              "total_qty": 2.1
+            }
+          ],
+          "machine_id": "",
+          "kap_id": "",
+          "speed": 1,
+          "kapPct": 100,
+          "dlLot": 1,
+          "fohLot": 1,
+          "dlfohLines": []
+        },
+        {
+          "machine_line": "COLOURING",
+          "lines": [
+            {
+              "item_code": "RMO 10301",
+              "item_name": "Color Ink Phichem BU Phichem kg USD",
+              "uom": "kg",
+              "qty": 0.006600000000000001,
+              "scrap": 0.0,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.006600000000000001
+            },
+            {
+              "item_code": "RMO 10302",
+              "item_name": "Color Ink Phichem OG Phichem kg USD",
+              "uom": "kg",
+              "qty": 0.006600000000000001,
+              "scrap": 0.0,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.006600000000000001
+            }
+          ],
+          "machine_id": "",
+          "kap_id": "",
+          "speed": 1,
+          "kapPct": 100,
+          "dlLot": 1,
+          "fohLot": 1,
+          "dlfohLines": []
+        },
+        {
+          "machine_line": "BUFFERING [Tube 1.9mm]",
+          "lines": [
+            {
+              "item_code": "RMO 20300",
+              "item_name": "Filling Compound ITCOGEL T210/400N/K880/LT401 ITCO INDUSTRIES/unigel/Indore/Honghui",
+              "uom": "kg",
+              "qty": 1.05,
+              "scrap": 0.0,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 1.05
+            },
+            {
+              "item_code": "RMO 20200",
+              "item_name": "PC Makrolon 3206 Covestro Polymers Indonesia",
+              "uom": "kg",
+              "qty": 0.6883033154474388,
+              "scrap": 0.03,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.708952414910862
+            },
+            {
+              "item_code": "RMO 20100",
+              "item_name": "PBT DH III Shanghai Dehong",
+              "uom": "kg",
+              "qty": 1.208221191653281,
+              "scrap": 0.05,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 1.2686322512359451
+            },
+            {
+              "item_code": "RMO 20400",
+              "item_name": "Masterbatch PBT BU  Kasakata Kimia /Green SpectrumE",
+              "uom": "kg",
+              "qty": 0.02416442383306562,
+              "scrap": 0.1,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.026580866216372186
+            }
+          ],
+          "machine_id": "",
+          "kap_id": "",
+          "speed": 1,
+          "kapPct": 100,
+          "dlLot": 1,
+          "fohLot": 1,
+          "dlfohLines": []
+        },
+        {
+          "machine_line": "STRANDING [5el]",
+          "lines": [
+            {
+              "item_code": "RMO 33150",
+              "item_name": "CM  - FRP 1.5 mm  Coated Schuesheng km USD",
+              "uom": "km",
+              "qty": 1.0,
+              "scrap": 0.01,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 1.01
+            },
+            {
+              "item_code": "RMO 41280",
+              "item_name": "Pelletized HDPE",
+              "uom": "kg",
+              "qty": 2.737268346594,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 4.0,
+              "total_qty": 11.16805485410352
+            },
+            {
+              "item_code": "RMO 30115",
+              "item_name": "Swell Yarn (kg) 1500denier",
+              "uom": "kg",
+              "qty": 0.2,
+              "scrap": 0.01,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.202
+            },
+            {
+              "item_code": "RMO 30220",
+              "item_name": "Binding Yarn 2000 denier",
+              "uom": "kg",
+              "qty": 0.26666666666666666,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 3.0,
+              "total_qty": 0.8160000000000001
+            },
+            {
+              "item_code": "RMO 31125",
+              "item_name": "Water Blocking Tape 25mm",
+              "uom": "kg",
+              "qty": 1.7,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 1.734
+            }
+          ],
+          "machine_id": "",
+          "kap_id": "",
+          "speed": 1,
+          "kapPct": 100,
+          "dlLot": 1,
+          "fohLot": 1,
+          "dlfohLines": []
+        },
+        {
+          "machine_line": "JACKETING",
+          "lines": [
+            {
+              "item_code": "RMO 40300",
+              "item_name": "Aramid Yarn 1610 dtex",
+              "uom": "kg",
+              "qty": 0.17116011091505748,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 12.0,
+              "total_qty": 2.0949997576003034
+            },
+            {
+              "item_code": "RMO 40403",
+              "item_name": "Ripcord Polyester 3000 denier",
+              "uom": "kg",
+              "qty": 0.34965,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 2.0,
+              "total_qty": 0.7132860000000001
+            },
+            {
+              "item_code": "RMO 41200",
+              "item_name": "Black HDPE",
+              "uom": "kg",
+              "qty": 35.820188108818535,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 36.536591870994904
+            },
+            {
+              "item_code": "RMO 44101",
+              "item_name": "Marking Tape White MAG-8mm Mag Plastic",
+              "uom": "kg",
+              "qty": 0.23,
+              "scrap": 0.02,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.2346
+            },
+            {
+              "item_code": "RMO 45110",
+              "item_name": "Wooden Drum D11",
+              "uom": "unit",
+              "qty": 0.25,
+              "scrap": 0.0,
+              "scrap_fix": 0,
+              "factor": 1.0,
+              "total_qty": 0.25
+            },
+            {
+              "item_code": "RMO 481240",
+              "item_name": "Endcap GEC 001  Ø 12/4 mm Shanghai Belltronic pcs USD",
+              "uom": "pcs",
+              "qty": 1.0,
+              "scrap": 0.0,
+              "scrap_fix": 0,
+              "factor": 2.0,
+              "total_qty": 2.0
+            }
+          ],
+          "machine_id": "",
+          "kap_id": "",
+          "speed": 1,
+          "kapPct": 100,
+          "dlLot": 1,
+          "fohLot": 1,
+          "dlfohLines": []
+        }
+      ],
+      "id": "MBOMDOC-MBOM-0002",
+      "bomid": "MBOM-0002",
+      "product_code": "",
+      "no_spec": "",
+      "template_id": "",
+      "created_by": "import",
+      "created_dt": "21/12/2026 02.50.44",
+      "modified_by": "import",
+      "modified_dt": "21/12/2026 02.50.44"
     }
   ],
   "masterbom_groups": [],
@@ -4482,7 +4740,7 @@
     "item": 0,
     "price": 0,
     "kap": 0,
-    "masterbom": 0,
+    "masterbom": 2,
     "bom": 0
   },
   "_autoId": 0

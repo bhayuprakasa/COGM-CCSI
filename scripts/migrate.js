@@ -128,8 +128,8 @@ async function run() {
     for (const mb of data.masterbom) {
       try {
         // customer sudah di-DROP dari masterbom; product_code & no_spec ditambahkan via migration
-        await query(`INSERT IGNORE INTO masterbom (id,bomid,product,product_code,project,fiber_cnt,buffer_qty,fiber_qty,no_spec,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [safe(mb.id), safe(mb.bomid), safe(mb.product), safe(mb.product_code), safe(mb.project), safe(mb.fiber_cnt), safe(mb.buffer_qty), safe(mb.fiber_qty), safe(mb.no_spec), safe(mb.created_by), safe(mb.created_dt||mb.created||now()), safe(mb.modified_by), safe(mb.modified_dt||mb.updated||now())]);
+        await query(`INSERT IGNORE INTO masterbom (id,bomid,product,product_code,project,fiber_cnt,buffer_qty,fiber_qty,no_spec,description,created_by,created_dt,modified_by,modified_dt) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          [safe(mb.id), safe(mb.bomid), safe(mb.product), safe(mb.product_code), safe(mb.project), safe(mb.fiber_cnt), safe(mb.buffer_qty), safe(mb.fiber_qty), safe(mb.no_spec), safe(mb.description), safe(mb.created_by), safe(mb.created_dt||mb.created||now()), safe(mb.modified_by), safe(mb.modified_dt||mb.updated||now())]);
 
         for (let gi=0; gi<(mb.groups||[]).length; gi++) {
           const g = mb.groups[gi];
