@@ -6932,7 +6932,7 @@ async function processBomLayoutFiles(files){
 function showBomLayoutPreview(){
   const existing=new Set((DB.masterbom||[]).map(b=>(b.description||'').trim().toLowerCase()));
   const seen=new Set(); let importable=0;
-  ge('upload_preview_head').innerHTML='<tr><th>File</th><th>Deskripsi</th><th>Tube</th><th>Fiber/Tube</th><th>Machine Line (item)</th><th>Status</th></tr>';
+  ge('upload_preview_head').innerHTML='<tr><th>File</th><th>Deskripsi</th><th>Tube</th><th>Fiber/Tube</th><th>Machine Line (item)</th><th>Template</th><th>Status</th></tr>';
   ge('upload_preview_body').innerHTML=uploadParsedData.map(b=>{
     const key=(b.description||'').trim().toLowerCase();
     let status;
@@ -6946,8 +6946,11 @@ function showBomLayoutPreview(){
       status=w.length?'<span style="color:var(--yellow,#f59e0b)">⚠ '+escHtml(w.join(' | '))+'</span>':'✔ siap';
     }
     const ml=b.groups.map(g=>escHtml(g.machine_line)+' ('+g.lines.length+')').join(', ');
+    // Template Machine Line yang akan dipakai saat import (logika sama dengan confirmUpload: findBestTemplate)
+    const tpl=b.errors.length?null:findBestTemplate(b.groups);
+    const tplTxt=tpl?escHtml(tpl.template_id+' — '+tpl.template_name):'<span style="color:var(--t3)">— tidak cocok</span>';
     const td='<td style="font-size:.75rem">';
-    return '<tr>'+td+escHtml(b.fname)+'</td>'+td+escHtml(b.description||'—')+'</td>'+td+escHtml(b.buffer_qty||'—')+'</td>'+td+escHtml(b.fiber_qty||'—')+'</td>'+td+(ml||'—')+'</td>'+td+status+'</td></tr>';
+    return '<tr>'+td+escHtml(b.fname)+'</td>'+td+escHtml(b.description||'—')+'</td>'+td+escHtml(b.buffer_qty||'—')+'</td>'+td+escHtml(b.fiber_qty||'—')+'</td>'+td+(ml||'—')+'</td>'+td+tplTxt+'</td>'+td+status+'</td></tr>';
   }).join('');
   setText('upload_preview_count',uploadParsedData.length);
   setText('upload_preview_err','');
