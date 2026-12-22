@@ -4760,7 +4760,7 @@ function renderBomLineRow(gIdx,lIdx,l){
     <tr data-g="${gIdx}" data-l="${lIdx}">
       <td>
         <div style="display:flex;gap:.2rem;align-items:center">
-          <input class="li-input bom-line-code" style="width:130px;min-width:130px${fm?';background:var(--s2);color:var(--t3)':''}" value="${l.item_code||''}" placeholder="Code"
+          <input class="li-input bom-line-code" style="width:90px;min-width:90px${fm?';background:var(--s2);color:var(--t3)':''}" value="${l.item_code||''}" placeholder="Code"
             ${fm?'readonly':''} ${fm?'':(`oninput="onBomLineItemCode(${gIdx},${lIdx},this.value)"`)}>
           ${fm?'':(`<button class="btn btn-ghost" style="padding:.15rem .25rem;font-size:.62rem"
             onclick="setBomLineExtra(${gIdx},${lIdx});openSearchModal('item','__bc_${gIdx}_${lIdx}','__bn_${gIdx}_${lIdx}')">&#128269;</button>`)}
@@ -4768,8 +4768,8 @@ function renderBomLineRow(gIdx,lIdx,l){
           <input type="hidden" id="__bn_${gIdx}_${lIdx}" value="${l.item_name||''}">
         </div>
       </td>
-      <td><input class="li-input bom-line-name" style="width:105px" value="${l.item_name||''}" readonly></td>
-      <td><input class="li-input bom-line-uom" style="width:44px" value="${l.uom||''}" readonly></td>
+      <td><input class="li-input bom-line-name" style="width:190px" value="${l.item_name||''}" title="${l.item_name||''}" readonly></td>
+      <td><input class="li-input bom-line-uom" style="width:34px" value="${l.uom||''}" readonly></td>
       <td><input class="li-input bom-line-qtybase" style="width:70px" value="${fmt_num((l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100),3)}" readonly></td>
       <td><input class="li-input bom-line-scrapfix" type="number" step="0.01" style="width:60px" value="${l.scrap_fix||0}" oninput="recalcBomLine(${gIdx},${lIdx})" title="Scrap nilai tetap ditambahkan ke Qty"></td>
       <td><input class="li-input bom-line-totalqty" style="width:70px" value="${fmt_num((l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100)+(l.scrap_fix||0),3)}" readonly></td>
