@@ -3790,7 +3790,8 @@ function populateIfgBomRouteSelects(templateId, currentBomId, currentRouteId){
   boms.forEach(b=>{
     const opt = document.createElement('option');
     opt.value = b.id;
-    opt.textContent = b.bomid + ' — ' + (b.product||'');
+    // Label: BOM ID — Deskripsi (fallback ke nama product bila deskripsi kosong)
+    opt.textContent = b.bomid + ' — ' + (b.description || b.product || '');
     if (b.id === currentBomId || b.bomid === currentBomId) opt.selected = true;
     bomSel.appendChild(opt);
   });
