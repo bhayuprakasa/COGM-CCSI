@@ -6375,6 +6375,7 @@ function renderMBom(){try{
     +(col('masterbom','bomid')?'<th>BOM ID</th>':'')
     +(col('masterbom','spec')?'<th>No Spec</th>':'')
     +(col('masterbom','desc')?'<th>Deskripsi</th>':'')
+    +(col('masterbom','tpl')?'<th>Template</th>':'')
     +(col('masterbom','mlines')?'<th>Machine Lines</th>':'')
     +(col('masterbom','items')?'<th>Jumlah Item</th>':'')
     +(col('masterbom','status')?'<th>Status</th>':'')
@@ -6404,12 +6405,16 @@ function renderMBom(){try{
     const _ge=GE.mbom==='__all__'||GE.mbom===b.id;
     const _mbyV=b.modified_by||'&#8212;';
     const _mdtV=b.modified_dt||b.updated_dt||'';
+    // Template Machine Line: b.template_id = id internal -> cari di DB.templates untuk tampilkan template_id + nama
+    const _tpl=(DB.templates||[]).find(t=>t.id===b.template_id);
+    const _tplV=_tpl?'<span class="badge badge-blue" style="font-size:.65rem">'+geEsc(_tpl.template_id)+'</span> <span class="muted" style="font-size:.72rem">'+geEsc(_tpl.template_name||'')+'</span>':'&#8212;';
     return '<tr'+(_ge?' class="ge-row"':'')+'>'
       +'<td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" '+(isSelected('masterbom',b.id)?'checked':'')+' onchange="toggleRowSelect(\'masterbom\',\''+b.id+'\',this.checked)"></td>'
       +(col('masterbom','bomid')?'<td><span class="run-num">'+b.bomid+'</span></td>':'')
       +(col('masterbom','spec')?'<td class="muted">'+(b.no_spec||'&#8212;')+'</td>':'')
       +(col('masterbom','desc')?'<td>'+(b.description?geEsc(b.description):'&#8212;')
            +(_ge?'<input type="hidden" id="ge_mb_prod_'+b.id+'" value="'+geEsc(b.product)+'">':'')+'</td>':'')
+      +(col('masterbom','tpl')?'<td>'+_tplV+'</td>':'')
       +(col('masterbom','mlines')?'<td>'+mlines.map(ml=>mlBadge(ml)).join(' ')+'</td>':'')
       +(col('masterbom','items')?'<td style="text-align:center"><span class="badge badge-amber">'+itemCount+' item</span></td>':'')
       +(col('masterbom','status')?(b.is_incompleted
@@ -9129,6 +9134,7 @@ const COL_DEFS = {
     {key:'bomid',   label:'BOM ID',       always:true},
     {key:'spec',    label:'No Spec'},
     {key:'desc',    label:'Deskripsi'},
+    {key:'tpl',     label:'Template'},
     {key:'mlines',  label:'Machine Lines'},
     {key:'items',   label:'Jumlah Item'},
     {key:'status',  label:'Status'},
