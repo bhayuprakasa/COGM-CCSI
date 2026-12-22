@@ -6325,7 +6325,7 @@ function viewMBomDetail(id){try{
           grpsHtml+='<td style="padding:.3rem .5rem;text-align:right">'+fmt_num(l.qty,3)+'</td>';
           grpsHtml+='<td style="padding:.3rem .5rem;text-align:right">'+fmt_num(l.scrap,3)+'%</td>';
           grpsHtml+='<td style="padding:.3rem .5rem;text-align:right">'+fmt_num(l.factor,3)+'</td>';
-          grpsHtml+='<td style="padding:.3rem .5rem;text-align:right;font-weight:600;color:var(--cyan)">'+fmt_num((l.qty||0)*(l.factor||1),3)+'</td>';
+          grpsHtml+='<td style="padding:.3rem .5rem;text-align:right;font-weight:600;color:var(--cyan)">'+fmt_num((l.qty||0)*(l.factor||1)*(1+(l.scrap||0)/100),3)+'</td>'; // Total Qty = qty × factor × (1 + scrap%), sama dengan form edit (recalcMBomLine)
           grpsHtml+='<td style="padding:.3rem .5rem;text-align:right">'+fmt_num(l.scrap_fix||0,3)+'</td>';
           grpsHtml+='</tr>';
         });
