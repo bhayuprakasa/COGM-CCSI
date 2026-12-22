@@ -2930,12 +2930,19 @@ function selectSearchResult(code,name){
       if(codeEl) codeEl.value=code;
       const nameEl=document.getElementById('bom_product');
       if(nameEl) nameEl.value=name;
-      // Auto-fill Loose Tube Qty dan Fiber/Tube dari Master FG
-      const fgRec=DB_fgItems.find(p=>p.code===code);
-      if(fgRec){
-        const lt=ge('bom_fiber_cnt'); if(lt) lt.value=fgRec.loose_tube_qty||0;
-        const ft=ge('bom_buffer_qty'); if(ft) ft.value=fgRec.fiber_qty||0;
-      }
+      // Auto-fill Loose Tube Qty dan Fiber/Tube dari Master FG (case-insensitive)
+      // Dibungkus fungsi agar bisa dipanggil ULANG setelah onMasterBomSelect,
+      // karena onMasterBomSelect menimpa field ini dengan nilai Master BOM (sering kosong).
+      const applyFgFields=()=>{
+        if(nameEl) nameEl.value=name; // pastikan Product Name tidak ter-reset
+        const uc=(code||'').toUpperCase();
+        const fgRec=(DB_fgItems||[]).find(p=>(p.code||'').toUpperCase()===uc);
+        if(fgRec){
+          const lt=ge('bom_fiber_cnt'); if(lt) lt.value=parseInt(fgRec.loose_tube_qty)||0;
+          const ft=ge('bom_buffer_qty'); if(ft) ft.value=parseInt(fgRec.fiber_qty)||0;
+        }
+      };
+      applyFgFields();
       // Auto-load Master BOM dan Master Route dari DB.itemfg yang direlasikan ke Item FG ini
       const ifgRec=(DB.itemfg||[]).find(r=>r.code===code);
       if(ifgRec){
@@ -2950,6 +2957,8 @@ function selectSearchResult(code,name){
           const kapRec=(DB.kap||[]).find(k=>k.id===ifgRec.master_route_id||k.kapid===ifgRec.master_route_id||String(k.id)===String(ifgRec.master_route_id));
           if(kapRec) onMasterRouteSelect(kapRec.kapid);
         }
+        // Terapkan ulang nilai dari Master FG (menimpa hasil onMasterBomSelect yang kosong)
+        applyFgFields();
       } else {
         // Item FG belum dikonfigurasi Master BOM/Route — reset groups
         bomGroups=[];
@@ -6488,12 +6497,13 @@ function onMasterBomSelect(mbomId){
   if(!rec){toast('Master BOM tidak ditemukan.','error');return;}
   // Fill header fields (except Price ID, Customer, Project, Length Qty)
   setVal('bom_master_bom_id',rec.bomid);
-  setVal('bom_product',rec.product||'');
+  // Jangan timpa nilai yang sudah terisi (mis. dari Master FG) dengan string kosong
+  if(rec.product) setVal('bom_product',rec.product);
   setVal('bom_customer',rec.customer||'');  // boleh diubah user
   setVal('bom_project',rec.project||'');   // boleh diubah user
-  // Loose Tube Qty dan Fiber/Tube selalu readonly, hanya diisi dari Master BOM
-  setVal('bom_fiber_cnt',rec.fiber_cnt||'');
-  setVal('bom_buffer_qty',rec.buffer_qty||'');
+  // Loose Tube Qty dan Fiber/Tube: isi dari Master BOM hanya jika ada nilainya
+  if(rec.fiber_cnt) setVal('bom_fiber_cnt',rec.fiber_cnt);
+  if(rec.buffer_qty) setVal('bom_buffer_qty',rec.buffer_qty);
   // bom_fiber_qty = Length Qty — diisi user, tidak diambil dari master BOM
 
   // Rebuild bomGroups from master BOM groups
