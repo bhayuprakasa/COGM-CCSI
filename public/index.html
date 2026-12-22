@@ -3763,8 +3763,9 @@ function renderIfgTemplateMachines(templateId){
   const tpl = (DB.templates||[]).find(t => t.id === templateId);
   if (!tpl) return;
   (tpl.lines||[]).forEach(l=>{
+    // Pakai badge berwarna per machine line (sama seperti di BOM/Route)
     const span = document.createElement('span');
-    span.className = 'badge badge-teal';
+    span.className = 'badge ' + mlBadgeClass(l.machine_line);
     span.style.cssText = 'font-size:.7rem;padding:.2rem .6rem';
     span.textContent = l.machine_line;
     container.appendChild(span);
