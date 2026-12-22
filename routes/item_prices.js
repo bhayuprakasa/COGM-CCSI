@@ -43,7 +43,8 @@ router.get('/item-prices/:itemCode/logs', requireAuth, async (req,res) => {
 router.post('/item-prices', requireEdit, async (req,res) => {
   try {
     const {item_code, item_name, uom, currency, price, hedging, landed, note,
-           loose_tube_qty, fiber_per_tube_qty, keterangan, material_type} = req.body;
+           loose_tube_qty, fiber_per_tube_qty, keterangan, material_type,
+           qty_conversion, uom_conversion} = req.body;
     if(!item_code) return res.status(400).json({error:'Item Code wajib.'});
 
     // Tolak jika item_code sudah ada — gunakan PUT untuk update
@@ -62,11 +63,13 @@ router.post('/item-prices', requireEdit, async (req,res) => {
     await query(`INSERT INTO item_prices
       (item_code,item_name,uom,currency,price,hedging,landed,
        loose_tube_qty,fiber_per_tube_qty,total_fiber_qty,keterangan,material_type,
+       qty_conversion,uom_conversion,
        created_by,created_dt,modified_by,modified_dt)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [item_code, item_name||'', uom||'', currency||'USD', parseFloat(price)||0, parseFloat(hedging)||0,
        parseFloat(landed)||0,
        looseTube, fiberPerTube, totalFiber, keterangan||'', matType,
+       parseFloat(qty_conversion)||0, (uom_conversion||'').trim(),
        who(req), now(), who(req), now()]);
 
     // Log first entry
@@ -85,7 +88,8 @@ router.post('/item-prices', requireEdit, async (req,res) => {
 router.put('/item-prices/:itemCode', requireEdit, async (req,res) => {
   try {
     const {item_name, uom, currency, price, hedging, landed, note,
-           loose_tube_qty, fiber_per_tube_qty, new_item_code, keterangan, material_type} = req.body;
+           loose_tube_qty, fiber_per_tube_qty, new_item_code, keterangan, material_type,
+           qty_conversion, uom_conversion} = req.body;
     let item_code = req.params.itemCode;
 
     // Rename item_code jika new_item_code berbeda dari yang sekarang
@@ -136,15 +140,21 @@ router.put('/item-prices/:itemCode', requireEdit, async (req,res) => {
       ? (['fiber','other'].includes(material_type) ? material_type : 'other')
       : (existing.material_type||'other');
 
+    // Konversi UOM — gunakan nilai lama jika tidak dikirim; 0/kosong = tanpa konversi
+    const newQtyConv = qty_conversion!=null ? (parseFloat(qty_conversion)||0) : (parseFloat(existing.qty_conversion)||0);
+    const newUomConv = uom_conversion!=null ? String(uom_conversion).trim() : (existing.uom_conversion||'');
+
     // Update — termasuk fiber spec, keterangan, dan material_type
     await query(`UPDATE item_prices SET
       item_name=?, uom=?, currency=?, price=?, hedging=?, landed=?,
       loose_tube_qty=?, fiber_per_tube_qty=?, total_fiber_qty=?, keterangan=?, material_type=?,
+      qty_conversion=?, uom_conversion=?,
       modified_by=?, modified_dt=? WHERE item_code=?`,
       [item_name!=null ? item_name : existing.item_name||'',
        uom!=null       ? uom       : existing.uom||'',
        newCurrency, newPrice, newHedging, newLanded,
        newLooseTube, newFiberPerTube, newTotalFiber, newKeterangan, newMatType,
+       newQtyConv, newUomConv,
        who(req), now(), item_code]);
 
     res.json({ok:true});
@@ -166,10 +176,11 @@ const TEMPLATES = {
     filename: 'template_itemprice.csv',
     delimiter: ';', // Excel Indonesia default: titik koma, bukan koma
     rows: [
-      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
-      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3',''],
-      ['RMO 10200','other','Loose Tube','km','USD','22','3','9',''],
-      ['RMO 20200','other','Jelly Compound','kg','IDR','39500','0','0',''],
+      // QtyConversion & UOMConversion opsional: kosongkan jika item tidak perlu konversi
+      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','QtyConversion','UOMConversion'],
+      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3','','',''],
+      ['RMO 10200','other','Loose Tube','km','USD','22','3','9','','',''],
+      ['RMO 20200','other','Jelly Compound','drum','IDR','7900000','0','0','','200','kg'],
     ],
   },
   dlfoh: {
@@ -245,13 +256,14 @@ router.get('/item-prices/export', requireAuth, async (req,res) => {
   try {
     const prices = await query(`SELECT * FROM item_prices ORDER BY item_code`);
     const headers = ['ItemCode','ItemName','UOM','Currency','Price','Hedging','Landed',
-                     'Keterangan','LooseTubeQty','FiberPerTubeQty','MaterialType'];
+                     'Keterangan','LooseTubeQty','FiberPerTubeQty','MaterialType','QtyConversion','UOMConversion'];
     const delim = ';'; // delimiter titik koma agar Excel Indonesia tidak salah baca
     const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
     const rows = [headers.map(esc).join(delim)];
     prices.forEach(p => {
       rows.push([p.item_code,p.item_name,p.uom,p.currency,p.price,p.hedging,p.landed,
-                 p.keterangan,p.loose_tube_qty,p.fiber_per_tube_qty,p.material_type||'other']
+                 p.keterangan,p.loose_tube_qty,p.fiber_per_tube_qty,p.material_type||'other',
+                 p.qty_conversion||'',p.uom_conversion||'']
         .map(esc).join(delim));
     });
     const csv = '﻿' + rows.join('\r\n'); // BOM UTF-8 untuk Excel
