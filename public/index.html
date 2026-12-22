@@ -3526,6 +3526,7 @@ function renderKap(){try{
     +(col('kap','kapid')?'<th>Kap. ID</th>':'')
     +(col('kap','created')?'<th>Created</th>':'')
     +(col('kap','desc')?'<th>Deskripsi</th>':'')
+    +(col('kap','tpl')?'<th>Template</th>':'')
     +(col('kap','lines')?'<th>Lines</th>':'')
     +(col('kap','mby')?'<th>Modified By</th>':'')
     +(col('kap','mdt')?'<th>Modified Date</th>':'')
@@ -3544,11 +3545,15 @@ function renderKap(){try{
     var linesSummary=klines.length?klines.map(function(l){
       return mlBadge(l.machine_line,'font-size:.65rem');
     }).join(' '):'<span class="muted">—</span>';
+    // Template Machine Line: k.template_id = id internal -> cari di DB.templates
+    const _tpl=(DB.templates||[]).find(t=>t.id===k.template_id);
+    const _tplV=_tpl?`<span class="badge badge-blue" style="font-size:.65rem">${geEsc(_tpl.template_id)}</span> <span class="muted" style="font-size:.72rem">${geEsc(_tpl.template_name||'')}</span>`:'<span class="muted">—</span>';
     return`<tr${_ge?' class="ge-row"':''}>
       <td style="text-align:center;width:32px"><input type="checkbox" class="sa-cb" ${isSelected('kap',k.id)?' checked':''} onchange="toggleRowSelect('kap','${k.id}',this.checked)"></td>
     ${col('kap','kapid')?`<td><span class="run-num">${k.kapid}</span></td>`:''}
     ${col('kap','created')?`<td class="muted mono" style="font-size:.7rem;white-space:nowrap">${k.created_dt||k.created||'—'}</td>`:''}
     ${col('kap','desc')?`<td style="font-size:.8rem;color:var(--t2)">${k.notes||'<span class="muted">—</span>'}</td>`:''}
+    ${col('kap','tpl')?`<td>${_tplV}</td>`:''}
     ${col('kap','lines')?`<td style="font-size:.72rem">${linesSummary}</td>`:''}
     ${col('kap','mby')?`<td class="muted" style="font-size:.72rem">${k.modified_by||'—'}</td>`:''}
     ${col('kap','mdt')?`<td style="font-size:.72rem">${modifiedAgeBadge(k.modified_dt||k.updated_dt)}</td>`:''}
@@ -9125,6 +9130,7 @@ const COL_DEFS = {
     {key:'kapid',   label:'Kap. ID',      always:true},
     {key:'created', label:'Created',      defvis:false},
     {key:'desc',    label:'Deskripsi'},
+    {key:'tpl',     label:'Template'},
     {key:'lines',   label:'Lines'},
     {key:'mby',     label:'Modified By'},
     {key:'mdt',     label:'Modified Date'},
