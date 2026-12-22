@@ -4472,6 +4472,13 @@ function viewHistoryBomFull(id){try{
           setup:parseFloat(dl.setup)||0,factor:parseFloat(dl.factor)||1,
           total_hour:parseFloat(dl.total_hour)||0,total_cost:parseFloat(dl.total_cost)||0};
       });
+      // FIX: derive prosesTime & setupTime dari dlfoh tersimpan (sama seperti openBomForm).
+      // Tanpa ini prosesTime/setupTime = undefined → recalcGroupDlfoh() menimpa index/setup
+      // dengan 0 sehingga Hour, Total Cost, dan Total DL-FOH tampil 0 di COGS Approved.
+      var _fdl=g.dlfohLines[0];
+      if(_fdl){g.prosesTime=_fdl.index;g.setupTime=_fdl.setup;}
+      // Kunci nilai snapshot approved: jangan ditimpa oleh recalc dari prosesTime/setupTime/lengthQty
+      g.dlfohLines.forEach(function(dl){dl.index_manual=true;dl.setup_manual=true;dl.factor_manual=true;});
     });
     bomUsdRate=getLatestRate('USD')||parseFloat(bom.usd_rate_snapshot);
 
