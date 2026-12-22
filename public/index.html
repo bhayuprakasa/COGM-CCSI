@@ -780,6 +780,18 @@ tr.ge-row>td{background:rgba(34,211,238,.04)!important;border-top:1px solid rgba
           <input class="finput" id="ip_keterangan" placeholder="Keterangan / catatan tambahan (opsional)" style="width:100%">
         </div>
       </div>
+      <!-- Konversi UOM (opsional) — isi hanya untuk item yang UOM harganya beda dengan UOM BOM.
+           Di COGS: harga = Price / Qty Conversion, UOM tampil = UOM Conversion -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem">
+        <div class="form-group">
+          <div class="flabel">Qty Conversion</div>
+          <input class="finput" type="number" id="ip_qty_conversion" placeholder="Kosong = tanpa konversi" step="any" min="0">
+        </div>
+        <div class="form-group">
+          <div class="flabel">UOM Conversion</div>
+          <input class="finput" id="ip_uom_conversion" placeholder="Contoh: KG (UOM setelah konversi)">
+        </div>
+      </div>
     </div>
   </div>
 
@@ -4737,7 +4749,8 @@ function renderBomGroups(){
           const ip=DB_itemPrices.find(p=>p.item_code===l.item_code);
           if(ip && (parseFloat(ip.price)||0)>0){
             l.currency=ip.currency||l.currency||'USD';
-            l.price=parseFloat(ip.price)||0;
+            l.price=ipConvPrice(ip); // sudah dibagi qty_conversion bila ada
+            if(ipConvActive(ip)) l.uom=ipConvUom(ip);
             l.hedging=parseFloat(ip.hedging)||0;
             l.landed=parseFloat(ip.landed)||0;
             if(row){
@@ -5085,6 +5098,12 @@ function recalcAllGroups(){
 
 function recalcBomTotal(){ recalcAllGroups(); }
 
+// Konversi UOM item price (opsional per item): qty_conversion>0 DAN uom_conversion terisi → berlaku.
+// Harga untuk COGS = price / qty_conversion; UOM tampil = uom_conversion. Selain itu: apa adanya.
+function ipConvActive(ip){return !!ip && (parseFloat(ip.qty_conversion)||0)>0 && !!(ip.uom_conversion||'').trim();}
+function ipConvPrice(ip){var p=parseFloat(ip.price)||0;return ipConvActive(ip)?p/parseFloat(ip.qty_conversion):p;}
+function ipConvUom(ip){return ipConvActive(ip)?ip.uom_conversion.trim():(ip.uom||ip.item_uom||'');}
+
 function onBomLineItemCode(gIdx,lIdx,code,forcedName){
   // Lookup item dari DB_itemPrices
   const item=DB_itemPrices.find(p=>p.item_code===code);
@@ -5096,12 +5115,13 @@ function onBomLineItemCode(gIdx,lIdx,code,forcedName){
   l.item_code=code;
   if(item){
     row.querySelector('.bom-line-name').value=item.item_name||'';
-    row.querySelector('.bom-line-uom').value=item.uom||item.item_uom||'';
-    l.item_name=item.item_name||''; l.uom=item.uom||item.item_uom||'';
+    // UOM = uom_conversion jika item punya konversi, jika tidak UOM asli
+    row.querySelector('.bom-line-uom').value=ipConvUom(item);
+    l.item_name=item.item_name||''; l.uom=ipConvUom(item);
     // Autofill price, currency, hedging, landed dari item_prices ke DOM dan data object
     if((parseFloat(item.price)||0)>0){
       l.currency=item.currency||'USD';
-      l.price=parseFloat(item.price)||0;
+      l.price=ipConvPrice(item); // sudah dibagi qty_conversion bila ada
       l.hedging=parseFloat(item.hedging)||0;
       l.landed=parseFloat(item.landed)||0;
       row.querySelector('.bom-line-currency').value=l.currency;
@@ -6184,8 +6204,9 @@ function onMBomItemCode(gIdx,lIdx,code,forcedName){
   if(codeInput && codeInput.value!==code) codeInput.value=code;
   if(item){
     row.querySelector('.mbom-line-name').value=item.item_name||'';
-    row.querySelector('.mbom-line-uom').value=item.uom||item.item_uom||'';
-    l.item_name=item.item_name||''; l.uom=item.uom||item.item_uom||'';
+    // UOM = uom_conversion jika item punya konversi (qty di BOM dalam UOM konversi)
+    row.querySelector('.mbom-line-uom').value=ipConvUom(item);
+    l.item_name=item.item_name||''; l.uom=ipConvUom(item);
   }
   if(forcedName){row.querySelector('.mbom-line-name').value=forcedName;l.item_name=forcedName;}
   recalcMBomLine(gIdx,lIdx);
@@ -6855,14 +6876,14 @@ const UPLOAD_CONFIG={
     title:'Upload Item Price',
     // ItemCode = wajib; semua kolom lain opsional — hanya kolom yang hadir di CSV yang diupdate
     columns:['ItemCode'],
-    optionalColumns:['ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType'],
+    optionalColumns:['ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','MaterialType','QtyConversion','UOMConversion'],
     delimiter:';',
-    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>, <b>MaterialType</b> (fiber/other).',
+    info:'Delimiter: <b>titik koma (;)</b> — bukan koma. Kolom wajib: <b>ItemCode</b>. Kolom opsional (hanya yg ada di file yg diupdate): <b>ItemName</b>, <b>UOM</b>, <b>Currency</b> (USD/IDR/CNY/EUR), <b>Price</b>, <b>Hedging</b> (%), <b>Landed</b> (%), <b>Keterangan</b>, <b>MaterialType</b> (fiber/other), <b>QtyConversion</b> &amp; <b>UOMConversion</b> (opsional, hanya item yg perlu konversi UOM).',
     sample:[
-      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan'],
-      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3',''],
-      ['RMO 10200','other','Loose Tube','km','USD','22','3','9',''],
-      ['RMO 20200','other','Jelly Compound','kg','IDR','39500','0','0',''],
+      ['ItemCode','MaterialType','ItemName','UOM','Currency','Price','Hedging','Landed','Keterangan','QtyConversion','UOMConversion'],
+      ['RMF 10160','fiber','Fiber Optic Single Mode','km','USD','120','3','3','','',''],
+      ['RMO 10200','other','Loose Tube','km','USD','22','3','9','','',''],
+      ['RMO 20200','other','Jelly Compound','drum','IDR','7900000','0','0','','200','kg'],
     ]
   }
 };
@@ -7392,6 +7413,9 @@ function confirmUpload(){
       if(r['Landed']!==undefined)    data.landed    =parseNumCSV(r['Landed']);
       if(r['Keterangan']!==undefined)   data.keterangan    =(r['Keterangan']||'').trim();
       if(r['MaterialType']!==undefined)  data.material_type =(r['MaterialType']||'other').trim().toLowerCase();
+      // Konversi UOM opsional — kolom kosong = hapus konversi
+      if(r['QtyConversion']!==undefined)  data.qty_conversion =parseNumCSV(r['QtyConversion'])||0;
+      if(r['UOMConversion']!==undefined)  data.uom_conversion =(r['UOMConversion']||'').trim();
 
       // Hedging: pakai nilai CSV jika kolom ada DAN nilainya tidak kosong
       // Jika kolom tidak ada atau nilainya blank → auto-hitung dari currency
@@ -10976,6 +11000,8 @@ function openItemPriceForm(itemCode){
   setVal('ip_note','');
   setVal('ip_keterangan','');
   setVal('ip_material_type','other');
+  setVal('ip_qty_conversion','');
+  setVal('ip_uom_conversion','');
 
   if(itemCode){
     setText('item_price_form_title','Edit Harga: '+itemCode);
@@ -10992,6 +11018,8 @@ function openItemPriceForm(itemCode){
       setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
       setVal('ip_keterangan',existing.keterangan||'');
       setVal('ip_material_type',existing.material_type||'other');
+      setVal('ip_qty_conversion',parseFloat(existing.qty_conversion)>0?existing.qty_conversion:'');
+      setVal('ip_uom_conversion',existing.uom_conversion||'');
     }
   } else {
     setText('item_price_form_title','Set Harga Item');
@@ -11034,6 +11062,8 @@ function onIpItemCodeChange(code){
     setVal('ip_landed',existing.landed!==undefined?existing.landed:'');
     setVal('ip_keterangan',existing.keterangan||'');
     setVal('ip_material_type',existing.material_type||'other');
+    setVal('ip_qty_conversion',parseFloat(existing.qty_conversion)>0?existing.qty_conversion:'');
+    setVal('ip_uom_conversion',existing.uom_conversion||'');
     toast('Harga lama dimuat — ubah nilai dan simpan untuk update.','info');
   } else {
     var cur=(ge('ip_currency')||{value:'USD'}).value;
@@ -11067,6 +11097,10 @@ function saveItemPrice(){
   var note=(ge('ip_note')||{value:''}).value;
   var keterangan=(ge('ip_keterangan')||{value:''}).value;
   var material_type=(ge('ip_material_type')||{value:'other'}).value;
+  // Konversi UOM (opsional): keduanya harus terisi agar berlaku
+  var qty_conversion=parseFloat((ge('ip_qty_conversion')||{value:''}).value)||0;
+  var uom_conversion=(ge('ip_uom_conversion')||{value:''}).value.trim();
+  if((qty_conversion>0)!==(uom_conversion!=='')){toast('Qty Conversion dan UOM Conversion harus diisi bersamaan (atau kosongkan keduanya).','error');return;}
 
   // Reset semua error dulu
   clearIpErrors();
@@ -11088,7 +11122,8 @@ function saveItemPrice(){
 
   // Payload untuk item price (fiber spec dikelola di Master Route)
   var payload={item_code:itemCode,item_name:itemName,uom:uom,currency:currency,price:price,
-    hedging:hedging,landed:landed,note:note,keterangan:keterangan,material_type:material_type};
+    hedging:hedging,landed:landed,note:note,keterangan:keterangan,material_type:material_type,
+    qty_conversion:qty_conversion,uom_conversion:uom_conversion};
 
   if(typeof API!=='undefined'){
     var editCode=(ge('ip_edit_code')||{value:''}).value;
@@ -11360,7 +11395,9 @@ function renderItemPrices(){
       +'<td>'
       +(_ge && !_inUse
         ? '<input class="ge-input" id="ge_ip_uom_'+p.item_code+'" value="'+geEsc(p.item_uom||'')+'" style="width:60px">'
-        : '<span class="badge badge-cyan">'+(p.item_uom||'—')+'</span>')
+        : '<span class="badge badge-cyan">'+(p.item_uom||'—')+'</span>'
+          // Hint konversi: harga di COGS dibagi qty, UOM jadi uom_conversion
+          +(ipConvActive(p)?' <span style="font-size:.65rem;color:var(--t3)">÷'+parseFloat(p.qty_conversion)+' → '+geEsc(p.uom_conversion)+'</span>':''))
       +'</td>'
       // Tipe Material — fiber tampil badge hijau, other tampil badge abu
       +'<td>'

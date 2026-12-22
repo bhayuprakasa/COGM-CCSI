@@ -410,6 +410,9 @@ async function initSchema() {
       { table:'item_prices',     col:'keterangan',        def:"TEXT DEFAULT ''" },
       // Tipe material: 'fiber' untuk bahan serat optik, 'other' untuk material lainnya
       { table:'item_prices',     col:'material_type',     def:"VARCHAR(20) DEFAULT 'other'" },
+      // Konversi UOM (opsional, hanya item tertentu): harga di COGS = price / qty_conversion, UOM tampil = uom_conversion
+      { table:'item_prices',     col:'qty_conversion',    def:'DECIMAL(20,6) DEFAULT 0' },
+      { table:'item_prices',     col:'uom_conversion',    def:"VARCHAR(50) DEFAULT ''" },
       // Soft-delete untuk roles_config — row tetap ada agar INSERT IGNORE di seed tidak re-insert
       { table:'roles_config',    col:'deleted',           def:'TINYINT(1) DEFAULT 0' },
       // Izin hapus data terpisah dari edit — role dengan can_delete=1 bisa delete meski can_edit=0
