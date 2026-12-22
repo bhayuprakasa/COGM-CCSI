@@ -4009,6 +4009,7 @@ let bomGroups=[];
 let bomRouting=[];  // routing snapshot dari kapasitas (Master Route) saat BOM dibuat/diedit
 let bomUsdRate=0; // USD rate snapshot at time of BOM creation — fixed for this BOM session
 let _bomMaterialTotalIDR=0; // cache total material IDR, diupdate recalcAllGroups, dibaca recalcDlfohPerHour
+let _bomGrandSubtotalIDR=0; // cache Subtotal = Material + DL-FOH seluruh machine line
 
 // ── helpers ──
 function getLatestRate(currencyId){
@@ -5009,7 +5010,7 @@ function onBomLengthQtyChange(val){
 
 function recalcAllGroups(){
   const _usdRateAll=getLatestRate('USD')||1;
-  let grandUSD=0,grandIDR=0;
+  let grandUSD=0,grandIDR=0,grandDlfohIDR=0;
   bomGroups.forEach((g,gIdx)=>{
     // total_idr dalam IDR; konversi ke USD via usdRate untuk tampilan kolom USD
     const subIDR=g.lines.reduce((s,l)=>s+(l.total_idr||0),0);
@@ -5024,14 +5025,16 @@ function recalcAllGroups(){
     if(subTEl) subTEl.textContent=Number(subIDR.toFixed(0)).toLocaleString('id-ID');
     // Update Sub Total machine line = Material + DL-FOH
     const dlfohTotal=g.dlfohLines.reduce((s,dl)=>s+(dl.total_cost||0),0);
+    grandDlfohIDR+=dlfohTotal; // akumulasi DL-FOH semua machine line
     const mlSubEl2=document.getElementById('grp_ml_subtotal_'+gIdx);
     if(mlSubEl2) mlSubEl2.textContent=Number((subIDR+dlfohTotal).toFixed(0)).toLocaleString('id-ID');
   });
   const tu=document.getElementById('bom_total_usd');
   const ti=document.getElementById('bom_total_idr_mat');
   if(tu) tu.textContent=fmt_num(grandUSD,3);
-  if(ti) ti.textContent=Number(grandIDR.toFixed(0)).toLocaleString('id-ID');
+  if(ti) ti.textContent=Number((grandIDR+grandDlfohIDR).toFixed(0)).toLocaleString('id-ID'); // Material + DL-FOH
   _bomMaterialTotalIDR=grandIDR; // simpan untuk dipakai recalcDlfohPerHour
+  _bomGrandSubtotalIDR=grandIDR+grandDlfohIDR; // Subtotal = Material + DL-FOH
   recalcSummaries();
 }
 
@@ -5095,9 +5098,9 @@ function recalcSummaries(){try{
 }catch(e){console.warn("recalcSummaries:",e);}}
 
 function recalcDlfohPerHour(){try{
-  // Update Subtotal pill dengan material total saja (DL-FOH section dihapus dari UI)
+  // Subtotal pill = Material + DL-FOH seluruh machine line (Sub Total Machine Line dijumlahkan)
   const subEl=document.getElementById('bom_total_idr_mat');
-  if(subEl) subEl.textContent=Number(_bomMaterialTotalIDR.toFixed(0)).toLocaleString('id-ID');
+  if(subEl) subEl.textContent=Number(_bomGrandSubtotalIDR.toFixed(0)).toLocaleString('id-ID');
 }catch(e){console.warn("recalcDlfohPerHour:",e);}}
 
 function recalcSummaryMaterial(){try{
