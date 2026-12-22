@@ -4284,6 +4284,25 @@ function openBomForm(id){try{
     var _doResync=function(mbomList){
       var _mr=_masterBomId?(mbomList||[]).find(function(b){return b.id===_masterBomId||b.bomid===_masterBomId;}):null;
       if(_mr && _mr.groups && _mr.groups.length){
+        // Re-sync MATERIAL LINES (qty/scrap/scrap_fix/factor) dari Master BOM terkini.
+        // Sebelumnya hanya DL-FOH yang di-sync, sehingga COGS yang tersimpan memakai
+        // snapshot lama (mis. factor lama) dan tidak sesuai Master BOM setelah diubah.
+        // Price/landed/hedging/currency tetap dari COGS (input user), tidak ditimpa.
+        bomGroups.forEach(function(g){
+          var _mg0=(_mr.groups||[]).find(function(mg){return mg.machine_line===g.machine_line;});
+          if(!_mg0||!_mg0.lines||!_mg0.lines.length) return;
+          var _seen={}; // penghitung kemunculan item_code (antisipasi kode ganda dalam 1 group)
+          g.lines.forEach(function(l){
+            var n=_seen[l.item_code]=(_seen[l.item_code]||0)+1;
+            var ml=_mg0.lines.filter(function(x){return x.item_code===l.item_code;})[n-1];
+            if(!ml) return; // line tambahan user / tidak ada di master: biarkan
+            l.qty=parseFloat(ml.qty)||0;
+            l.scrap=parseFloat(ml.scrap)||0;
+            l.scrap_fix=parseFloat(ml.scrap_fix)||0;
+            l.factor=parseFloat(ml.factor)||1;
+            l.fromMaster=true;
+          });
+        });
         // Gunakan nilai terkini dari Master BOM (bukan bom_dlfoh lama yang mungkin salah)
         bomGroups.forEach(function(g){
           var _mg=(_mr.groups||[]).find(function(mg){return mg.machine_line===g.machine_line;});
@@ -4346,6 +4365,8 @@ function openBomForm(id){try{
       }
       renderBomGroups();
       renderBomRouting();
+      // Hitung ulang total_qty/total_amt/total_idr tiap line memakai qty/factor hasil sync Master BOM
+      bomGroups.forEach(function(g,gi){g.lines.forEach(function(_l,li){recalcBomLine(gi,li);});});
     };
     // Fetch masterbom fresh dari server lalu apply re-sync (async agar dapat data terkini)
     if(typeof API!=='undefined' && _masterBomId){
