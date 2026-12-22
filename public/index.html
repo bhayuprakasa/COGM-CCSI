@@ -9139,6 +9139,8 @@ const COL_DEFS = {
     {key:'code',    label:'Item Code',    always:true},
     {key:'name',    label:'Item Name',    always:true},
     {key:'uom',     label:'UOM'},
+    {key:'qconv',   label:'Qty Conversion'},
+    {key:'uconv',   label:'UOM Conversion'},
     {key:'mtype',   label:'Tipe Material'},
     {key:'curr',    label:'Currency'},
     {key:'price',   label:'Price/Unit'},
@@ -11317,6 +11319,8 @@ function renderItemPrices(){
     +(col('itemprice','code')?'<th>Item Code</th>':'')
     +(col('itemprice','name')?'<th>Item Name</th>':'')
     +(col('itemprice','uom')?'<th>UOM</th>':'')
+    +(col('itemprice','qconv')?'<th style="text-align:right">Qty Conv.</th>':'')
+    +(col('itemprice','uconv')?'<th>UOM Conv.</th>':'')
     +(col('itemprice','mtype')?'<th>Tipe Material</th>':'')
     +(col('itemprice','curr')?'<th>Currency</th>':'')
     +(col('itemprice','price')?'<th style="text-align:right">Price / Unit</th>':'')
@@ -11399,6 +11403,9 @@ function renderItemPrices(){
           // Hint konversi: harga di COGS dibagi qty, UOM jadi uom_conversion
           +(ipConvActive(p)?' <span style="font-size:.65rem;color:var(--t3)">÷'+parseFloat(p.qty_conversion)+' → '+geEsc(p.uom_conversion)+'</span>':''))
       +'</td>'
+      // Qty Conversion & UOM Conversion (opsional) — "—" jika item tanpa konversi
+      +(col('itemprice','qconv')?'<td style="text-align:right;font-family:var(--fm)">'+(ipConvActive(p)?fmtIdNum(p.qty_conversion,2):'—')+'</td>':'')
+      +(col('itemprice','uconv')?'<td>'+(ipConvActive(p)?'<span class="badge badge-teal">'+geEsc(p.uom_conversion)+'</span>':'—')+'</td>':'')
       // Tipe Material — fiber tampil badge hijau, other tampil badge abu
       +'<td>'
       +(p.material_type==='fiber'
@@ -11468,6 +11475,17 @@ function renderItemPrices(){
         +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Landed (%)</label>'
         +'<input class="ge-input" id="ipu_land_'+p.item_code+'" value="'+geEsc(fmtIdInput(p.landed,2))+'"'
         +' style="width:80px;text-align:right" placeholder="0,00">'
+        +'</div>'
+        // Qty Conversion & UOM Conversion (opsional; isi keduanya atau kosongkan keduanya)
+        +'<div style="display:flex;flex-direction:column;gap:.25rem">'
+        +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">Qty Conversion</label>'
+        +'<input class="ge-input" id="ipu_qconv_'+p.item_code+'" value="'+(parseFloat(p.qty_conversion)>0?geEsc(fmtIdInput(p.qty_conversion,6)):'')+'"'
+        +' style="width:90px;text-align:right" placeholder="kosong">'
+        +'</div>'
+        +'<div style="display:flex;flex-direction:column;gap:.25rem">'
+        +'<label style="font-size:.68rem;color:var(--t3);font-family:var(--fm)">UOM Conversion</label>'
+        +'<input class="ge-input" id="ipu_uconv_'+p.item_code+'" value="'+geEsc(p.uom_conversion||'')+'"'
+        +' style="width:90px" placeholder="mis. KG">'
         +'</div>'
         // Keterangan
         +'<div style="display:flex;flex-direction:column;gap:.25rem;flex:1;min-width:160px">'
@@ -11633,6 +11651,11 @@ function ipSaveUpdate(code) {
   var keterangan    = (document.getElementById('ipu_ket_'+code)||{}).value||'';
   var material_type = (document.getElementById('ipu_mat_'+code)||{}).value||'other';
 
+  // Konversi UOM opsional — keduanya harus terisi bersamaan atau kosong keduanya
+  var qty_conversion = parseIdNum((document.getElementById('ipu_qconv_'+code)||{}).value||'')||0;
+  var uom_conversion = ((document.getElementById('ipu_uconv_'+code)||{}).value||'').trim();
+  if((qty_conversion>0)!==(uom_conversion!=='')){ toast('Qty Conversion dan UOM Conversion harus diisi bersamaan (atau kosongkan keduanya).','error'); return; }
+
   // Parse format Indonesia → float
   var price   = parseIdNum(priceRaw);
   var hedging = parseIdNum(hedgRaw);
@@ -11641,12 +11664,14 @@ function ipSaveUpdate(code) {
   if(price<0){ toast('Harga tidak boleh negatif','error'); return; }
 
   apiSave(API.itemPrice.update(code, {currency:currency, price:price,
-    hedging:hedging, landed:landed, keterangan:keterangan, material_type:material_type}), function(){
+    hedging:hedging, landed:landed, keterangan:keterangan, material_type:material_type,
+    qty_conversion:qty_conversion, uom_conversion:uom_conversion}), function(){
     IP_UPDATE[code] = false;
     // Sinkronkan cache lokal DB_itemPrices
     var rec = DB_itemPrices.find(function(r){ return r.item_code===code; });
     if(rec){ rec.currency=currency; rec.price=price; rec.hedging=hedging;
-             rec.landed=landed; rec.keterangan=keterangan; rec.material_type=material_type; }
+             rec.landed=landed; rec.keterangan=keterangan; rec.material_type=material_type;
+             rec.qty_conversion=qty_conversion; rec.uom_conversion=uom_conversion; }
     renderItemPrices();
     toast('Harga berhasil diupdate','success');
   });
