@@ -4189,8 +4189,11 @@ function openBomForm(id){try{
     setVal('bom_project',rec.project||'');
     // Loose Tube Qty & Fiber/Tube: ambil dari Master BOM jika ada, fallback ke nilai tersimpan di record
     var mbomRec=rec.master_bom_id?DB.masterbom.find(b=>b.id===rec.master_bom_id||b.bomid===rec.master_bom_id):null;
-    setVal('bom_fiber_cnt',mbomRec?mbomRec.fiber_cnt||'':rec.fiber_cnt||'');
-    setVal('bom_buffer_qty',mbomRec?mbomRec.buffer_qty||'':rec.buffer_qty||'');
+    // Loose Tube & Fiber/Tube: SUMBER UTAMA = Master Item FG (cari by product_code, case-insensitive).
+    // Fallback berurutan: Master BOM → nilai tersimpan di record COGS.
+    var _fgEdit=rec.product_code?(DB_fgItems||[]).find(p=>(p.code||'').toUpperCase()===String(rec.product_code).toUpperCase()):null;
+    setVal('bom_fiber_cnt',_fgEdit?(parseInt(_fgEdit.loose_tube_qty)||0):(mbomRec?mbomRec.fiber_cnt||'':rec.fiber_cnt||''));
+    setVal('bom_buffer_qty',_fgEdit?(parseInt(_fgEdit.fiber_qty)||0):(mbomRec?mbomRec.buffer_qty||'':rec.buffer_qty||''));
     setVal('bom_fiber_qty',rec.fiber_qty||'');
     // Restore Master BOM ID dan Master Route ID di field header
     setVal('bom_master_bom_id',rec.master_bom_id||'');
@@ -4296,6 +4299,10 @@ function openBomForm(id){try{
             var n=_seen[l.item_code]=(_seen[l.item_code]||0)+1;
             var ml=_mg0.lines.filter(function(x){return x.item_code===l.item_code;})[n-1];
             if(!ml) return; // line tambahan user / tidak ada di master: biarkan
+            // FIX: nilai yang sudah tersimpan di COGS (hasil edit user) TIDAK boleh ditimpa
+            // Master BOM, kalau tidak perubahan user hilang setiap form dibuka ulang.
+            // Master BOM hanya dipakai untuk mengisi line yang qty tersimpannya masih 0.
+            if((parseFloat(l.qty)||0)>0){l.fromMaster=true;return;}
             l.qty=parseFloat(ml.qty)||0;
             l.scrap=parseFloat(ml.scrap)||0;
             l.scrap_fix=parseFloat(ml.scrap_fix)||0;
@@ -4314,8 +4321,9 @@ function openBomForm(id){try{
             g.prosesTime=_mPT;
             g.setupTime=_mST;
             g.dlfohLines.forEach(function(dl){
-              if(!dl.index_manual) dl.index=_mPT;
-              dl.setup=_mST;
+              // Jangan timpa nilai tersimpan: hanya isi dari Master BOM jika masih kosong
+              if(!dl.index_manual && !(dl.index>0)) dl.index=_mPT;
+              if(!(dl.setup>0)) dl.setup=_mST;
               dl.total_hour=dl.index*(dl.factor||1)+(dl.setup||0);
             });
           }
