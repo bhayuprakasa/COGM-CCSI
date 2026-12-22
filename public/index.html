@@ -5722,7 +5722,20 @@ function findBestTemplate(groups){
   (DB.templates||[]).forEach(function(t){
     const tl=(t.lines||[]).map(l=>l.machine_line);
     if(!tl.length) return;
-    const sum=mls.reduce(function(a,ml){return a+Math.max.apply(null,tl.map(c=>mlSimilarity(ml,c)));},0);
+    // Pencocokan SATU-KE-SATU: tiap line template hanya boleh dipakai sekali.
+    // Tanpa ini, 3x Jacketing di file semuanya cocok ke 2x Jacketing milik template lain (RGD DJ)
+    // sehingga skor RGD DJ == RGD TJ (seri) dan template pertama (DJ) menang salah.
+    const used=tl.map(()=>false);
+    let sum=0;
+    mls.forEach(function(ml){
+      let bi=-1,bs=0;
+      tl.forEach(function(c,i){
+        if(used[i]) return;
+        const s=mlSimilarity(ml,c);
+        if(s>bs){bs=s;bi=i;}
+      });
+      if(bi>=0){used[bi]=true;sum+=bs;}
+    });
     const score=sum/Math.max(mls.length,tl.length);
     if(score>bestScore){best=t;bestScore=score;}
   });
