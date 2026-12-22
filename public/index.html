@@ -10182,9 +10182,12 @@ function getCogsBomData(bomId){
       return s+cost;
     },0);
   }
-  var dlIDR  =sumDlfohType(function(t){return t==='Labour';});
-  var fohfIDR=sumDlfohType(function(t){return t==='Machine';});
-  var fohvIDR=sumDlfohType(function(t){return t==='Overhead'||t==='Other';});
+  // Tipe master DL-FOH yang dipakai sistem: DL (Direct Labour), FFOH (FOH Fixed), VFOH (FOH Variable)
+  // (sama dengan perhitungan di halaman BOM). Nama lama (Labour/Machine/Overhead/Other)
+  // tetap diterima agar data/seed lama kompatibel.
+  var dlIDR  =sumDlfohType(function(t){return t==='DL'||t==='Labour';});
+  var fohfIDR=sumDlfohType(function(t){return t==='FFOH'||t==='Machine';});
+  var fohvIDR=sumDlfohType(function(t){return t==='VFOH'||t==='Overhead'||t==='Other';});
 
   return {
     product:bom.product||'', customer:bom.customer||'', project:bom.project||'',
