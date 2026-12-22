@@ -7556,7 +7556,10 @@ function confirmUpload(){
     todo.forEach(b=>{
       const tpl=findBestTemplate(b.groups);
       b.template_id=tpl?tpl.id:'';
-      if(tpl) b.groups=mapGroupsToTemplate(b.groups,(tpl.lines||[]).map(l=>l.machine_line));
+      // Urutan & daftar machine line MENGIKUTI FILE EXCEL (sudah dinormalkan namanya oleh mapGroupsToMasterLines).
+      // Template hanya dicatat sebagai template_id; TIDAK dipakai menyusun ulang / menambah slot kosong,
+      // karena mapGroupsToTemplate mengacak urutan & menambah line template yang tidak ada di file
+      // (mis. Jacketing#1/#2/#3 + Rigid jadi 10 line).
     });
     todo.reduce((chain,b)=>chain.then(()=>API.masterbom.create({
         product:'',product_code:'',no_spec:'',template_id:b.template_id||'',description:b.description,
