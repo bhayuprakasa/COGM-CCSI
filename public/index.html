@@ -7924,12 +7924,12 @@ const ROLES_CONFIG = {
 const ALL_PAGES = ['price','exrate','dlfoh','itemfg','kapasitas','masterbom','bom','history','cogs','roles','template'];
 
 let USERS = [
-  {id:'u1', username:'admin',    password:'admin123',  nama:'Administrator',       role:'admin',            customPages:[]},
-  {id:'u2', username:'editor',   password:'edit123',   nama:'Editor User',         role:'editor',           customPages:[]},
-  {id:'u3', username:'viewer',   password:'view123',   nama:'Viewer User',         role:'viewer',           customPages:[]},
-  {id:'u4', username:'finance',  password:'fin123',    nama:'Finance Director',    role:'finance_director', customPages:[]},
-  {id:'u5', username:'sales',    password:'sales123',  nama:'Sales & Mktg Director',role:'sales_director',  customPages:[]},
-  {id:'u6', username:'vp',       password:'vp123',     nama:'VP Director',         role:'vp_director',      customPages:[]},
+  {id:'u1', username:'admin',    password:'',  nama:'Administrator',       role:'admin',            customPages:[]},
+  {id:'u2', username:'editor',   password:'',   nama:'Editor User',         role:'editor',           customPages:[]},
+  {id:'u3', username:'viewer',   password:'',   nama:'Viewer User',         role:'viewer',           customPages:[]},
+  {id:'u4', username:'finance',  password:'',    nama:'Finance Director',    role:'finance_director', customPages:[]},
+  {id:'u5', username:'sales',    password:'',  nama:'Sales & Mktg Director',role:'sales_director',  customPages:[]},
+  {id:'u6', username:'vp',       password:'',     nama:'VP Director',         role:'vp_director',      customPages:[]},
 ];
 
 let currentUser = null;
@@ -7978,7 +7978,7 @@ function doLogin(){
   }
 
   // ── Offline/standalone mode fallback ──
-  const found = USERS.find(x=>x.username===u && x.password===p);
+  const found = null; // login offline dinonaktifkan 23-12-2026 (keamanan) — login hanya lewat server
   if(!found){ if(errEl) errEl.style.display=''; return; }
   currentUser = found;
   setDisp('login_screen','none');
